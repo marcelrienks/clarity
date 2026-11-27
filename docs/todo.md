@@ -301,12 +301,13 @@ Goal: typed settings, compatible with existing NVS data, with every setting wire
   - [x] Decided (`decisions.md`): Q-04 (a) contact debounce 20/50/100 ms, stored value clamped; Q-14 static table; Q-15 (b) migration 1 resets dead settings, brightness default 100; Q-16 remove `system.update_rate`, key readable for the migration.
   - [x] Design the menu-level navigation model (main, section and options level, and the Back target) together with the Q-14 static menu table, as an LVGL-free class in `lib/core`, so `ConfigPanel` only draws it. Add a native test of the Q-09 rule (Back from options returns to the section menu; from a section menu to the main menu). It replaces the Wokwi walk to Back dropped in 5.6.
     - [x] Added `lib/core/include/clarity/core/menu_navigator.h` (`MenuNavigator`: `MenuLevel` Main/Section/Options, `EnterSection`, `OpenOptions`, `Back`, `Reset`) and `test/native/test_menu_navigator` (7 cases incl. the Q-09 Back rule). `pio test -e native` passes (198 cases). The class takes indices, so `ConfigPanel` (which navigates by section name) is not wired to it yet; that happens in 6.6 with the 6.3 table, and `in_options_menu_` goes then. No firmware change, so no Wokwi run.
-- [ ] **6.2 `Settings` struct and `SettingsStore` (A-07).**
-  - [ ] Read existing namespaces, keys and types unchanged (§2.5), including `splash_panel.duration` as a string parsed with `std::from_chars`.
-  - [ ] Validate on load; out-of-range or unknown values fall back to default and are rewritten.
-  - [ ] `static_assert` that every namespace and key fits in 15 characters.
-  - [ ] Add `cfg_meta/schema` and migration 1 per Q-15 and Q-16.
-  - [ ] Native tests with the in-memory store, including a fixture built from a real device NVS dump.
+- [x] **6.2 `Settings` struct and `SettingsStore` (A-07).**
+  - [x] Read existing namespaces, keys and types unchanged (§2.5), including `splash_panel.duration` as a string parsed with `std::from_chars` (whole string must parse).
+  - [x] Validate on load; out-of-range or unknown values fall back to default and are rewritten. A wrong stored type or missing key loads the default without a rewrite (a later `Save` replaces it). `DiagnosticPanel` is rejected (D-07).
+  - [x] `static_assert` that every namespace and key fits in 15 characters.
+  - [x] Added `cfg_meta/schema` and migration 1 per Q-15 and Q-16: drops stored per-sensor rate, offset, scale, deadband, debounce, brightness and `system.update_rate`; schema is recorded only if every write succeeded, so a failed migration retries next boot. `Save` also records the schema (found by a test: without it the next `Load` migrated away the saved values). Q-04's clamp of 200/400/600 to 100 is moot: migration 1 resets debounce to 50.
+  - [x] Added `lib/core/.../settings.h` (`Settings`, `SensorSettings<Unit>`, option lists, `IsOneOf`) and `settings_store.h` (`SettingsStore::Load/Save`, `SettingsLoadReport`); `Settings` has no `updateRateMs` (Q-16) and brightness defaults to 100 (Q-15). `test/native/test_settings_store` (10 cases). `pio test -e native` passes (208 cases), `release` builds. Not wired into firmware yet (6.4 to 6.6), so no Wokwi run.
+  - [ ] Open: no real device NVS dump exists in the repo; the fixture is a hand-built legacy device from §2.5. Replace it when a dump is available (`nvs_partition_gen`/`esptool` read of the partition).
 - [ ] **6.3 `SettingsMenu` descriptor table.** Sorted sections, typed option lists, `DiagnosticPanel` absent. Native tests.
 - [ ] **6.4 `NvsStore`.** Explicit `nvs_flash_init()`; erase only on `NO_FREE_PAGES`/`NEW_VERSION_FOUND` and log loudly (H-05).
 - [ ] **6.5 Wire the dead settings (D-05).**
