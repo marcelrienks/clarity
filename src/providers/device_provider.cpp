@@ -1,6 +1,5 @@
 #include "providers/device_provider.h"
 #include "providers/gpio_provider.h"
-#include "providers/lvgl_display_provider.h"
 #include <esp32-hal-log.h>
 
 // ========== Constructors and Destructor ==========

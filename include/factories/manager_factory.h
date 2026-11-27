@@ -1,7 +1,6 @@
 #pragma once
 
 #include "interfaces/i_configuration_manager.h"
-#include "interfaces/i_display_provider.h"
 #include "interfaces/i_gpio_provider.h"
 #include <Arduino.h>
 #include <memory>

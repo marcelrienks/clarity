@@ -6,7 +6,6 @@
 #include "factories/manager_factory.h"
 #include "factories/provider_factory.h"
 #include "interfaces/i_configuration_manager.h"
-#include "interfaces/i_display_provider.h"
 #include "interfaces/i_gpio_provider.h"
 #include "managers/configuration_manager.h"
 #include "managers/error_manager.h"
@@ -33,7 +32,6 @@ std::unique_ptr<ProviderFactory> provider_factory;
 std::unique_ptr<ManagerFactory> manager_factory;
 std::unique_ptr<DeviceProvider> device_provider;
 std::unique_ptr<IGpioProvider> gpio_provider;
-std::unique_ptr<IDisplayProvider> display_provider;
 std::unique_ptr<Theme> ui_theme;
 std::unique_ptr<IConfigurationManager> configuration_manager;
 std::unique_ptr<ScreenManager> screen_manager;
@@ -140,14 +138,6 @@ bool InitializeServices()
     {
         log_e("Failed to create GpioProvider via factory");
         ErrorManager::Instance().ReportCriticalError("main", "GpioProvider creation failed");
-        return false;
-    }
-
-    display_provider = provider_factory->CreateDisplayProvider(device_provider.get());
-    if (!display_provider)
-    {
-        log_e("Failed to create DisplayProvider via factory");
-        ErrorManager::Instance().ReportCriticalError("main", "DisplayProvider creation failed");
         return false;
     }
 

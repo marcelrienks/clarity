@@ -43,7 +43,6 @@ class ProviderFactory;
 class ManagerFactory;
 class DeviceProvider;
 class IGpioProvider;
-class IDisplayProvider;
 class Theme;
 class IConfigurationManager;
 class ScreenManager;
@@ -59,7 +58,6 @@ extern std::unique_ptr<ManagerFactory> manager_factory;
 // Global providers - created by ProviderFactory
 extern std::unique_ptr<DeviceProvider> device_provider;
 extern std::unique_ptr<IGpioProvider> gpio_provider;
-extern std::unique_ptr<IDisplayProvider> display_provider;
 
 // Global managers - created by ManagerFactory
 extern std::unique_ptr<Theme> ui_theme;
