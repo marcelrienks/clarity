@@ -11,6 +11,10 @@ One line per resolved decision from [restructure.md](restructure.md) §12 (X-10)
 | Q-10 | Remove `DiagnosticPanel` from the default panel options (`PANEL_OPTIONS`) and `PanelNames`; no such panel exists. A stored selection that is no longer an allowed option falls back to the default on load. | 2026-11-09 |
 | Q-11 | Stay on `platformio/platform-espressif32` 8.0.0 (Arduino core 3.3.12, IDF 5.5.5, GCC 14.2.0). It already gives the C++20 toolchain pioarduino was meant to provide, so no switch. LVGL 9.3.0 and LovyanGFX 1.2.7 build and link on it with the flag changes below. Pin the platform exactly in 0.4. | 2026-11-05 |
 | Q-12 | Keep the code's error panel behaviour: a short press removes the viewed error and the last one clears the log and restores the previous panel (a critical error is acknowledged and stays listed until cleared). The docs that said a short press only cycles are fixed. | 2026-11-19 |
+| Q-04 | `debounce_ms` becomes contact debounce with options 20/50/100 ms (default 50). A stored 200/400/600 is migrated by clamping to 100. | 2026-11-27 |
+| Q-14 | The settings menu is a static `constexpr` descriptor table (A-07, 6.3), not run-time registration. Menu-level navigation is `clarity::core::MenuNavigator`; `ConfigPanel` only draws it. | 2026-11-27 |
+| Q-15 | Schema migration 1 resets the previously dead settings (offset, scale, per-sensor rate, debounce) to defaults and sets the brightness default to 100, so wiring them (D-05) changes nothing on existing devices until the user edits them. | 2026-11-27 |
+| Q-16 | Remove `system.update_rate`; keep its NVS key readable for migration 1 only. | 2026-11-27 |
 
 ## Q-11 toolchain findings (task 0.1)
 

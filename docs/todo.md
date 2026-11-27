@@ -297,8 +297,10 @@ Goal: one panel model, one LVGL ownership rule, one theme.
 
 Goal: typed settings, compatible with existing NVS data, with every setting wired (D-05).
 
-- [ ] **6.1 Resolve Q-04, Q-14, Q-15, Q-16** (debounce meaning, static menu table, migration policy, `system.update_rate`).
-  - [ ] Design the menu-level navigation model (main, section and options level, and the Back target) together with the Q-14 static menu table, as an LVGL-free class in `lib/core`, so `ConfigPanel` only draws it. Add a native test of the Q-09 rule (Back from options returns to the section menu; from a section menu to the main menu). It replaces the Wokwi walk to Back dropped in 5.6.
+- [x] **6.1 Resolve Q-04, Q-14, Q-15, Q-16** (debounce meaning, static menu table, migration policy, `system.update_rate`).
+  - [x] Decided (`decisions.md`): Q-04 (a) contact debounce 20/50/100 ms, stored value clamped; Q-14 static table; Q-15 (b) migration 1 resets dead settings, brightness default 100; Q-16 remove `system.update_rate`, key readable for the migration.
+  - [x] Design the menu-level navigation model (main, section and options level, and the Back target) together with the Q-14 static menu table, as an LVGL-free class in `lib/core`, so `ConfigPanel` only draws it. Add a native test of the Q-09 rule (Back from options returns to the section menu; from a section menu to the main menu). It replaces the Wokwi walk to Back dropped in 5.6.
+    - [x] Added `lib/core/include/clarity/core/menu_navigator.h` (`MenuNavigator`: `MenuLevel` Main/Section/Options, `EnterSection`, `OpenOptions`, `Back`, `Reset`) and `test/native/test_menu_navigator` (7 cases incl. the Q-09 Back rule). `pio test -e native` passes (198 cases). The class takes indices, so `ConfigPanel` (which navigates by section name) is not wired to it yet; that happens in 6.6 with the 6.3 table, and `in_options_menu_` goes then. No firmware change, so no Wokwi run.
 - [ ] **6.2 `Settings` struct and `SettingsStore` (A-07).**
   - [ ] Read existing namespaces, keys and types unchanged (§2.5), including `splash_panel.duration` as a string parsed with `std::from_chars`.
   - [ ] Validate on load; out-of-range or unknown values fall back to default and are rewritten.
