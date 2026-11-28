@@ -5,12 +5,9 @@
 #include <vector>
 
 // Project Includes
-#include "definitions/configs.h"
 #include "definitions/constants.h"
 #include "definitions/types.h"
 #include "hardware/gpio_pins.h"
-#include "interfaces/i_config.h"
-#include "interfaces/i_configuration_manager.h"
 #include "interfaces/i_gpio_provider.h"
 
 /**
@@ -40,13 +37,11 @@
  * @context This sensor provides pressure readings in the unit requested
  * by the panel, removing unit conversion logic from display components.
  */
-class OilPressureSensor : public IConfig
+class OilPressureSensor
 {
   public:
     // ========== Constructors and Destructor ==========
     OilPressureSensor(IGpioProvider *gpio_provider_in, int update_rate_ms = 500);
-    OilPressureSensor(IGpioProvider *gpio_provider_in, IConfigurationManager *configuration_manager_in,
-                      int update_rate_ms = 500);
 
     // ========== Public Interface Methods ==========
     void Init();
@@ -59,57 +54,17 @@ class OilPressureSensor : public IConfig
     void SetUpdateRate(int update_rate_ms);
     void SetCalibration(float offset, float scale);
 
-    void LoadConfiguration();
-
-    // IConfig implementation (instance method for backward compatibility)
-    void RegisterConfig(IConfigurationManager *configuration_manager) override;
-
-    // Static schema registration for self-registering pattern
-    static void RegisterConfigSchema(IConfigurationManager *configuration_manager);
-
-    // ========== Configuration Constants ==========
-    static constexpr const char *CONFIG_SECTION = config_constants::sections::OIL_PRESSURE_SENSOR;
-    static constexpr const char *CONFIG_UNIT = config_constants::keys::OIL_PRESSURE_UNIT;
-    static constexpr const char *CONFIG_UPDATE_RATE = config_constants::keys::OIL_PRESSURE_UPDATE_RATE;
-    static constexpr const char *CONFIG_OFFSET = config_constants::keys::OIL_PRESSURE_OFFSET;
-    static constexpr const char *CONFIG_SCALE = config_constants::keys::OIL_PRESSURE_SCALE;
-
   protected:
     // ========== Protected Methods ==========
     int32_t ReadRawValue();
     int32_t ConvertReading(int32_t raw_value);
 
   private:
-    // ========== Configuration Items (inline definitions) ==========
-    inline static config::ConfigItem unit_config{
-        config_constants::items::UNIT, ui_strings::config_labels::PRESSURE_UNIT,
-        std::string(config_constants::defaults::DEFAULT_PRESSURE_UNIT),
-        config::ConfigMetadata(config_constants::options::PRESSURE_UNITS, config::ConfigItemType::Selection)};
-    inline static config::ConfigItem update_rate_config{
-        config_constants::items::UPDATE_RATE, ui_strings::config_labels::UPDATE_RATE_MS,
-        config_constants::defaults::DEFAULT_UPDATE_RATE,
-        config::ConfigMetadata(config_constants::options::UPDATE_RATES, config::ConfigItemType::Selection)};
-    inline static config::ConfigItem offset_config{
-        config_constants::items::OFFSET, ui_strings::config_labels::CALIBRATION_OFFSET,
-        config_constants::defaults::DEFAULT_CALIBRATION_OFFSET,
-        config::ConfigMetadata(config_constants::options::CALIBRATION_OFFSETS, config::ConfigItemType::Selection)};
-    inline static config::ConfigItem scale_config{
-        config_constants::items::SCALE, ui_strings::config_labels::CALIBRATION_SCALE,
-        config_constants::defaults::DEFAULT_CALIBRATION_SCALE,
-        config::ConfigMetadata(config_constants::options::CALIBRATION_SCALES, config::ConfigItemType::Selection)};
-
-    // Display behavior configuration (deadband for animation filtering)
-    inline static config::ConfigItem deadband_config{
-        config_constants::items::DEADBAND, "Pressure Display Deadband",
-        3, // Default 3%
-        config::ConfigMetadata{"1,3,5", config::ConfigItemType::Selection}};
-
     // ========== Private Constants ==========
     static constexpr int32_t ADC_MAX_VALUE = 4095; ///< 12-bit ADC
 
     // ========== Private Data Members ==========
     IGpioProvider *gpio_provider_;
-    IConfigurationManager *configuration_manager_ = nullptr;
     float calibration_offset_ = 0.0f;
     float calibration_scale_ = 1.0f;
     std::string target_unit_ = "Bar";

@@ -1,20 +1,11 @@
 #include "sensors/oil_pressure_sensor.h"
-#include "definitions/configs.h"
 #include "definitions/constants.h"
-#include "managers/configuration_manager.h"
 #include "managers/error_manager.h"
 #include "utilities/logging.h"
 #include "utilities/unit_converter.h"
 #include <Arduino.h>
 #include <algorithm>
 #include <esp32-hal-log.h>
-
-// Self-registration at program startup
-static bool oil_pressure_registered = []()
-{
-    ConfigurationManager::AddSchema(OilPressureSensor::RegisterConfigSchema);
-    return true;
-}();
 
 // Constructors and Destructors
 
@@ -31,27 +22,6 @@ OilPressureSensor::OilPressureSensor(IGpioProvider *gpio_provider_in, int update
     : gpio_provider_(gpio_provider_in), update_interval_ms_(update_rate_ms)
 {
     log_v("OilPressureSensor() constructor called");
-    // Set default unit to Bar
-    target_unit_ = config_constants::defaults::DEFAULT_PRESSURE_UNIT;
-    current_reading_ = 0;
-}
-
-/**
- * @brief Constructs an oil pressure sensor with preference service for dynamic configuration
- * @param gpioProvider Pointer to GPIO provider interface for ADC reading
- * @param configurationManager Pointer to preference service for configuration persistence
- * @param updateRateMs Default update interval in milliseconds for sensor readings
- *
- * Enhanced constructor that enables dynamic configuration through the preference service.
- * Allows for real-time calibration adjustments and unit changes. The preference service
- * enables live configuration updates and persistent storage of sensor settings.
- */
-OilPressureSensor::OilPressureSensor(IGpioProvider *gpio_provider_in, IConfigurationManager *configuration_manager_in,
-                                     int update_rate_ms)
-    : gpio_provider_(gpio_provider_in), configuration_manager_(configuration_manager_in),
-      update_interval_ms_(update_rate_ms)
-{
-    log_v("OilPressureSensor() constructor with preference service called");
     // Set default unit to Bar
     target_unit_ = config_constants::defaults::DEFAULT_PRESSURE_UNIT;
     current_reading_ = 0;
@@ -75,13 +45,6 @@ void OilPressureSensor::Init()
     // Configure ADC resolution and attenuation for direct 3.3V operation
     analogReadResolution(12);       // 12-bit resolution (0-4095)
     analogSetAttenuation(ADC_11db); // 0-3.3V range
-
-    // Load configuration (schema already registered at startup)
-    if (configuration_manager_)
-    {
-        LoadConfiguration();
-        log_i("OilPressureSensor initialized with configuration");
-    }
 
     // Take initial reading to establish baseline
     GetReading();
@@ -242,117 +205,4 @@ int32_t OilPressureSensor::ConvertReading(int32_t raw_value)
         // Already in Bar
         return static_cast<int32_t>(bar_value);
     }
-}
-
-/**
- * @brief Loads configuration from the preference system
- *
- * Retrieves saved configuration values from the preference service including
- * target unit, update rate, and calibration parameters. Provides sensible
- * defaults for any missing configuration values. This enables persistent
- * configuration storage and restoration across system restarts.
- */
-void OilPressureSensor::LoadConfiguration()
-{
-    if (!configuration_manager_)
-    {
-        log_e("OilPressureSensor::LoadConfiguration: ConfigurationManager is null - cannot load sensor configuration!");
-        ErrorManager::Instance().ReportCriticalError("OilPressureSensor",
-                                                     "ConfigManager null - using default settings");
-        return;
-    }
-
-    // Load using type-safe config system with static constants
-    if (auto unit_value = configuration_manager_->QueryConfig<std::string>(CONFIG_UNIT))
-    {
-        target_unit_ = *unit_value;
-    }
-    else
-    {
-        target_unit_ = config_constants::defaults::DEFAULT_PRESSURE_UNIT;
-    }
-
-    if (auto rate_value = configuration_manager_->QueryConfig<int>(CONFIG_UPDATE_RATE))
-    {
-        update_interval_ms_ = *rate_value;
-    }
-    else
-    {
-        update_interval_ms_ = 500;
-    }
-
-    if (auto offset_value = configuration_manager_->QueryConfig<float>(CONFIG_OFFSET))
-    {
-        calibration_offset_ = *offset_value;
-    }
-    else
-    {
-        calibration_offset_ = 0.0f;
-    }
-
-    if (auto scale_value = configuration_manager_->QueryConfig<float>(CONFIG_SCALE))
-    {
-        calibration_scale_ = *scale_value;
-    }
-    else
-    {
-        calibration_scale_ = 1.0f;
-    }
-
-    log_i("Loaded oil pressure sensor configuration: unit=%s, rate=%lu, offset=%.2f, scale=%.2f", target_unit_.c_str(),
-          update_interval_ms_, calibration_offset_, calibration_scale_);
-}
-
-/**
- * @brief Static method to register configuration schema without instance
- * @param configurationManager Service to register schema with
- *
- * Called automatically at program startup through ConfigRegistry.
- * Registers the oil pressure sensor configuration schema without
- * requiring a sensor instance to exist.
- */
-void OilPressureSensor::RegisterConfigSchema(IConfigurationManager *configuration_manager)
-{
-    if (!configuration_manager)
-    {
-        log_e("OilPressureSensor::RegisterConfigSchema: ConfigurationManager is null - sensor config registration "
-              "failed!");
-        ErrorManager::Instance().ReportCriticalError("OilPressureSensor",
-                                                     "ConfigManager null - pressure sensor config failed");
-        return;
-    }
-
-    // Check if already registered to prevent duplicates
-    if (configuration_manager->IsSchemaRegistered(CONFIG_SECTION))
-    {
-        return;
-    }
-
-    using namespace config;
-
-    ConfigSection section(config_constants::sections::OIL_PRESSURE_SENSOR, CONFIG_SECTION,
-                          config_constants::section_names::OIL_PRESSURE_SENSOR);
-
-    section.AddItem(unit_config);
-    section.AddItem(update_rate_config);
-    section.AddItem(offset_config);
-    section.AddItem(scale_config);
-    section.AddItem(deadband_config);
-
-    configuration_manager->RegisterConfigSection(section);
-    log_i("Registered oil pressure sensor configuration schema (static)");
-}
-
-/**
- * @brief Instance method for backward compatibility during migration
- * @param configurationManager Service to register schema with
- *
- * This method maintains backward compatibility during migration.
- * New code path uses static RegisterConfigSchema instead.
- * Can be removed once all components are migrated.
- */
-void OilPressureSensor::RegisterConfig(IConfigurationManager *configuration_manager)
-{
-    // During migration, just delegate to static method
-    RegisterConfigSchema(configuration_manager);
 }

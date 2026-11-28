@@ -16,7 +16,7 @@ struct NvsInitResult
 /// KeyValueStore on the ESP32 NVS partition (Preferences). Each call opens and closes its namespace,
 /// so the store holds no state and nothing stays open between calls.
 ///
-/// Entry types match what the old StorageProvider wrote: int as i32, bool as u8, float as a 4 byte
+/// Entry types match what the legacy storage wrote: int as i32, bool as u8, float as a 4 byte
 /// blob, string as str. A read of another type than was written fails (H-05).
 class NvsStore final : public core::KeyValueStore
 {

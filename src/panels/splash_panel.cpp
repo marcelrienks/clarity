@@ -1,18 +1,10 @@
 #include "panels/splash_panel.h"
 #include "definitions/constants.h"
-#include "managers/configuration_manager.h"
 #include "managers/error_manager.h"
 #include "ui/theme.h"
 #include "utilities/logging.h"
 #include <algorithm>
 #include <esp32-hal-log.h>
-
-// Self-registration at program startup
-static bool splash_panel_registered = []()
-{
-    ConfigurationManager::AddSchema(SplashPanel::RegisterConfigSchema);
-    return true;
-}();
 
 void SplashPanel::Build(lv_obj_t *screen, Theme &theme)
 {
@@ -95,42 +87,6 @@ void SplashPanel::Update(uint32_t now)
 }
 
 // ========== Configuration Methods ==========
-
-/**
- * @brief Static method to register configuration schema without instance
- * @param configurationManager Service to register schema with
- *
- * Called automatically at program startup through ConfigRegistry.
- * Registers the SplashPanel configuration schema without
- * requiring a panel instance to exist.
- */
-void SplashPanel::RegisterConfigSchema(IConfigurationManager *configuration_manager)
-{
-    if (!configuration_manager)
-    {
-        log_e("SplashPanel::RegisterConfigSchema: ConfigurationManager is null - splash config registration failed!");
-        ErrorManager::Instance().ReportCriticalError(
-            panel_names::SPLASH, "ConfigurationManager is null - splash panel configuration cannot be registered");
-        return;
-    }
-
-    // Check if already registered to prevent duplicates
-    if (configuration_manager->IsSchemaRegistered(CONFIG_SECTION))
-    {
-        return;
-    }
-
-    using namespace config;
-
-    ConfigSection section(config_constants::sections::SPLASH_PANEL, CONFIG_SECTION,
-                          config_constants::section_names::SPLASH_PANEL);
-
-    // Splash duration selection (show_splash is managed by system settings)
-    section.AddItem(duration_config);
-
-    configuration_manager->RegisterConfigSection(section);
-    log_i("SplashPanel configuration schema registered (static)");
-}
 
 /**
  * @brief Calculates the fade time from the splash duration setting

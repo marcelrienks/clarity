@@ -4,7 +4,6 @@
 
 // Forward declarations
 class IGpioProvider;
-class IStorageProvider;
 
 // Forward declarations
 class DeviceProvider;
@@ -33,7 +32,6 @@ class DeviceProvider;
  * // Production usage
  * auto providerFactory = std::make_unique<ProviderFactory>();
  * auto gpioProvider = providerFactory->CreateGpioProvider();
- * auto storageProvider = providerFactory->CreateStorageProvider();
  * auto deviceProvider = providerFactory->CreateDeviceProvider();
  *
  * // Pass to ManagerFactory
@@ -50,6 +48,5 @@ class ProviderFactory
     // ========== Public Interface Methods ==========
     // Factory methods
     std::unique_ptr<IGpioProvider> CreateGpioProvider();
-    std::unique_ptr<IStorageProvider> CreateStorageProvider();
     std::unique_ptr<DeviceProvider> CreateDeviceProvider();
 };

@@ -2,7 +2,6 @@
 #include "managers/error_manager.h"
 #include "providers/device_provider.h"
 #include "providers/gpio_provider.h"
-#include "providers/storage_provider.h"
 #include <Arduino.h>
 
 #include "esp32-hal-log.h"
@@ -55,28 +54,6 @@ std::unique_ptr<DeviceProvider> ProviderFactory::CreateDeviceProvider()
     {
         log_e("ProviderFactory: DeviceProvider screen initialization failed");
         ErrorManager::Instance().ReportCriticalError("ProviderFactory", "DeviceProvider screen initialization failed");
-        return nullptr;
-    }
-
-    return provider;
-}
-
-/**
- * @brief Creates a storage provider for configuration persistence
- * @return Unique pointer to IStorageProvider interface or nullptr on failure
- *
- * Instantiates StorageProvider for ESP32 NVS-based configuration storage.
- * Provides hardware abstraction for persistent configuration data with
- * thread-safe operations and sectioned storage organization.
- */
-std::unique_ptr<IStorageProvider> ProviderFactory::CreateStorageProvider()
-{
-    auto provider = std::make_unique<StorageProvider>();
-    if (!provider)
-    {
-        log_e("ProviderFactory: Failed to create StorageProvider - allocation failed");
-        ErrorManager::Instance().ReportCriticalError("ProviderFactory",
-                                                     "StorageProvider allocation failed - out of memory");
         return nullptr;
     }
 

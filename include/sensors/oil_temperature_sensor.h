@@ -5,12 +5,9 @@
 #include <vector>
 
 // Project Includes
-#include "definitions/configs.h"
 #include "definitions/constants.h"
 #include "definitions/types.h"
 #include "hardware/gpio_pins.h"
-#include "interfaces/i_config.h"
-#include "interfaces/i_configuration_manager.h"
 #include "interfaces/i_gpio_provider.h"
 
 /**
@@ -36,13 +33,11 @@
  * @context This sensor provides temperature readings in the unit requested
  * by the panel, removing unit conversion logic from display components.
  */
-class OilTemperatureSensor : public IConfig
+class OilTemperatureSensor
 {
   public:
     // ========== Constructors and Destructor ==========
     OilTemperatureSensor(IGpioProvider *gpio_provider_in, int update_rate_ms = 500);
-    OilTemperatureSensor(IGpioProvider *gpio_provider_in, IConfigurationManager *configuration_manager_in,
-                         int update_rate_ms = 500);
 
     // ========== Public Interface Methods ==========
     void Init();
@@ -55,57 +50,17 @@ class OilTemperatureSensor : public IConfig
     void SetUpdateRate(int update_rate_ms);
     void SetCalibration(float offset, float scale);
 
-    void LoadConfiguration();
-
-    // IConfig implementation (instance method for backward compatibility)
-    void RegisterConfig(IConfigurationManager *configuration_manager) override;
-
-    // Static schema registration for self-registering pattern
-    static void RegisterConfigSchema(IConfigurationManager *configuration_manager);
-
-    // ========== Configuration Constants ==========
-    static constexpr const char *CONFIG_SECTION = config_constants::sections::OIL_TEMPERATURE_SENSOR;
-    static constexpr const char *CONFIG_UNIT = config_constants::keys::OIL_TEMPERATURE_UNIT;
-    static constexpr const char *CONFIG_UPDATE_RATE = config_constants::keys::OIL_TEMPERATURE_UPDATE_RATE;
-    static constexpr const char *CONFIG_OFFSET = config_constants::keys::OIL_TEMPERATURE_OFFSET;
-    static constexpr const char *CONFIG_SCALE = config_constants::keys::OIL_TEMPERATURE_SCALE;
-
   protected:
     // ========== Protected Methods ==========
     int32_t ReadRawValue();
     int32_t ConvertReading(int32_t raw_value);
 
   private:
-    // ========== Configuration Items (inline definitions) ==========
-    inline static config::ConfigItem unit_config{
-        config_constants::items::UNIT, ui_strings::config_labels::TEMPERATURE_UNIT,
-        std::string(config_constants::defaults::DEFAULT_TEMPERATURE_UNIT),
-        config::ConfigMetadata(config_constants::options::TEMPERATURE_UNITS, config::ConfigItemType::Selection)};
-    inline static config::ConfigItem update_rate_config{
-        config_constants::items::UPDATE_RATE, ui_strings::config_labels::UPDATE_RATE_MS,
-        config_constants::defaults::DEFAULT_UPDATE_RATE,
-        config::ConfigMetadata(config_constants::options::UPDATE_RATES, config::ConfigItemType::Selection)};
-    inline static config::ConfigItem offset_config{
-        config_constants::items::OFFSET, ui_strings::config_labels::CALIBRATION_OFFSET,
-        config_constants::defaults::DEFAULT_CALIBRATION_OFFSET,
-        config::ConfigMetadata(config_constants::options::CALIBRATION_OFFSETS, config::ConfigItemType::Selection)};
-    inline static config::ConfigItem scale_config{
-        config_constants::items::SCALE, ui_strings::config_labels::CALIBRATION_SCALE,
-        config_constants::defaults::DEFAULT_CALIBRATION_SCALE,
-        config::ConfigMetadata(config_constants::options::CALIBRATION_SCALES, config::ConfigItemType::Selection)};
-
-    // Display behavior configuration (deadband for animation filtering)
-    inline static config::ConfigItem deadband_config{
-        config_constants::items::DEADBAND, "Temperature Display Deadband",
-        3, // Default 3%
-        config::ConfigMetadata{"1,3,5", config::ConfigItemType::Selection}};
-
     // ========== Private Constants ==========
     static constexpr int32_t ADC_MAX_VALUE = 4095; ///< 12-bit ADC
 
     // ========== Private Data Members ==========
     IGpioProvider *gpio_provider_;
-    IConfigurationManager *configuration_manager_ = nullptr;
     float calibration_offset_ = 0.0f;
     float calibration_scale_ = 1.0f;
     std::string target_unit_ = "C";

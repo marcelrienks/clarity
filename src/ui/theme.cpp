@@ -1,6 +1,5 @@
 #include "ui/theme.h"
 
-#include "managers/configuration_manager.h"
 #include "managers/error_manager.h"
 #include "utilities/logging.h"
 
@@ -103,18 +102,6 @@ constexpr Palette ERROR_PALETTE{
     .errorWarning = ColorHex(0xFFFFFF),
 };
 
-// The Display section: brightness, stored but not applied yet (D-05a)
-config::ConfigItem brightness_config{
-    config_constants::items::BRIGHTNESS, ui_strings::config_labels::BRIGHTNESS,
-    config_constants::defaults::DEFAULT_BRIGHTNESS,
-    config::ConfigMetadata(config_constants::options::BRIGHTNESS_LEVELS, "%", config::ConfigItemType::Selection)};
-
-// Self-registration at program startup (the Display section was registered by the old StyleManager)
-bool theme_config_registered = []()
-{
-    ConfigurationManager::AddSchema(Theme::RegisterConfigSchema);
-    return true;
-}();
 } // namespace
 
 const Palette &PaletteFor(ThemeId id)
@@ -201,26 +188,4 @@ void Theme::SetStyles(const Palette &palette)
     lv_style_set_line_color(&gauge_indicator_style_, palette.gaugeTicks);
     lv_style_set_line_color(&gauge_items_style_, palette.gaugeTicks);
     lv_style_set_line_color(&gauge_danger_section_style_, palette.gaugeDanger);
-}
-
-void Theme::RegisterConfigSchema(IConfigurationManager *configuration_manager)
-{
-    if (!configuration_manager)
-    {
-        log_e("Theme::RegisterConfigSchema: ConfigurationManager is null - display config registration failed!");
-        ErrorManager::Instance().ReportCriticalError("Theme", "ConfigManager null - display config failed");
-        return;
-    }
-
-    if (configuration_manager->IsSchemaRegistered(config_constants::sections::STYLE_MANAGER))
-    {
-        return;
-    }
-
-    config::ConfigSection section(config_constants::sections::STYLE_MANAGER, config_constants::sections::STYLE_MANAGER,
-                                  config_constants::section_names::STYLE_MANAGER);
-    section.AddItem(brightness_config);
-
-    configuration_manager->RegisterConfigSection(section);
-    log_i("Theme configuration schema registered (static)");
 }

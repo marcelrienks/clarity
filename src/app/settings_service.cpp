@@ -10,6 +10,11 @@ void SettingsService::Begin()
     {
         ErrorManager::Instance().ReportWarning("Settings", "Storage was erased - settings reset to defaults");
     }
+#ifdef CLARITY_TEST_SEED_INVALID_PANEL
+    // Test only: store a removed panel name as the default panel (D-07)
+    store_.PutString(clarity::core::settings_keys::SYSTEM, clarity::core::settings_keys::DEFAULT_PANEL,
+                     "DiagnosticPanel");
+#endif
     LoadAndReport("loaded");
     revision_ = 1;
 }
@@ -41,6 +46,7 @@ void SettingsService::LoadAndReport(const char *what)
     if (report.rewritten > 0)
     {
         log_w("Settings: %u invalid stored value(s) replaced by defaults", static_cast<unsigned>(report.rewritten));
+        log_t("Invalid stored setting replaced by default");
     }
     if (report.writeFailed)
     {

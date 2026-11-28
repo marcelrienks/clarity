@@ -1,7 +1,6 @@
 #include "factories/manager_factory.h"
 #include "definitions/types.h"
 #include "factories/provider_factory.h"
-#include "managers/configuration_manager.h"
 #include "managers/error_manager.h"
 #include "providers/device_provider.h"
 #include <esp32-hal-log.h>
@@ -36,36 +35,6 @@ ManagerFactory::ManagerFactory() : provider_factory_(std::make_unique<ProviderFa
 }
 
 /**
- * @brief Internal implementation for creating ConfigurationManager
- * @return Unique pointer to IConfigurationManager or nullptr on failure
- *
- * Creates ConfigurationManager as the unified configuration interface.
- * Returns as IConfigurationManager interface for abstraction.
- */
-std::unique_ptr<IConfigurationManager> ManagerFactory::CreateConfigurationManagerImpl()
-{
-    // Create ConfigurationManager as the unified configuration interface
-    auto manager = std::make_unique<ConfigurationManager>();
-    if (!manager)
-    {
-        log_e("ManagerFactory: Failed to create ConfigurationManager - allocation failed");
-        ErrorManager::Instance().ReportCriticalError("ManagerFactory",
-                                                     "ConfigurationManager allocation failed - out of memory");
-        return nullptr;
-    }
-
-    // Initialize the configuration manager with storage backend
-    if (!manager->Initialize())
-    {
-        log_e("ManagerFactory: Failed to initialize ConfigurationManager");
-        ErrorManager::Instance().ReportCriticalError("ManagerFactory", "ConfigurationManager initialization failed");
-        return nullptr;
-    }
-
-    return manager;
-}
-
-/**
  * @brief Internal implementation for creating ErrorManager
  * @return Pointer to ErrorManager singleton or nullptr on failure
  *
@@ -83,17 +52,6 @@ ErrorManager *ManagerFactory::CreateErrorManagerImpl()
     }
 
     return error_manager;
-}
-
-/**
- * @brief Creates PreferenceManager for configuration management
- * @return Unique pointer to IConfigurationManager interface
- *
- * Public interface method that delegates to implementation.
- */
-std::unique_ptr<IConfigurationManager> ManagerFactory::CreateConfigurationManager()
-{
-    return CreateConfigurationManagerImpl();
 }
 
 /**

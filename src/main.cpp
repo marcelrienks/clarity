@@ -1,14 +1,11 @@
 #include "main.h"
 #include "app/inputs.h"
 #include "app/settings_service.h"
-#include "definitions/configs.h"
 #include "definitions/constants.h"
 #include "definitions/types.h"
 #include "factories/manager_factory.h"
 #include "factories/provider_factory.h"
-#include "interfaces/i_configuration_manager.h"
 #include "interfaces/i_gpio_provider.h"
-#include "managers/configuration_manager.h"
 #include "managers/error_manager.h"
 #include "providers/device_provider.h"
 #include "ui/screen_manager.h"
@@ -19,13 +16,6 @@
 #include <esp_system.h>
 #include <string>
 
-// Self-registration at program startup
-static bool system_config_registered = []()
-{
-    ConfigurationManager::AddSchema(SystemConfig::RegisterConfigSchema);
-    return true;
-}();
-
 // ========== Global Variables ==========
 
 // Global variable definitions (declarations are in main.h)
@@ -34,7 +24,6 @@ std::unique_ptr<ManagerFactory> manager_factory;
 std::unique_ptr<DeviceProvider> device_provider;
 std::unique_ptr<IGpioProvider> gpio_provider;
 std::unique_ptr<Theme> ui_theme;
-std::unique_ptr<IConfigurationManager> configuration_manager;
 std::unique_ptr<ScreenManager> screen_manager;
 std::unique_ptr<Inputs> inputs;
 static SettingsService settings_service;
@@ -49,54 +38,6 @@ static constexpr uint32_t INIT_FAILED_RESTART_DELAY_MS = 5000;
 // the 30 ms debounce period
 static constexpr uint32_t LOOP_MIN_SLEEP_MS = 1;
 static constexpr uint32_t LOOP_MAX_SLEEP_MS = 10;
-
-// ========== System Configuration ==========
-
-/**
- * @brief Static method to register system configuration schema without instance
- * @param configManager Service to register schema with
- *
- * Called automatically at program startup through ConfigRegistry.
- * Registers the SystemConfig configuration schema without
- * requiring a manager instance to exist.
- */
-void SystemConfig::RegisterConfigSchema(IConfigurationManager *config_manager)
-{
-    if (!config_manager)
-    {
-        log_e("SystemConfig::RegisterConfigSchema: ConfigurationManager is null - system config registration failed!");
-        ErrorManager::Instance().ReportCriticalError("SystemConfig", "ConfigManager null - system config failed");
-        return;
-    }
-
-    // Check if already registered to prevent duplicates
-    if (config_manager->IsSchemaRegistered(config_constants::sections::SYSTEM))
-    {
-        return;
-    }
-
-    config::ConfigSection section(config_constants::sections::SYSTEM, config_constants::sections::SYSTEM,
-                                  config_constants::section_names::SYSTEM);
-
-    section.AddItem(default_panel_config);
-    section.AddItem(show_splash_config);
-
-    config_manager->RegisterConfigSection(section);
-    log_i("SystemConfig configuration schema registered (static)");
-}
-
-/**
- * @brief Legacy function for backward compatibility during migration
- *
- * This function maintains backward compatibility during migration.
- * New code path uses static RegisterConfigSchema instead.
- * Can be removed once migration is complete.
- */
-void RegisterSystemConfiguration()
-{
-    // During migration, just delegate to static method
-    SystemConfig::RegisterConfigSchema(configuration_manager.get());
-}
 
 // ========== Private Methods ==========
 
@@ -150,17 +91,9 @@ bool InitializeServices()
         return false;
     }
 
-    // Typed settings first: the migration has to run before the old ConfigurationManager reads NVS
+    // Initialises NVS and loads the settings, migrating older NVS data
     settings_service.Begin();
 
-    // Create ConfigurationManager via factory (sets up singleton)
-    configuration_manager = manager_factory->CreateConfigurationManager();
-    if (!configuration_manager)
-    {
-        log_e("Failed to create ConfigurationManager via factory");
-        ErrorManager::Instance().ReportCriticalError("main", "ConfigurationManager creation failed");
-        return false;
-    }
     // Starts on Day (Theme::Init()): the lights signal selects Night once it is sampled
     ui_theme = std::make_unique<Theme>();
 
@@ -246,9 +179,6 @@ void setup()
         init_failed_at_ms = millis();
         return;
     }
-
-    // Register all configuration schemas from components
-    ConfigurationManager::Instance().RegisterAllSchemas();
 
     ui_theme->Init();
 

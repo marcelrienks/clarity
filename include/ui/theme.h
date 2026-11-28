@@ -7,8 +7,6 @@
 #include "clarity/core/types.h"
 #include "definitions/enums.h"
 
-class IConfigurationManager;
-
 inline constexpr lv_style_selector_t MAIN_DEFAULT = static_cast<lv_style_selector_t>(LV_PART_MAIN) | LV_STATE_DEFAULT;
 inline constexpr lv_style_selector_t ITEMS_DEFAULT = static_cast<lv_style_selector_t>(LV_PART_ITEMS) | LV_STATE_DEFAULT;
 inline constexpr lv_style_selector_t INDICATOR_DEFAULT =
@@ -163,9 +161,6 @@ class Theme
     {
         return gauge_danger_section_style_;
     }
-
-    /// Registers the Display section (brightness) that StyleManager registered; phase 6 replaces it
-    static void RegisterConfigSchema(IConfigurationManager *configuration_manager);
 
   private:
     void SetStyles(const Palette &palette);

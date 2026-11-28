@@ -4,7 +4,6 @@
 
 #include "clarity/core/types.h"
 #include "definitions/constants.h"
-#include "interfaces/i_configuration_manager.h"
 #include "ui/panel.h"
 
 /**
@@ -41,21 +40,6 @@ class SplashPanel : public Panel
     {
         return phase_ == Phase::Done;
     }
-
-    // Static schema registration for self-registering pattern
-    static void RegisterConfigSchema(IConfigurationManager *configuration_manager);
-
-    // ========== Configuration Constants ==========
-    // Note: show_splash is managed by system settings in main.cpp
-    static constexpr const char *CONFIG_SECTION = config_constants::sections::SPLASH_PANEL;
-    static constexpr const char *CONFIG_DURATION = config_constants::keys::SPLASH_PANEL_DURATION;
-
-    // ========== Configuration Items ==========
-    inline static config::ConfigItem duration_config{
-        config_constants::items::DURATION, timing_constants::splash::DURATION_LABEL,
-        std::string(timing_constants::splash::DEFAULT_DURATION),
-        config::ConfigMetadata(timing_constants::splash::DURATION_OPTIONS, timing_constants::splash::DURATION_UNIT,
-                               config::ConfigItemType::Selection)};
 
   protected:
     void Build(lv_obj_t *screen, Theme &theme) override;

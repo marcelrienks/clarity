@@ -91,22 +91,6 @@ namespace hint_text
 static constexpr const char *SHORT_LONG_PRESS = "Short: Next | Long: Select";
 }
 
-// ========== Configuration UI Labels ==========
-namespace config_labels
-{
-static constexpr const char *DEFAULT_PANEL = "Default Panel";
-static constexpr const char *UPDATE_RATE = "Update Rate";
-static constexpr const char *SHOW_SPLASH = "Show Splash";
-static constexpr const char *BRIGHTNESS = "Brightness";
-static constexpr const char *TEMPERATURE_UNIT = "Temperature Unit";
-static constexpr const char *PRESSURE_UNIT = "Pressure Unit";
-static constexpr const char *UPDATE_RATE_MS = "Update Rate (ms)";
-static constexpr const char *CALIBRATION_OFFSET = "Calibration Offset";
-static constexpr const char *CALIBRATION_SCALE = "Calibration Scale";
-static constexpr const char *DEBOUNCE_MS = "Debounce (ms)";
-static constexpr const char *LONG_PRESS_MS = "Long Press (ms)";
-} // namespace config_labels
-
 // ========== Config Component UI Text ==========
 namespace config_ui
 {
@@ -137,120 +121,11 @@ static constexpr const char *LEVEL_UNKNOWN = "UNKN";
 } // namespace ui_strings
 
 /*============================================================================*/
-/*                            STORAGE CONSTANTS                              */
-/*============================================================================*/
-
-namespace storage_constants
-{
-// ========== NVS Storage Configuration ==========
-namespace nvs
-{
-static constexpr const char *CONFIG_KEY = "config";
-static constexpr const char *META_NAMESPACE = "config_meta";
-static constexpr const char *SECTION_PREFIX = "cfg_";
-static constexpr const char *MIGRATION_FLAG = "migration_v1";
-static constexpr int MAX_NAMESPACE_LEN = 15;
-} // namespace nvs
-} // namespace storage_constants
-
-/*============================================================================*/
 /*                       CONFIGURATION CONSTANTS                             */
 /*============================================================================*/
 
 namespace config_constants
 {
-// Section Names
-namespace sections
-{
-static constexpr const char *SYSTEM = "system";
-static constexpr const char *STYLE_MANAGER = "style_manager";
-static constexpr const char *OIL_PRESSURE_SENSOR = "oil_pressure_sensor";
-static constexpr const char *OIL_TEMPERATURE_SENSOR = "oil_temperature_sensor";
-static constexpr const char *BUTTON_SENSOR = "button_sensor";
-static constexpr const char *SPLASH_PANEL = "splash_panel";
-} // namespace sections
-
-// Item Keys
-namespace items
-{
-static constexpr const char *DEFAULT_PANEL = "default_panel";
-static constexpr const char *UPDATE_RATE = "update_rate";
-static constexpr const char *SHOW_SPLASH = "show_splash";
-static constexpr const char *DURATION = "duration";
-static constexpr const char *UNIT = "unit";
-static constexpr const char *OFFSET = "offset";
-static constexpr const char *SCALE = "scale";
-static constexpr const char *BRIGHTNESS = "brightness";
-static constexpr const char *DEADBAND = "deadband"; ///< D-05e: the item key is short, the NVS key limit is 15
-static constexpr const char *DEBOUNCE_MS = "debounce_ms";
-static constexpr const char *LONG_PRESS_MS = "long_press_ms";
-} // namespace items
-
-// Configuration Keys (full dotted paths)
-namespace keys
-{
-static constexpr const char *SYSTEM_DEFAULT_PANEL = "system.default_panel";
-static constexpr const char *SYSTEM_SHOW_SPLASH = "system.show_splash";
-
-// Button sensor configuration keys
-static constexpr const char *BUTTON_DEBOUNCE_MS = "button_sensor.debounce_ms";
-static constexpr const char *BUTTON_LONG_PRESS_MS = "button_sensor.long_press_ms";
-
-// Oil pressure sensor configuration keys
-static constexpr const char *OIL_PRESSURE_UNIT = "oil_pressure_sensor.unit";
-static constexpr const char *OIL_PRESSURE_UPDATE_RATE = "oil_pressure_sensor.update_rate";
-static constexpr const char *OIL_PRESSURE_OFFSET = "oil_pressure_sensor.offset";
-static constexpr const char *OIL_PRESSURE_SCALE = "oil_pressure_sensor.scale";
-
-// Oil temperature sensor configuration keys
-static constexpr const char *OIL_TEMPERATURE_UNIT = "oil_temperature_sensor.unit";
-static constexpr const char *OIL_TEMPERATURE_UPDATE_RATE = "oil_temperature_sensor.update_rate";
-static constexpr const char *OIL_TEMPERATURE_OFFSET = "oil_temperature_sensor.offset";
-static constexpr const char *OIL_TEMPERATURE_SCALE = "oil_temperature_sensor.scale";
-
-static constexpr const char *OIL_PRESSURE_DEADBAND = "oil_pressure_sensor.deadband";
-static constexpr const char *OIL_TEMPERATURE_DEADBAND = "oil_temperature_sensor.deadband";
-
-// Style manager configuration keys
-static constexpr const char *STYLE_MANAGER_BRIGHTNESS = "style_manager.brightness";
-
-// Splash panel configuration keys
-static constexpr const char *SPLASH_PANEL_DURATION = "splash_panel.duration";
-} // namespace keys
-
-// Panel Names
-namespace panels
-{
-static constexpr const char *OEM_OIL_PANEL = "OemOilPanel";
-}
-
-// Config Item Types
-namespace types
-{
-static constexpr const char *SELECTION = "Selection";
-static constexpr const char *BOOLEAN = "Boolean";
-static constexpr const char *INTEGER = "Integer";
-static constexpr const char *FLOAT = "Float";
-static constexpr const char *STRING = "String";
-
-// Type names for internal logic
-static constexpr const char *UNSET = "unset";
-static constexpr const char *INTEGER_INTERNAL = "integer";
-static constexpr const char *FLOAT_INTERNAL = "float";
-static constexpr const char *BOOLEAN_INTERNAL = "boolean";
-static constexpr const char *STRING_INTERNAL = "string";
-static constexpr const char *UNKNOWN = "unknown";
-} // namespace types
-
-// Boolean Values
-namespace boolean_values
-{
-static constexpr const char *TRUE_STRING = "true";
-static constexpr const char *FALSE_STRING = "false";
-static constexpr const char *TRUE_NUMERIC = "1";
-static constexpr const char *EMPTY_STRING = "";
-} // namespace boolean_values
-
 // Units
 namespace units
 {
@@ -272,53 +147,7 @@ namespace defaults
 {
 static constexpr const char *DEFAULT_PRESSURE_UNIT = "Bar";
 static constexpr const char *DEFAULT_TEMPERATURE_UNIT = "C";
-static constexpr int DEFAULT_UPDATE_RATE = 500;
-static constexpr float DEFAULT_CALIBRATION_OFFSET = 0.0f;
-static constexpr float DEFAULT_CALIBRATION_SCALE = 1.0f;
-static constexpr int DEFAULT_BRIGHTNESS = 100;
-static constexpr int DEFAULT_DEBOUNCE_MS = 50;
-static constexpr int DEFAULT_LONG_PRESS_MS = 1500;
 } // namespace defaults
-
-// Section Display Names
-namespace section_names
-{
-static constexpr const char *SYSTEM = "System";
-static constexpr const char *STYLE_MANAGER = "Display";
-static constexpr const char *SPLASH_PANEL = "Splash Scr.";
-static constexpr const char *BUTTON_SENSOR = "Button";
-static constexpr const char *OIL_PRESSURE_SENSOR = "Oil Press.";
-static constexpr const char *OIL_TEMPERATURE_SENSOR = "Oil Temp.";
-} // namespace section_names
-
-// Configuration Option Values (metadata options)
-namespace options
-{
-// Pressure unit options
-static constexpr const char *PRESSURE_UNITS = "Bar,PSI,kPa";
-
-// Temperature unit options
-static constexpr const char *TEMPERATURE_UNITS = "C,F";
-
-// Panel options
-static constexpr const char *PANEL_OPTIONS = "OemOilPanel,ConfigPanel";
-
-// Update rate options (milliseconds)
-static constexpr const char *UPDATE_RATES = "250,500,1000,2000";
-
-// Calibration offset options
-static constexpr const char *CALIBRATION_OFFSETS = "-5.0,-2.0,-1.0,-0.5,0.0,0.5,1.0,2.0,5.0";
-
-// Calibration scale options
-static constexpr const char *CALIBRATION_SCALES = "0.9,0.95,1.0,1.05,1.1";
-
-// Brightness options (percentage)
-static constexpr const char *BRIGHTNESS_LEVELS = "0,10,20,30,40,50,60,70,80,90,100";
-
-// Button timing options
-static constexpr const char *DEBOUNCE_OPTIONS = "20,50,100";
-static constexpr const char *LONG_PRESS_OPTIONS = "1000,1500,2000,3000";
-} // namespace options
 } // namespace config_constants
 
 /*============================================================================*/
@@ -332,10 +161,6 @@ namespace splash
 {
 static constexpr uint32_t DISPLAY_TIME_MS = 500;
 static constexpr uint32_t DELAY_TIME_MS = 200;
-static constexpr const char *DEFAULT_DURATION = "1500";
-static constexpr const char *DURATION_OPTIONS = "1500,1750,2000,2500";
-static constexpr const char *DURATION_LABEL = "Duration";
-static constexpr const char *DURATION_UNIT = "ms";
 } // namespace splash
 } // namespace timing_constants
 

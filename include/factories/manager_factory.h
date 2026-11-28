@@ -1,12 +1,10 @@
 #pragma once
 
-#include "interfaces/i_configuration_manager.h"
 #include "interfaces/i_gpio_provider.h"
 #include <Arduino.h>
 #include <memory>
 
 // Forward declarations
-class ConfigurationManager;
 class ErrorManager;
 class ProviderFactory;
 
@@ -36,14 +34,10 @@ class ManagerFactory
 
     // ========== Public Interface Methods ==========
     // Factory methods
-    std::unique_ptr<IConfigurationManager> CreateConfigurationManager();
-
     ErrorManager *CreateErrorManager();
 
   private:
     // ========== Static Methods ==========
-    static std::unique_ptr<IConfigurationManager> CreateConfigurationManagerImpl();
-
     static ErrorManager *CreateErrorManagerImpl();
 
     // ========== Private Data Members ==========

@@ -21,8 +21,7 @@ class SettingsService
     {
     }
 
-    /// Initialises NVS and loads the settings. Call once, before the old ConfigurationManager reads NVS, so the
-    /// migration has run when it does
+    /// Initialises NVS and loads the settings, running the migration. Call once at startup
     void Begin();
 
     /// Replaces the settings and saves them to NVS. Bumps Revision() only when something changed. Returns false

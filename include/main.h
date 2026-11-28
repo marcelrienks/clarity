@@ -34,7 +34,6 @@
 #include <lvgl.h>
 
 // ========== Project Includes ==========
-#include "definitions/configs.h"
 #include "definitions/constants.h"
 #include <memory>
 
@@ -44,11 +43,9 @@ class ManagerFactory;
 class DeviceProvider;
 class IGpioProvider;
 class Theme;
-class IConfigurationManager;
 class ScreenManager;
 class Inputs;
 class ErrorManager;
-class ConfigurationManager;
 
 // ========== Global Variables ==========
 // Global factories - dual factory pattern implementation
@@ -61,29 +58,6 @@ extern std::unique_ptr<IGpioProvider> gpio_provider;
 
 // Global managers - created by ManagerFactory
 extern std::unique_ptr<Theme> ui_theme;
-extern std::unique_ptr<IConfigurationManager> preference_manager;
 extern std::unique_ptr<ScreenManager> screen_manager;
 extern std::unique_ptr<Inputs> inputs;
 extern ErrorManager *error_manager;
-extern std::unique_ptr<IConfigurationManager> configuration_manager;
-
-// ========== System Configuration Items ==========
-// Inline definitions (C++17) - global scope configuration
-inline config::ConfigItem default_panel_config(config_constants::items::DEFAULT_PANEL,
-                                               ui_strings::config_labels::DEFAULT_PANEL,
-                                               std::string(config_constants::panels::OEM_OIL_PANEL),
-                                               config::ConfigMetadata(config_constants::options::PANEL_OPTIONS,
-                                                                      config::ConfigItemType::Selection));
-
-inline config::ConfigItem show_splash_config(config_constants::items::SHOW_SPLASH,
-                                             ui_strings::config_labels::SHOW_SPLASH, true, config::ConfigMetadata());
-
-// ========== Function Declarations ==========
-void RegisterSystemConfiguration();
-
-// Static schema registration for self-registering pattern
-class SystemConfig
-{
-  public:
-    static void RegisterConfigSchema(IConfigurationManager *configuration_manager);
-};
