@@ -185,34 +185,3 @@ static constexpr int32_t TEMPERATURE_DISPLAY_SCALE_MAX = 120; // Temperature gau
 static constexpr int32_t TEMPERATURE_MIN_CELSIUS = 0;   // 0°C minimum
 static constexpr int32_t TEMPERATURE_MAX_CELSIUS = 120; // 120°C maximum for oil temp
 } // namespace sensor_constants
-/*============================================================================*/
-/*                           HARDWARE CONSTANTS                              */
-/*============================================================================*/
-
-namespace hardware_constants
-{
-// ========== Display Hardware Constants ==========
-namespace display
-{
-static constexpr int SCREEN_WIDTH = 240;
-static constexpr int SCREEN_HEIGHT = 240;
-static constexpr int SCREEN_OFFSET_X = 0;
-static constexpr int SCREEN_OFFSET_Y = 0;
-static constexpr bool SCREEN_RGB_ORDER = false;
-static constexpr int SCREEN_DEFAULT_BRIGHTNESS = 100;
-} // namespace display
-
-// ========== SPI Configuration Constants ==========
-namespace spi
-{
-static constexpr int SPI_HOST_VALUE = 2; // SPI2_HOST value
-static constexpr int SCLK_PIN = 18;
-static constexpr int MOSI_PIN = 23;
-static constexpr int MISO_PIN = -1;
-static constexpr int DC_PIN = 16;
-static constexpr int CS_PIN = 22;
-static constexpr int RST_PIN = 4;
-static constexpr int BL_PIN = 3;
-static constexpr int BUZZER_PIN = -1;
-} // namespace spi
-} // namespace hardware_constants

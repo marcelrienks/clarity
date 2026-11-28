@@ -2,6 +2,8 @@
 #include "providers/gpio_provider.h"
 #include <esp32-hal-log.h>
 
+using namespace clarity::hal;
+
 // ========== Constructors and Destructor ==========
 
 /**
@@ -15,17 +17,17 @@ DeviceProvider::DeviceProvider()
     // Configure SPI bus for high-speed display communication
     {
         auto cfg = bus_instance_.config();
-        cfg.spi_host = SPI;                // Use SPI2_HOST
+        cfg.spi_host = board::SPI_HOST_ID;                // Use SPI2_HOST
         cfg.spi_mode = 0;                  // SPI mode 0 (CPOL=0, CPHA=0)
         cfg.freq_write = 80000000;         // 80MHz write frequency for fast rendering
         cfg.freq_read = 20000000;          // 20MHz read frequency (slower for stability)
         cfg.spi_3wire = true;              // 3-wire SPI (no MISO)
         cfg.use_lock = true;               // Thread-safe SPI access
         cfg.dma_channel = SPI_DMA_CH_AUTO; // Automatic DMA channel allocation
-        cfg.pin_sclk = SCLK;
-        cfg.pin_mosi = MOSI;
-        cfg.pin_miso = MISO;
-        cfg.pin_dc = DC;
+        cfg.pin_sclk = board::PIN_SCLK;
+        cfg.pin_mosi = board::PIN_MOSI;
+        cfg.pin_miso = board::PIN_MISO;
+        cfg.pin_dc = board::PIN_DC;
 
         bus_instance_.config(cfg);
         panel_instance_.setBus(&bus_instance_);
@@ -35,21 +37,21 @@ DeviceProvider::DeviceProvider()
     {
         auto cfg = panel_instance_.config();
 
-        cfg.pin_cs = CS;
-        cfg.pin_rst = RST;
+        cfg.pin_cs = board::PIN_CS;
+        cfg.pin_rst = board::PIN_RST;
         cfg.pin_busy = -1; // Not used on GC9A01
 
-        cfg.memory_width = SCREEN_WIDTH;
-        cfg.memory_height = SCREEN_HEIGHT;
-        cfg.panel_width = SCREEN_WIDTH;
-        cfg.panel_height = SCREEN_HEIGHT;
-        cfg.offset_x = SCREEN_OFFSET_X;
-        cfg.offset_y = SCREEN_OFFSET_Y;
+        cfg.memory_width = board::SCREEN_WIDTH;
+        cfg.memory_height = board::SCREEN_HEIGHT;
+        cfg.panel_width = board::SCREEN_WIDTH;
+        cfg.panel_height = board::SCREEN_HEIGHT;
+        cfg.offset_x = board::SCREEN_OFFSET_X;
+        cfg.offset_y = board::SCREEN_OFFSET_Y;
         cfg.offset_rotation = 0;
         cfg.dummy_read_pixel = 8;
         cfg.dummy_read_bits = 1;
         cfg.readable = false; // Write-only for performance
-        cfg.rgb_order = SCREEN_RGB_ORDER;
+        cfg.rgb_order = board::SCREEN_RGB_ORDER;
         cfg.dlen_16bit = false;
         cfg.bus_shared = false;
 
@@ -64,7 +66,7 @@ DeviceProvider::DeviceProvider()
     {
         auto cfg = light_instance_.config();
 
-        cfg.pin_bl = BL;
+        cfg.pin_bl = board::PIN_BL;
         cfg.invert = false;  // Normal PWM polarity
         cfg.freq = 44100;    // PWM frequency
         cfg.pwm_channel = 1; // PWM channel allocation
@@ -104,7 +106,7 @@ void DeviceProvider::Prepare()
 #endif
 
     // Set default brightness
-    setBrightness(SCREEN_DEFAULT_BRIGHTNESS);
+    setBrightness(board::BACKLIGHT_FULL_PWM);
 
     // Initialize LVGL graphics library
     lv_init();
@@ -114,7 +116,7 @@ void DeviceProvider::Prepare()
     log_i("Display configuration...");
 
     // Create LVGL display object with dual buffer configuration
-    lv_display_t *display = lv_display_create(SCREEN_WIDTH, SCREEN_HEIGHT);
+    lv_display_t *display = lv_display_create(board::SCREEN_WIDTH, board::SCREEN_HEIGHT);
     lv_display_set_color_format(display, LV_COLOR_FORMAT_RGB565);
     lv_display_set_user_data(display, this); // Store DeviceProvider reference
     lv_display_set_flush_cb(display, DeviceProvider::DisplayFlushCallback);
@@ -129,7 +131,7 @@ void DeviceProvider::Prepare()
 void DeviceProvider::ApplyBrightness(uint8_t percent)
 {
     const uint8_t pct = percent > 100 ? 100 : percent;
-    setBrightness(static_cast<uint8_t>((pct * SCREEN_DEFAULT_BRIGHTNESS) / 100));
+    setBrightness(static_cast<uint8_t>((pct * board::BACKLIGHT_FULL_PWM) / 100));
 }
 
 /**

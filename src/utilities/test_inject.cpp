@@ -4,7 +4,7 @@
 
     #include <Arduino.h>
 
-    #include "hardware/gpio_pins.h"
+    #include "hal/board.h"
     #include "managers/error_manager.h"
     #include "utilities/logging.h"
 
@@ -22,8 +22,8 @@ void test_inject::Begin(IGpioProvider *gpio_provider)
         return;
     }
 
-    gpio->PinMode(gpio_pins::DEBUG_ERROR, INPUT);
-    previous_state = gpio->DigitalRead(gpio_pins::DEBUG_ERROR);
+    gpio->PinMode(clarity::hal::board::PIN_DEBUG_ERROR, INPUT);
+    previous_state = gpio->DigitalRead(clarity::hal::board::PIN_DEBUG_ERROR);
     log_t("Test error injection armed");
 }
 
@@ -34,7 +34,7 @@ void test_inject::Poll()
         return;
     }
 
-    bool state = gpio->DigitalRead(gpio_pins::DEBUG_ERROR);
+    bool state = gpio->DigitalRead(clarity::hal::board::PIN_DEBUG_ERROR);
     if (state && !previous_state)
     {
         ErrorManager::Instance().ReportError(ErrorLevel::ERROR, "TestInject", "Injected test error");

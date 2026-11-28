@@ -43,8 +43,8 @@ void OilTemperatureSensor::Init()
     // Configure GPIO pin for analog input
 
     // Configure ADC resolution and attenuation for direct 3.3V operation
-    analogReadResolution(12);       // 12-bit resolution (0-4095)
-    analogSetAttenuation(ADC_11db); // 0-3.3V range
+    analogReadResolution(clarity::hal::board::ADC_RESOLUTION_BITS); // 12-bit resolution (0-4095)
+    analogSetAttenuation(static_cast<adc_attenuation_t>(clarity::hal::board::ADC_ATTENUATION_DB)); // 11 dB
 
     // Take initial reading to establish baseline
     GetReading();
@@ -169,7 +169,7 @@ void OilTemperatureSensor::SetCalibration(float offset, float scale)
 int32_t OilTemperatureSensor::ReadRawValue()
 {
     // Read analog value from GPIO pin (0-4095 for 12-bit ADC)
-    return gpio_provider_->AnalogRead(gpio_pins::OIL_TEMPERATURE);
+    return gpio_provider_->AnalogRead(clarity::hal::board::PIN_OIL_TEMPERATURE);
 }
 
 /**

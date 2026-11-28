@@ -7,7 +7,7 @@
 // Project Includes
 #include "definitions/constants.h"
 #include "definitions/types.h"
-#include "hardware/gpio_pins.h"
+#include "hal/board.h"
 #include "interfaces/i_gpio_provider.h"
 
 /**

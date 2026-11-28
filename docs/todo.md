@@ -347,7 +347,9 @@ Goal: typed settings, compatible with existing NVS data, with every setting wire
 
 Goal: no globals, no singletons, no factories. (restructure.md §11 notes this could move ahead of Phase 4 to avoid temporary global wiring; revisit when Phase 4 starts.)
 
-- [ ] **7.1 `hal/board.h`** with `constexpr` pins, SPI, display geometry, ADC attenuation. Replace `gpio_pins.h`, `HardwareConstants` and the `device_provider.h` macros (D-16).
+- [x] **7.1 `hal/board.h`** with `constexpr` pins, SPI, display geometry, ADC attenuation. Replace `gpio_pins.h`, `HardwareConstants` and the `device_provider.h` macros (D-16).
+  - [x] Added `src/hal/board.h` (`clarity::hal::board`, all `constexpr`): analog and digital pins, ADC resolution and attenuation, display geometry, backlight full-scale PWM, SPI host and display pins. Deleted `include/hardware/gpio_pins.h`, the `hardware_constants` namespace in `constants.h` and the `SPI`/`MOSI`/`CS`/`DC`/`RST`/`BL`/`SCREEN_*` macros in `device_provider.h`; `DeviceProvider`, `Inputs`, both sensors and `test_inject` read `board.h`. Both sensors take ADC resolution and attenuation from it (they still call `analogRead*` until 7.3 moves ADC config into `BoardIo::Begin()`). No behaviour change: `release` size is byte-identical (1,026,719 B), so no Wokwi run.
+  - [x] Verified: `release`, `test-wokwi` and `debug-local` build, `check_layering.sh` and `check_test_events.py` clean. `docs/patterns.md` and `docs/standards.md` still mention `gpio_pins`; they are rewritten in Phase 9.
 - [ ] **7.2 `hal/display_driver`** (from `DeviceProvider`): buffers via `heap_caps_malloc` with `width × lines × 2` bytes (D-18), `lv_display_flush_ready`, `lv_tick_set_cb`.
 - [ ] **7.3 `hal/board_io`** (no interface): pin reads, `analogReadMilliVolts`, backlight PWM. ADC config once in `Begin()`.
 - [ ] **7.4 `App` class (A-01, §5.4).** Owns everything by value in construction order; `Tick()` as in §5.4. State the single-task concurrency contract (C-09).

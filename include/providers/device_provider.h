@@ -8,31 +8,8 @@
 #pragma GCC diagnostic ignored "-Woverloaded-virtual"
 #include <LovyanGFX.hpp>
 #pragma GCC diagnostic pop
-#include "definitions/constants.h"
+#include "hal/board.h"
 #include <lvgl.h>
-
-// Screen - use constants from centralized location
-#define SCREEN_WIDTH 240
-#define SCREEN_HEIGHT 240
-#define SCREEN_OFFSET_X 0
-#define SCREEN_OFFSET_Y 0
-#define SCREEN_RGB_ORDER false
-// Backlight PWM value (0 to 255) that the brightness setting calls 100 %. It is the level the device has always
-// run at (restructure.md Q-15), so wiring the setting changes nothing on a default device
-#define SCREEN_DEFAULT_BRIGHTNESS 100
-
-// Display
-#define SPI SPI2_HOST
-
-// Pins - use constants from centralized location
-#define SCLK 18
-#define MOSI 23
-#define MISO (-1)
-#define DC 16
-#define CS 22
-#define RST 4
-#define BL 3
-#define BUZZER (-1)
 
 /**
  * @class DeviceProvider
@@ -68,7 +45,7 @@ class DeviceProvider : public lgfx::LGFX_Device
     lv_obj_t *GetScreen() const;
     bool IsReady() const;
 
-    /// Sets the backlight from the brightness setting (0 to 100 %, D-05a); 100 % is SCREEN_DEFAULT_BRIGHTNESS
+    /// Sets the backlight from the brightness setting (0 to 100 %, D-05a); 100 % is BACKLIGHT_FULL_PWM
     void ApplyBrightness(uint8_t percent);
 
   private:
@@ -85,7 +62,6 @@ class DeviceProvider : public lgfx::LGFX_Device
     // Two partial-render buffers of 60 lines each (a quarter of the 240 line screen).
     // RGB565 is 2 bytes per pixel: 240 * 60 * 2 = 28.8KB per buffer, ~57.6KB in total.
     static constexpr unsigned int BUFFER_LINE_COUNT = 60;
-    static constexpr unsigned int BYTES_PER_PIXEL = 2; // LV_COLOR_FORMAT_RGB565
-    static constexpr unsigned int LV_BUFFER_SIZE = (SCREEN_WIDTH * BUFFER_LINE_COUNT * BYTES_PER_PIXEL);
+    static constexpr unsigned int LV_BUFFER_SIZE = (clarity::hal::board::SCREEN_WIDTH * BUFFER_LINE_COUNT * clarity::hal::board::BYTES_PER_PIXEL);
     uint8_t lv_buffer_[2][LV_BUFFER_SIZE]{};
 };

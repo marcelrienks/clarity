@@ -2,20 +2,20 @@
 
 #include <Arduino.h>
 
-#include "hardware/gpio_pins.h"
+#include "hal/board.h"
 #include "managers/error_manager.h"
 #include "utilities/logging.h"
 
 void Inputs::Begin(uint32_t now)
 {
-    gpio_.PinMode(gpio_pins::KEY_PRESENT, INPUT_PULLDOWN);
-    gpio_.PinMode(gpio_pins::KEY_NOT_PRESENT, INPUT_PULLDOWN);
-    gpio_.PinMode(gpio_pins::LOCK, INPUT_PULLDOWN);
-    gpio_.PinMode(gpio_pins::LIGHTS, INPUT_PULLDOWN);
-    gpio_.PinMode(gpio_pins::INPUT_BUTTON, INPUT_PULLDOWN);
+    gpio_.PinMode(clarity::hal::board::PIN_KEY_PRESENT, INPUT_PULLDOWN);
+    gpio_.PinMode(clarity::hal::board::PIN_KEY_NOT_PRESENT, INPUT_PULLDOWN);
+    gpio_.PinMode(clarity::hal::board::PIN_LOCK, INPUT_PULLDOWN);
+    gpio_.PinMode(clarity::hal::board::PIN_LIGHTS, INPUT_PULLDOWN);
+    gpio_.PinMode(clarity::hal::board::PIN_INPUT_BUTTON, INPUT_PULLDOWN);
 #ifdef CLARITY_DEBUG
     // Input-only pin without an internal pull: needs the external pull-down from hardware.md
-    gpio_.PinMode(gpio_pins::DEBUG_ERROR, INPUT);
+    gpio_.PinMode(clarity::hal::board::PIN_DEBUG_ERROR, INPUT);
 #endif
 
     sampler_.Begin(now, Read());
@@ -33,13 +33,13 @@ void Inputs::Sample(uint32_t now)
 clarity::core::RawInputs Inputs::Read()
 {
     clarity::core::RawInputs raw;
-    raw.key_present = gpio_.DigitalRead(gpio_pins::KEY_PRESENT);
-    raw.key_not_present = gpio_.DigitalRead(gpio_pins::KEY_NOT_PRESENT);
-    raw.lock = gpio_.DigitalRead(gpio_pins::LOCK);
-    raw.lights = gpio_.DigitalRead(gpio_pins::LIGHTS);
-    raw.button = gpio_.DigitalRead(gpio_pins::INPUT_BUTTON);
+    raw.key_present = gpio_.DigitalRead(clarity::hal::board::PIN_KEY_PRESENT);
+    raw.key_not_present = gpio_.DigitalRead(clarity::hal::board::PIN_KEY_NOT_PRESENT);
+    raw.lock = gpio_.DigitalRead(clarity::hal::board::PIN_LOCK);
+    raw.lights = gpio_.DigitalRead(clarity::hal::board::PIN_LIGHTS);
+    raw.button = gpio_.DigitalRead(clarity::hal::board::PIN_INPUT_BUTTON);
 #ifdef CLARITY_DEBUG
-    raw.debug_error = gpio_.DigitalRead(gpio_pins::DEBUG_ERROR);
+    raw.debug_error = gpio_.DigitalRead(clarity::hal::board::PIN_DEBUG_ERROR);
 #endif
     return raw;
 }
