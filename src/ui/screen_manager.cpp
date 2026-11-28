@@ -68,9 +68,6 @@ void LogDeactivated([[maybe_unused]] const clarity::core::VehicleInputs &was,
 ScreenManager::ScreenManager(clarity::hal::BoardIo &gpio, Theme &theme, SettingsService &settings)
     : theme_(theme), settings_(settings), oil_(gpio), config_(settings), error_(ErrorManager::Instance().Log())
 {
-    // Read once: a changed default panel applies from the next boot
-    user_panel_ = settings_.Get().defaultPanel;
-    log_i("ScreenManager: user panel is '%s'", PanelName(user_panel_));
 }
 
 ScreenManager::~ScreenManager()
@@ -84,6 +81,10 @@ ScreenManager::~ScreenManager()
 
 void ScreenManager::Begin(const clarity::core::VehicleInputs &vehicle)
 {
+    // Read once, after the settings are loaded: a changed default panel applies from the next boot
+    user_panel_ = settings_.Get().defaultPanel;
+    log_i("ScreenManager: user panel is '%s'", PanelName(user_panel_));
+
     vehicle_ = vehicle;
     ApplyTheme(vehicle_);
 
