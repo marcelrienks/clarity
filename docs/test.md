@@ -56,7 +56,7 @@ cd test/wokwi
 test/wokwi/
 ├── diagram_automated.json        # Hardware configuration with push buttons
 ├── diagram.json                  # Alternative hardware configuration
-├── scenario_automated_1..8_*.yaml # Automated test, split in 8 parts (each boots fresh, see below)
+├── scenario_automated_1..9_*.yaml # Automated test, split in 9 parts (each boots fresh, see below)
 ├── wokwi_test_automation.sh      # Cross-platform automated test runner
 ├── wokwi_automated.toml         # Automated testing configuration
 └── wokwi.toml                   # Base testing configuration
@@ -74,7 +74,7 @@ test/wokwi/
 
 To save Wokwi CI minutes, pass part numbers to run only the parts that cover a change, for example `./wokwi_test_automation.sh 6` or `./wokwi_test_automation.sh 3 4`. With no argument every part runs; do that before a push or at the end of a phase.
 
-Wokwi caps a session at 5 minutes of wall-clock time and the simulator runs slowly, so the scenario is split into eight parts that each boot the firmware fresh: triggers (steps 1-8), errors and restoration (9-13, starts with a preamble that rebuilds the step 8 trigger state), three config parts (theme follows the lights, sections, exit), and an error panel lock-up check on the release-like firmware (part 6), a splash destroyed mid-animation (part 7) and a forced init failure (part 8). The file name suffix picks the firmware: `*_release.yaml` runs on `test-wokwi-release`, `*_splash.yaml` on `test-wokwi-splash`, `*_failinit.yaml` on `test-wokwi-failinit`, no suffix on `test-wokwi`. Build all four before running the suite. `wokwi_test_automation.sh` runs them in order and exits non-zero if any part fails or times out. Each part takes 60-100 s.
+Wokwi caps a session at 5 minutes of wall-clock time and the simulator runs slowly, so the scenario is split into nine parts that each boot the firmware fresh: triggers (steps 1-8), errors and restoration (9-13, starts with a preamble that rebuilds the step 8 trigger state), three config parts (theme follows the lights, sections, exit), and an error panel lock-up check on the release-like firmware (part 6), a splash destroyed mid-animation (part 7) and a forced init failure (part 8) and saving the dead-band setting without an error (part 9, D-05e). The file name suffix picks the firmware: `*_release.yaml` runs on `test-wokwi-release`, `*_splash.yaml` on `test-wokwi-splash`, `*_failinit.yaml` on `test-wokwi-failinit`, no suffix on `test-wokwi`. Build all four before running the suite. `wokwi_test_automation.sh` runs them in order and exits non-zero if any part fails or times out. Each part takes 60-100 s.
 
 Timing notes from the repair (0.3):
 - Leave at least 1000 ms after anything that rebuilds a panel or menu before the next button press. 200-300 ms there stalled the simulator until the 5 minute cap.

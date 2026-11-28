@@ -201,5 +201,5 @@ jobs:
           chmod +x "$HOME/bin/wokwi-cli"
           echo "$HOME/bin" >> "$GITHUB_PATH"
 
-      - name: Run scenario (8 parts)
+      - name: Run scenario (9 parts)
         run: ./test/wokwi/wokwi_test_automation.sh
