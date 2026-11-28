@@ -83,7 +83,7 @@ Timing notes from the repair (0.3):
 ### Build Environments
 - **`test-wokwi`**: Clean integration testing (CORE_DEBUG_LEVEL=0 + TEST_LOGS)
 - **`debug-local`**: Full debug testing (CORE_DEBUG_LEVEL=5 + TEST_LOGS)
-- **`test-wokwi-release`**: Release-like build (no `CLARITY_DEBUG`, `-Os`) with `TEST_LOGS` and `CLARITY_TEST_INJECT_ERROR`. For defects that only show without `CLARITY_DEBUG` (D-03). Also seeds a removed default panel (`CLARITY_TEST_SEED_INVALID_PANEL`, D-07) and a non-numeric splash duration (`CLARITY_TEST_SEED_INVALID_SPLASH`, D-23). Used by `scenario_automated_6_error_release.yaml`.
+- **`test-wokwi-release`**: Release-like build (no `CLARITY_DEBUG`, `-Os`) with `TEST_LOGS` and `CLARITY_TEST_INJECT_ERROR`. For defects that only show without `CLARITY_DEBUG` (D-03). Also seeds a removed default panel (`CLARITY_TEST_SEED_INVALID_PANEL`, D-07). Used by `scenario_automated_6_error_release.yaml`.
 - **`test-wokwi-splash`**: Debug build (LVGL asserts on) with `CLARITY_TEST_SPLASH_INTERRUPT`, which destroys the splash halfway through its fade-in (D-02). Used by `scenario_automated_7_splash_interrupt_splash.yaml`.
 - **`test-wokwi-failinit`**: Release-like build with `CLARITY_TEST_FAIL_INIT`, which makes `initializeServices()` fail so the restart path runs (D-04). Used by `scenario_automated_8_init_failure_failinit.yaml`.
 

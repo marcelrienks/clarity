@@ -14,14 +14,20 @@ void SettingsService::Begin()
     revision_ = 1;
 }
 
-void SettingsService::Reload()
+bool SettingsService::Update(const clarity::core::Settings &settings)
 {
-    const clarity::core::Settings before = settings_;
-    LoadAndReport("reloaded");
-    if (before != settings_)
+    if (settings == settings_)
     {
-        ++revision_;
+        return true;
     }
+    settings_ = settings;
+    ++revision_;
+    if (!settings_store_.Save(settings_))
+    {
+        ErrorManager::Instance().ReportWarning("Settings", "Saving settings failed - changes are lost on reboot");
+        return false;
+    }
+    return true;
 }
 
 void SettingsService::LoadAndReport(const char *what)

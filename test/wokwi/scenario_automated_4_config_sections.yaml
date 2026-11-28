@@ -49,7 +49,7 @@ steps:
   # Long press fires while held, so wait before releasing
   - wait-serial: '[T] Long press triggered during hold'
   - wait-serial: '[T] ConfigPanel: Entering section'
-  - wait-serial: '[T] ConfigPanel: Section button_sensor menu loaded'
+  - wait-serial: '[T] ConfigPanel: Section Button menu loaded'
   - set-control:
       part-id: btn1
       control: pressed
@@ -65,7 +65,7 @@ steps:
       value: 1
   # Long press fires while held, so wait before releasing
   - wait-serial: '[T] Long press triggered during hold'
-  - wait-serial: '[T] ConfigPanel: Options menu for button_sensor.debounce_ms loaded'
+  - wait-serial: '[T] ConfigPanel: Options menu for Debounce (ms) loaded'
   - set-control:
       part-id: btn1
       control: pressed

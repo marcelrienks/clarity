@@ -166,7 +166,7 @@ bool InitializeServices()
 
     inputs = std::make_unique<Inputs>(*gpio_provider);
 
-    screen_manager = std::make_unique<ScreenManager>(*gpio_provider, *ui_theme, *configuration_manager);
+    screen_manager = std::make_unique<ScreenManager>(*gpio_provider, *ui_theme, settings_service);
 
     error_manager = manager_factory->CreateErrorManager();
     if (!error_manager)
@@ -180,16 +180,11 @@ bool InitializeServices()
     return true;
 }
 
-/// Long press threshold from the configuration; read every pass so a change applies to the press in progress
+/// Long press threshold from the settings; set every pass so a change applies to the press in progress
 static void UpdateButtonThresholds()
 {
-    int long_press_ms = config_constants::defaults::DEFAULT_LONG_PRESS_MS;
-    if (auto value = configuration_manager->QueryConfig<int>(config_constants::keys::BUTTON_LONG_PRESS_MS))
-    {
-        long_press_ms = *value;
-    }
     inputs->SetButtonThresholds(clarity::core::InputSampler::DEFAULT_MIN_SHORT_MS,
-                                static_cast<uint32_t>(long_press_ms));
+                                static_cast<uint32_t>(settings_service.Get().longPressMs));
 }
 
 /// Hands the current settings to their consumers: backlight, button debounce and the oil panel (D-05)
@@ -201,23 +196,16 @@ static void ApplySettings()
     screen_manager->ApplySettings(settings);
 }
 
-/// The Config menu still writes NVS through the old ConfigurationManager (until 6.6), so the typed settings are
-/// read again when Config is left. A revision change is what reaches the consumers
-static void ReloadSettingsAfterConfig()
+/// The Config menu edits the settings as they are chosen: a revision change is what reaches the consumers
+static void ApplySettingsOnChange()
 {
-    static bool was_config = false;
-    const bool in_config = screen_manager->Current() == clarity::core::PanelId::Config;
-    if (was_config && !in_config)
+    static uint32_t applied_revision = settings_service.Revision();
+    if (settings_service.Revision() != applied_revision)
     {
-        const uint32_t before = settings_service.Revision();
-        settings_service.Reload();
-        if (settings_service.Revision() != before)
-        {
-            log_t("Settings changed - applying");
-            ApplySettings();
-        }
+        applied_revision = settings_service.Revision();
+        log_t("Settings changed - applying");
+        ApplySettings();
     }
-    was_config = in_config;
 }
 
 /// Debug builds only: the test button (GPIO 34) reports one warning, one error and one critical error
@@ -317,7 +305,7 @@ void loop()
 
     // The single transition point. Overrides, the error panel included, wait for the splash to finish (Q-06)
     screen_manager->Apply(inputs->Vehicle(), error_manager->ShouldTriggerErrorPanel());
-    ReloadSettingsAfterConfig();
+    ApplySettingsOnChange();
 
     // Every pass: a panel that animates skips its own updates until the animation ends
     screen_manager->Update(millis());

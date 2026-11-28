@@ -5,7 +5,6 @@
 #include <utility>
 
 #include "definitions/constants.h"
-#include "interfaces/i_configuration_manager.h"
 #include "managers/error_manager.h"
 #include "ui/theme.h"
 #include "utilities/logging.h"
@@ -37,20 +36,6 @@ using clarity::core::PanelId;
     return panel_names::OIL;
 }
 
-/// The default panel options are the Oil and Config panels; anything else falls back to Oil
-PanelId UserPanelFromName(const std::string &name)
-{
-    if (name == panel_names::CONFIG)
-    {
-        return PanelId::Config;
-    }
-    if (name != panel_names::OIL)
-    {
-        log_w("Unknown default panel '%s', using %s", name.c_str(), panel_names::OIL);
-    }
-    return PanelId::Oil;
-}
-
 bool SameRequest(const DisplayRequest &a, const DisplayRequest &b)
 {
     return a.panel == b.panel && a.key == b.key;
@@ -80,16 +65,11 @@ void LogDeactivated([[maybe_unused]] const clarity::core::VehicleInputs &was,
 }
 } // namespace
 
-ScreenManager::ScreenManager(IGpioProvider &gpio, Theme &theme, IConfigurationManager &configuration)
-    : theme_(theme), configuration_(configuration), splash_(configuration), oil_(gpio),
-      config_(configuration), error_(ErrorManager::Instance().Log())
+ScreenManager::ScreenManager(IGpioProvider &gpio, Theme &theme, SettingsService &settings)
+    : theme_(theme), settings_(settings), oil_(gpio), config_(settings), error_(ErrorManager::Instance().Log())
 {
-    std::string default_panel = panel_names::OIL;
-    if (auto value = configuration_.QueryConfig<std::string>(config_constants::keys::SYSTEM_DEFAULT_PANEL))
-    {
-        default_panel = *value;
-    }
-    user_panel_ = UserPanelFromName(default_panel);
+    // Read once: a changed default panel applies from the next boot
+    user_panel_ = settings_.Get().defaultPanel;
     log_i("ScreenManager: user panel is '%s'", PanelName(user_panel_));
 }
 
@@ -118,12 +98,7 @@ void ScreenManager::Begin(const clarity::core::VehicleInputs &vehicle)
 
     const Transition transition = Request(user_panel_);
 
-    bool show_splash = true;
-    if (auto value = configuration_.QueryConfig<bool>(config_constants::keys::SYSTEM_SHOW_SPLASH))
-    {
-        show_splash = *value;
-    }
-    if (!show_splash)
+    if (!settings_.Get().showSplash)
     {
         Perform(transition);
         return;
@@ -386,6 +361,7 @@ void ScreenManager::Load(PanelId panel)
 void ScreenManager::ApplySettings(const clarity::core::Settings &settings)
 {
     oil_.ApplySettings(settings);
+    splash_.SetDurationMs(settings.splashMs);
 }
 
 Panel &ScreenManager::PanelFor(PanelId panel)

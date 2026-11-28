@@ -22,7 +22,11 @@
 class SplashPanel : public Panel
 {
   public:
-    explicit SplashPanel(IConfigurationManager &configuration);
+    /// The splash duration setting (one of the menu choices); read when the panel is entered
+    void SetDurationMs(uint16_t ms) noexcept
+    {
+        duration_ms_ = ms;
+    }
 
     static constexpr const char *NAME = panel_names::SPLASH;
 
@@ -69,11 +73,10 @@ class SplashPanel : public Panel
     int GetAnimationTime() const;
     void FadeLabel(lv_opa_t from, lv_opa_t to);
 
-    IConfigurationManager &configuration_;
-
+    uint16_t duration_ms_ = 1500; ///< From the settings, see SetDurationMs()
     lv_obj_t *label_ = nullptr; ///< Owned by screen_
     Phase phase_ = Phase::FadeIn;
-    int fade_ms_ = 0; ///< Read from the configuration in Build()
+    int fade_ms_ = 0; ///< Worked out from the duration in Build()
     uint32_t phase_start_ms_ = 0;
     bool clock_started_ = false;
 #ifdef CLARITY_TEST_SPLASH_INTERRUPT

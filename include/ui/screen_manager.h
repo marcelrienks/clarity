@@ -4,6 +4,7 @@
 
 #include "clarity/core/display_policy.h"
 #include "clarity/core/settings.h"
+#include "app/settings_service.h"
 #include "clarity/core/types.h"
 #include "panels/config_panel.h"
 #include "panels/error_panel.h"
@@ -12,7 +13,7 @@
 #include "panels/oem_oil_panel.h"
 #include "panels/splash_panel.h"
 
-class IConfigurationManager;
+class SettingsService;
 class IGpioProvider;
 class Panel;
 class Theme;
@@ -37,7 +38,7 @@ class Theme;
  * - Theme: the lights theme, applied every pass while the error panel is not shown, and Error while it is
  *   (EffectiveTheme, Q-05).
  *
- * The user panel is the default panel from the configuration (system.default_panel), read once.
+ * The user panel is the default panel setting, read once.
  *
  * The six panels are long-lived members: Enter() builds a panel's LVGL tree and Exit() deletes it, so a panel keeps
  * its state between visits only where it chooses to. The previous panel is exited only once the next screen is
@@ -47,13 +48,13 @@ class Theme;
 class ScreenManager
 {
   public:
-    ScreenManager(IGpioProvider &gpio, Theme &theme, IConfigurationManager &configuration);
+    ScreenManager(IGpioProvider &gpio, Theme &theme, SettingsService &settings);
     ScreenManager(const ScreenManager &) = delete;
     ScreenManager &operator=(const ScreenManager &) = delete;
     ~ScreenManager();
 
     /// Shows the first panel from the seeded inputs: a key or lock override directly, with no splash and no
-    /// default panel, otherwise the default panel, behind the splash when system.show_splash is set
+    /// default panel, otherwise the default panel, behind the splash when the Show Splash setting is on
     void Begin(const clarity::core::VehicleInputs &vehicle);
 
     /// Hands a completed press to the current panel and keeps the intent it returns for the next Apply()
@@ -98,7 +99,7 @@ class ScreenManager
     bool PanelFinished() const;
 
     Theme &theme_;
-    IConfigurationManager &configuration_;
+    SettingsService &settings_;
 
     SplashPanel splash_;
     KeyPanel key_;

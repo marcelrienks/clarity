@@ -72,7 +72,7 @@ steps:
       value: 1
   # Long press fires while held, so wait before releasing
   - wait-serial: '[T] Long press triggered during hold'
-  - wait-serial: '[T] ConfigPanel: Section style_manager menu loaded'
+  - wait-serial: '[T] ConfigPanel: Section Display menu loaded'
   - set-control:
       part-id: btn1
       control: pressed
@@ -85,7 +85,7 @@ steps:
       value: 1
   # Long press fires while held, so wait before releasing
   - wait-serial: '[T] Long press triggered during hold'
-  - wait-serial: '[T] ConfigPanel: Options menu for style_manager.brightness loaded'
+  - wait-serial: '[T] ConfigPanel: Options menu for Brightness loaded'
   - set-control:
       part-id: btn1
       control: pressed

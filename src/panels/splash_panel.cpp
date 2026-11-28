@@ -5,7 +5,6 @@
 #include "ui/theme.h"
 #include "utilities/logging.h"
 #include <algorithm>
-#include <charconv>
 #include <esp32-hal-log.h>
 
 // Self-registration at program startup
@@ -14,10 +13,6 @@ static bool splash_panel_registered = []()
     ConfigurationManager::AddSchema(SplashPanel::RegisterConfigSchema);
     return true;
 }();
-
-SplashPanel::SplashPanel(IConfigurationManager &configuration) : configuration_(configuration)
-{
-}
 
 void SplashPanel::Build(lv_obj_t *screen, Theme &theme)
 {
@@ -138,56 +133,16 @@ void SplashPanel::RegisterConfigSchema(IConfigurationManager *configuration_mana
 }
 
 /**
- * @brief Calculates animation time based on configurable splash duration
+ * @brief Calculates the fade time from the splash duration setting
  * @return Animation duration in milliseconds for fade-in and fade-out
  *
- * Reads the splash duration from preferences and calculates the time for
- * fade-in and fade-out animations. The display time is subtracted and the
- * remaining time is split equally between fade-in and fade-out phases.
+ * The display time is subtracted and the remaining time is split equally between the fade-in and fade-out
+ * phases. The duration is one of the menu's choices (the settings load rejects anything else), so there is
+ * nothing to parse.
  */
 int SplashPanel::GetAnimationTime() const
 {
-    log_v("GetAnimationTime() called");
-
-    // Get splash duration using type-safe config system
-    // std::stoi would throw (abort) on a corrupt stored value, so parse without exceptions
-    const auto parse_duration = [](const std::string &text, int &out)
-    {
-        int value = 0;
-        const char *end = text.data() + text.size();
-        auto result = std::from_chars(text.data(), end, value);
-        if (result.ec != std::errc() || result.ptr != end)
-        {
-            return false;
-        }
-        out = value;
-        return true;
-    };
-
-    int splash_duration = 0;
-    parse_duration(timing_constants::splash::DEFAULT_DURATION, splash_duration); // Default value
-    auto duration_value = configuration_.QueryConfig<std::string>(CONFIG_DURATION);
-#ifdef CLARITY_TEST_SEED_INVALID_SPLASH
-    // Test only (D-23): storage validation rejects a non-numeric duration before it gets here, so hand the
-    // parser one directly to exercise its fallback
-    duration_value = std::string("abc");
-#endif
-    if (duration_value)
-    {
-        int parsed = 0;
-        if (parse_duration(*duration_value, parsed))
-        {
-            splash_duration = parsed;
-        }
-        else
-        {
-            log_w("Invalid splash duration '%s', using default", duration_value->c_str());
-            log_t("Invalid splash duration '%s', using default", duration_value->c_str());
-        }
-    }
-
-    int anim_time = (splash_duration - static_cast<int>(timing_constants::splash::DISPLAY_TIME_MS)) / 2;
-
+    const int anim_time = (static_cast<int>(duration_ms_) - static_cast<int>(timing_constants::splash::DISPLAY_TIME_MS)) / 2;
     return std::max(anim_time, 0);
 }
 
