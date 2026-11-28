@@ -24,7 +24,7 @@ int32_t ClampValue(int32_t value, int32_t min_val, int32_t max_val)
 }
 } // namespace
 
-OemOilPanel::OemOilPanel(IGpioProvider &gpio)
+OemOilPanel::OemOilPanel(clarity::hal::BoardIo &gpio)
     : pressure_sensor_(&gpio), temperature_sensor_(&gpio), pressure_gauge_(PRESSURE_GAUGE),
       temperature_gauge_(TEMPERATURE_GAUGE)
 {

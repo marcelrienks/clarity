@@ -10,13 +10,13 @@
 
 namespace
 {
-IGpioProvider *gpio = nullptr;
+clarity::hal::BoardIo *gpio = nullptr;
 bool previous_state = false;
 } // namespace
 
-void test_inject::Begin(IGpioProvider *gpio_provider)
+void test_inject::Begin(clarity::hal::BoardIo *board_io)
 {
-    gpio = gpio_provider;
+    gpio = board_io;
     if (!gpio)
     {
         return;

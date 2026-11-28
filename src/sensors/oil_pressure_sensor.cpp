@@ -18,8 +18,8 @@
  * configuration values. Uses Bar as the default pressure unit. This constructor
  * is used when no preference service is available for dynamic configuration.
  */
-OilPressureSensor::OilPressureSensor(IGpioProvider *gpio_provider_in, int update_rate_ms)
-    : gpio_provider_(gpio_provider_in), update_interval_ms_(update_rate_ms)
+OilPressureSensor::OilPressureSensor(clarity::hal::BoardIo *board_io_in, int update_rate_ms)
+    : board_io_(board_io_in), update_interval_ms_(update_rate_ms)
 {
     log_v("OilPressureSensor() constructor called");
     // Set default unit to Bar
@@ -40,11 +40,7 @@ OilPressureSensor::OilPressureSensor(IGpioProvider *gpio_provider_in, int update
 void OilPressureSensor::Init()
 {
     log_v("Init() called");
-    // Configure GPIO pin for analog input
-
-    // Configure ADC resolution and attenuation for direct 3.3V operation
-    analogReadResolution(clarity::hal::board::ADC_RESOLUTION_BITS); // 12-bit resolution (0-4095)
-    analogSetAttenuation(static_cast<adc_attenuation_t>(clarity::hal::board::ADC_ATTENUATION_DB)); // 11 dB
+    // The ADC is configured once in BoardIo::Begin()
 
     // Take initial reading to establish baseline
     GetReading();
@@ -170,7 +166,7 @@ void OilPressureSensor::SetCalibration(float offset, float scale)
 int32_t OilPressureSensor::ReadRawValue()
 {
     // Read analog value from GPIO pin (0-4095 for 12-bit ADC)
-    return gpio_provider_->AnalogRead(clarity::hal::board::PIN_OIL_PRESSURE);
+    return board_io_->AnalogRead(clarity::hal::board::PIN_OIL_PRESSURE);
 }
 
 /**

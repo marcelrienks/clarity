@@ -4,7 +4,7 @@
 
 #include "clarity/core/input_sampler.h"
 #include "definitions/constants.h"
-#include "interfaces/i_gpio_provider.h"
+#include "hal/board_io.h"
 
 /**
  * @class Inputs
@@ -23,7 +23,7 @@
 class Inputs
 {
   public:
-    explicit Inputs(IGpioProvider &gpio) noexcept : gpio_(gpio)
+    explicit Inputs(clarity::hal::BoardIo &gpio) noexcept : gpio_(gpio)
     {
     }
 
@@ -63,6 +63,6 @@ class Inputs
   private:
     clarity::core::RawInputs Read();
 
-    IGpioProvider &gpio_;
+    clarity::hal::BoardIo &gpio_;
     clarity::core::InputSampler sampler_;
 };

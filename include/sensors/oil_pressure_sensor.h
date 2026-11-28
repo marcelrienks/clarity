@@ -8,7 +8,7 @@
 #include "definitions/constants.h"
 #include "definitions/types.h"
 #include "hal/board.h"
-#include "interfaces/i_gpio_provider.h"
+#include "hal/board_io.h"
 
 /**
  * @class OilPressureSensor
@@ -41,7 +41,7 @@ class OilPressureSensor
 {
   public:
     // ========== Constructors and Destructor ==========
-    OilPressureSensor(IGpioProvider *gpio_provider_in, int update_rate_ms = 500);
+    OilPressureSensor(clarity::hal::BoardIo *board_io_in, int update_rate_ms = 500);
 
     // ========== Public Interface Methods ==========
     void Init();
@@ -64,7 +64,7 @@ class OilPressureSensor
     static constexpr int32_t ADC_MAX_VALUE = 4095; ///< 12-bit ADC
 
     // ========== Private Data Members ==========
-    IGpioProvider *gpio_provider_;
+    clarity::hal::BoardIo *board_io_;
     float calibration_offset_ = 0.0f;
     float calibration_scale_ = 1.0f;
     std::string target_unit_ = "Bar";

@@ -18,8 +18,8 @@
  * configuration values. Uses Celsius as the default temperature unit. This constructor
  * is used when no preference service is available for dynamic configuration.
  */
-OilTemperatureSensor::OilTemperatureSensor(IGpioProvider *gpio_provider_in, int update_rate_ms)
-    : gpio_provider_(gpio_provider_in), update_interval_ms_(update_rate_ms)
+OilTemperatureSensor::OilTemperatureSensor(clarity::hal::BoardIo *board_io_in, int update_rate_ms)
+    : board_io_(board_io_in), update_interval_ms_(update_rate_ms)
 {
     log_v("OilTemperatureSensor() constructor called");
     // Set default unit to Celsius
@@ -40,11 +40,7 @@ OilTemperatureSensor::OilTemperatureSensor(IGpioProvider *gpio_provider_in, int 
 void OilTemperatureSensor::Init()
 {
     log_v("Init() called");
-    // Configure GPIO pin for analog input
-
-    // Configure ADC resolution and attenuation for direct 3.3V operation
-    analogReadResolution(clarity::hal::board::ADC_RESOLUTION_BITS); // 12-bit resolution (0-4095)
-    analogSetAttenuation(static_cast<adc_attenuation_t>(clarity::hal::board::ADC_ATTENUATION_DB)); // 11 dB
+    // The ADC is configured once in BoardIo::Begin()
 
     // Take initial reading to establish baseline
     GetReading();
@@ -169,7 +165,7 @@ void OilTemperatureSensor::SetCalibration(float offset, float scale)
 int32_t OilTemperatureSensor::ReadRawValue()
 {
     // Read analog value from GPIO pin (0-4095 for 12-bit ADC)
-    return gpio_provider_->AnalogRead(clarity::hal::board::PIN_OIL_TEMPERATURE);
+    return board_io_->AnalogRead(clarity::hal::board::PIN_OIL_TEMPERATURE);
 }
 
 /**

@@ -6,7 +6,7 @@
 #include "clarity/core/settings.h"
 #include "clarity/core/types.h"
 #include "definitions/constants.h"
-#include "interfaces/i_gpio_provider.h"
+#include "hal/board_io.h"
 #include "sensors/oil_pressure_sensor.h"
 #include "sensors/oil_temperature_sensor.h"
 #include "ui/gauge.h"
@@ -27,7 +27,7 @@
 class OemOilPanel : public Panel
 {
   public:
-    explicit OemOilPanel(IGpioProvider &gpio);
+    explicit OemOilPanel(clarity::hal::BoardIo &gpio);
 
     static constexpr const char *NAME = panel_names::OIL;
 

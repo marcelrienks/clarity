@@ -3,9 +3,6 @@
 #include <memory>
 
 // Forward declarations
-class IGpioProvider;
-
-// Forward declarations
 class DisplayDriver;
 
 /**
@@ -31,7 +28,6 @@ class DisplayDriver;
  * @code
  * // Production usage
  * auto providerFactory = std::make_unique<ProviderFactory>();
- * auto gpioProvider = providerFactory->CreateGpioProvider();
  * auto displayDriver = providerFactory->CreateDisplayDriver();
  *
  * // Pass to ManagerFactory
@@ -47,6 +43,5 @@ class ProviderFactory
 
     // ========== Public Interface Methods ==========
     // Factory methods
-    std::unique_ptr<IGpioProvider> CreateGpioProvider();
     std::unique_ptr<DisplayDriver> CreateDisplayDriver();
 };

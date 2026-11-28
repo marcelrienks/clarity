@@ -14,7 +14,10 @@
 #include "panels/splash_panel.h"
 
 class SettingsService;
-class IGpioProvider;
+namespace clarity::hal
+{
+class BoardIo;
+}
 class Panel;
 class Theme;
 
@@ -48,7 +51,7 @@ class Theme;
 class ScreenManager
 {
   public:
-    ScreenManager(IGpioProvider &gpio, Theme &theme, SettingsService &settings);
+    ScreenManager(clarity::hal::BoardIo &gpio, Theme &theme, SettingsService &settings);
     ScreenManager(const ScreenManager &) = delete;
     ScreenManager &operator=(const ScreenManager &) = delete;
     ~ScreenManager();

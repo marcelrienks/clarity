@@ -5,7 +5,6 @@
 #include "definitions/types.h"
 #include "factories/manager_factory.h"
 #include "factories/provider_factory.h"
-#include "interfaces/i_gpio_provider.h"
 #include "managers/error_manager.h"
 #include "hal/display_driver.h"
 #include "ui/screen_manager.h"
@@ -22,7 +21,7 @@
 std::unique_ptr<ProviderFactory> provider_factory;
 std::unique_ptr<ManagerFactory> manager_factory;
 std::unique_ptr<DisplayDriver> display_driver;
-std::unique_ptr<IGpioProvider> gpio_provider;
+clarity::hal::BoardIo board_io;
 std::unique_ptr<Theme> ui_theme;
 std::unique_ptr<ScreenManager> screen_manager;
 std::unique_ptr<Inputs> inputs;
@@ -75,13 +74,8 @@ bool InitializeServices()
         return false;
     }
 
-    gpio_provider = provider_factory->CreateGpioProvider();
-    if (!gpio_provider)
-    {
-        log_e("Failed to create GpioProvider via factory");
-        ErrorManager::Instance().ReportCriticalError("main", "GpioProvider creation failed");
-        return false;
-    }
+    // ADC resolution and attenuation, once, before the sensors take their first reading
+    board_io.Begin();
 
     manager_factory = std::make_unique<ManagerFactory>(std::move(provider_factory));
     if (!manager_factory)
@@ -97,9 +91,9 @@ bool InitializeServices()
     // Starts on Day (Theme::Init()): the lights signal selects Night once it is sampled
     ui_theme = std::make_unique<Theme>();
 
-    inputs = std::make_unique<Inputs>(*gpio_provider);
+    inputs = std::make_unique<Inputs>(board_io);
 
-    screen_manager = std::make_unique<ScreenManager>(*gpio_provider, *ui_theme, settings_service);
+    screen_manager = std::make_unique<ScreenManager>(board_io, *ui_theme, settings_service);
 
     error_manager = manager_factory->CreateErrorManager();
     if (!error_manager)
@@ -182,7 +176,7 @@ void setup()
 
     ui_theme->Init();
 
-    test_inject::Begin(gpio_provider.get());
+    test_inject::Begin(&board_io);
 
     // Seed every input from its first read, then decide the first panel from the inputs: a key or lock
     // that is active at boot shows its panel directly and skips the default panel and its splash

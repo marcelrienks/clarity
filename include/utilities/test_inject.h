@@ -1,6 +1,6 @@
 #pragma once
 
-#include "interfaces/i_gpio_provider.h"
+#include "hal/board_io.h"
 
 /**
  * @namespace test_inject
@@ -21,12 +21,12 @@ namespace test_inject
 {
 #ifdef CLARITY_TEST_INJECT_ERROR
 /// Configure the injection pin and seed its state so a held button is not an edge
-void Begin(IGpioProvider *gpio_provider);
+void Begin(clarity::hal::BoardIo *board_io);
 
 /// Call once per loop; reports one error per rising edge
 void Poll();
 #else
-inline void Begin(IGpioProvider *)
+inline void Begin(clarity::hal::BoardIo *)
 {
 }
 inline void Poll()

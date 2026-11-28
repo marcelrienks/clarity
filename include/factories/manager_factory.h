@@ -1,6 +1,6 @@
 #pragma once
 
-#include "interfaces/i_gpio_provider.h"
+#include "hal/board_io.h"
 #include <Arduino.h>
 #include <memory>
 

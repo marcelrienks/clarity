@@ -1,5 +1,7 @@
 #pragma once
 
+#include "hal/board_io.h"
+
 /**
  * @file main.h
  * @brief Main application entry point and core system includes
@@ -41,7 +43,6 @@
 class ProviderFactory;
 class ManagerFactory;
 class DisplayDriver;
-class IGpioProvider;
 class Theme;
 class ScreenManager;
 class Inputs;
@@ -54,7 +55,7 @@ extern std::unique_ptr<ManagerFactory> manager_factory;
 
 // Global providers - created by ProviderFactory
 extern std::unique_ptr<DisplayDriver> display_driver;
-extern std::unique_ptr<IGpioProvider> gpio_provider;
+extern clarity::hal::BoardIo board_io;
 
 // Global managers - created by ManagerFactory
 extern std::unique_ptr<Theme> ui_theme;
