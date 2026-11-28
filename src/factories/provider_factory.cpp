@@ -1,6 +1,6 @@
 #include "factories/provider_factory.h"
 #include "managers/error_manager.h"
-#include "providers/device_provider.h"
+#include "hal/display_driver.h"
 #include "providers/gpio_provider.h"
 #include <Arduino.h>
 
@@ -30,32 +30,18 @@ std::unique_ptr<IGpioProvider> ProviderFactory::CreateGpioProvider()
 }
 
 /**
- * @brief Creates a device provider for display hardware initialization
- * @return Unique pointer to DeviceProvider or nullptr on failure
- *
- * Instantiates DeviceProvider and initializes display hardware including
- * SPI configuration, GC9A01 panel setup, and LVGL initialization.
- * Validates screen initialization before returning.
+ * @brief Creates the display driver and initialises the panel, LVGL and the draw buffers
+ * @return Unique pointer to DisplayDriver or nullptr on failure
  */
-std::unique_ptr<DeviceProvider> ProviderFactory::CreateDeviceProvider()
+std::unique_ptr<DisplayDriver> ProviderFactory::CreateDisplayDriver()
 {
-    auto provider = std::make_unique<DeviceProvider>();
-    if (!provider)
+    auto driver = std::make_unique<DisplayDriver>();
+    if (!driver->Begin())
     {
-        log_e("ProviderFactory: Failed to create DeviceProvider - allocation failed");
-        ErrorManager::Instance().ReportCriticalError("ProviderFactory",
-                                                     "DeviceProvider allocation failed - out of memory");
+        log_e("ProviderFactory: DisplayDriver initialization failed");
+        ErrorManager::Instance().ReportCriticalError("ProviderFactory", "DisplayDriver initialization failed");
         return nullptr;
     }
 
-    // Prepare the device (initializes screen)
-    provider->Prepare();
-    if (!provider->GetScreen())
-    {
-        log_e("ProviderFactory: DeviceProvider screen initialization failed");
-        ErrorManager::Instance().ReportCriticalError("ProviderFactory", "DeviceProvider screen initialization failed");
-        return nullptr;
-    }
-
-    return provider;
+    return driver;
 }

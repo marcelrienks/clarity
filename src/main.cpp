@@ -7,7 +7,7 @@
 #include "factories/provider_factory.h"
 #include "interfaces/i_gpio_provider.h"
 #include "managers/error_manager.h"
-#include "providers/device_provider.h"
+#include "hal/display_driver.h"
 #include "ui/screen_manager.h"
 #include "ui/theme.h"
 #include "utilities/logging.h"
@@ -21,7 +21,7 @@
 // Global variable definitions (declarations are in main.h)
 std::unique_ptr<ProviderFactory> provider_factory;
 std::unique_ptr<ManagerFactory> manager_factory;
-std::unique_ptr<DeviceProvider> device_provider;
+std::unique_ptr<DisplayDriver> display_driver;
 std::unique_ptr<IGpioProvider> gpio_provider;
 std::unique_ptr<Theme> ui_theme;
 std::unique_ptr<ScreenManager> screen_manager;
@@ -67,11 +67,11 @@ bool InitializeServices()
         return false;
     }
 
-    device_provider = provider_factory->CreateDeviceProvider();
-    if (!device_provider)
+    display_driver = provider_factory->CreateDisplayDriver();
+    if (!display_driver)
     {
-        log_e("Failed to create DeviceProvider via factory");
-        ErrorManager::Instance().ReportCriticalError("main", "DeviceProvider creation failed");
+        log_e("Failed to create DisplayDriver via factory");
+        ErrorManager::Instance().ReportCriticalError("main", "DisplayDriver creation failed");
         return false;
     }
 
@@ -124,7 +124,7 @@ static void UpdateButtonThresholds()
 static void ApplySettings()
 {
     const clarity::core::Settings &settings = settings_service.Get();
-    device_provider->ApplyBrightness(settings.brightnessPct);
+    display_driver->SetBrightness(settings.brightnessPct);
     inputs->SetButtonDebounce(settings.debounceMs);
     screen_manager->ApplySettings(settings);
 }

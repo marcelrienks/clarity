@@ -40,7 +40,7 @@
 // ========== Forward Declarations ==========
 class ProviderFactory;
 class ManagerFactory;
-class DeviceProvider;
+class DisplayDriver;
 class IGpioProvider;
 class Theme;
 class ScreenManager;
@@ -53,7 +53,7 @@ extern std::unique_ptr<ProviderFactory> provider_factory;
 extern std::unique_ptr<ManagerFactory> manager_factory;
 
 // Global providers - created by ProviderFactory
-extern std::unique_ptr<DeviceProvider> device_provider;
+extern std::unique_ptr<DisplayDriver> display_driver;
 extern std::unique_ptr<IGpioProvider> gpio_provider;
 
 // Global managers - created by ManagerFactory

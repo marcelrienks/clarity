@@ -6,7 +6,7 @@
 class IGpioProvider;
 
 // Forward declarations
-class DeviceProvider;
+class DisplayDriver;
 
 /**
  * @class ProviderFactory
@@ -32,7 +32,7 @@ class DeviceProvider;
  * // Production usage
  * auto providerFactory = std::make_unique<ProviderFactory>();
  * auto gpioProvider = providerFactory->CreateGpioProvider();
- * auto deviceProvider = providerFactory->CreateDeviceProvider();
+ * auto displayDriver = providerFactory->CreateDisplayDriver();
  *
  * // Pass to ManagerFactory
  * auto managerFactory = std::make_unique<ManagerFactory>(providerFactory.get());
@@ -48,5 +48,5 @@ class ProviderFactory
     // ========== Public Interface Methods ==========
     // Factory methods
     std::unique_ptr<IGpioProvider> CreateGpioProvider();
-    std::unique_ptr<DeviceProvider> CreateDeviceProvider();
+    std::unique_ptr<DisplayDriver> CreateDisplayDriver();
 };

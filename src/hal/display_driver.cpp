@@ -1,6 +1,6 @@
-#include "providers/device_provider.h"
-#include "providers/gpio_provider.h"
+#include "hal/display_driver.h"
 #include <esp32-hal-log.h>
+#include <esp_heap_caps.h>
 
 using namespace clarity::hal;
 
@@ -10,9 +10,9 @@ using namespace clarity::hal;
  * @brief Configure hardware components for ESP32 + GC9A01 display
  * @details Sets up SPI bus, display panel, and PWM backlight with optimized settings
  */
-DeviceProvider::DeviceProvider()
+DisplayDriver::DisplayDriver()
 {
-    log_v("DeviceProvider() constructor called");
+    log_v("DisplayDriver() constructor called");
 
     // Configure SPI bus for high-speed display communication
     {
@@ -85,10 +85,9 @@ DeviceProvider::DeviceProvider()
  * @brief Initialize display hardware and LVGL graphics subsystem
  * @details Performs complete hardware initialization, LVGL setup, and display buffer configuration
  */
-void DeviceProvider::Prepare()
+bool DisplayDriver::Begin()
 {
-    log_v("prepare() called");
-    log_i("init...");
+        log_i("init...");
 
     // Initialize LovyanGFX display hardware
     init();
@@ -108,6 +107,17 @@ void DeviceProvider::Prepare()
     // Set default brightness
     setBrightness(board::BACKLIGHT_FULL_PWM);
 
+    // Draw buffers: internal DMA-capable heap, width x lines x 2 bytes (D-18)
+    for (auto &buffer : buffers_)
+    {
+        buffer = static_cast<uint8_t *>(heap_caps_malloc(BUFFER_BYTES, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
+        if (buffer == nullptr)
+        {
+            log_e("DisplayDriver: draw buffer allocation failed (%u bytes)", static_cast<unsigned>(BUFFER_BYTES));
+            return false;
+        }
+    }
+
     // Initialize LVGL graphics library
     lv_init();
 
@@ -118,17 +128,26 @@ void DeviceProvider::Prepare()
     // Create LVGL display object with dual buffer configuration
     lv_display_t *display = lv_display_create(board::SCREEN_WIDTH, board::SCREEN_HEIGHT);
     lv_display_set_color_format(display, LV_COLOR_FORMAT_RGB565);
-    lv_display_set_user_data(display, this); // Store DeviceProvider reference
-    lv_display_set_flush_cb(display, DeviceProvider::DisplayFlushCallback);
-    lv_display_set_buffers(display, lv_buffer_[0], lv_buffer_[1], LV_BUFFER_SIZE, LV_DISPLAY_RENDER_MODE_PARTIAL);
+    lv_display_set_user_data(display, this); // Store DisplayDriver reference
+    lv_display_set_flush_cb(display, DisplayDriver::DisplayFlushCallback);
+    lv_display_set_buffers(display, buffers_[0], buffers_[1], BUFFER_BYTES, LV_DISPLAY_RENDER_MODE_PARTIAL);
 
     // Get reference to the active screen for component rendering
     screen_ = lv_screen_active();
 
-    log_i("DeviceProvider hardware initialization completed successfully");
+    log_i("DisplayDriver hardware initialization completed successfully");
+    return screen_ != nullptr;
 }
 
-void DeviceProvider::ApplyBrightness(uint8_t percent)
+DisplayDriver::~DisplayDriver()
+{
+    for (auto &buffer : buffers_)
+    {
+        heap_caps_free(buffer);
+    }
+}
+
+void DisplayDriver::SetBrightness(uint8_t percent)
 {
     const uint8_t pct = percent > 100 ? 100 : percent;
     setBrightness(static_cast<uint8_t>((pct * board::BACKLIGHT_FULL_PWM) / 100));
@@ -137,7 +156,7 @@ void DeviceProvider::ApplyBrightness(uint8_t percent)
 /**
  * @brief Get the active LVGL screen for component rendering
  */
-lv_obj_t *DeviceProvider::GetScreen() const
+lv_obj_t *DisplayDriver::GetScreen() const
 {
     return screen_;
 }
@@ -145,7 +164,7 @@ lv_obj_t *DeviceProvider::GetScreen() const
 /**
  * @brief Check if display provider is fully initialized and ready
  */
-bool DeviceProvider::IsReady() const
+bool DisplayDriver::IsReady() const
 {
     return screen_ != nullptr;
 }
@@ -156,10 +175,10 @@ bool DeviceProvider::IsReady() const
  * @brief LVGL display flush callback for rendering pixels to GC9A01 hardware
  * @details Handles byte swapping, SPI transaction management, and DMA transfer
  */
-void DeviceProvider::DisplayFlushCallback(lv_display_t *display, const lv_area_t *area, unsigned char *data)
+void DisplayDriver::DisplayFlushCallback(lv_display_t *display, const lv_area_t *area, unsigned char *data)
 {
-    // Retrieve DeviceProvider instance from LVGL display user data
-    DeviceProvider *device_instance = (DeviceProvider *)lv_display_get_user_data(display);
+    // Retrieve DisplayDriver instance from LVGL display user data
+    DisplayDriver *device_instance = (DisplayDriver *)lv_display_get_user_data(display);
 
     uint32_t width = lv_area_get_width(area);
     uint32_t height = lv_area_get_height(area);
@@ -178,5 +197,5 @@ void DeviceProvider::DisplayFlushCallback(lv_display_t *display, const lv_area_t
                                   (uint16_t *)data);
 
     // Signal LVGL that flush operation is complete
-    lv_disp_flush_ready(display);
+    lv_display_flush_ready(display);
 }
