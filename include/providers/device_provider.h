@@ -17,6 +17,8 @@
 #define SCREEN_OFFSET_X 0
 #define SCREEN_OFFSET_Y 0
 #define SCREEN_RGB_ORDER false
+// Backlight PWM value (0 to 255) that the brightness setting calls 100 %. It is the level the device has always
+// run at (restructure.md Q-15), so wiring the setting changes nothing on a default device
 #define SCREEN_DEFAULT_BRIGHTNESS 100
 
 // Display
@@ -65,6 +67,9 @@ class DeviceProvider : public lgfx::LGFX_Device
     void Prepare();
     lv_obj_t *GetScreen() const;
     bool IsReady() const;
+
+    /// Sets the backlight from the brightness setting (0 to 100 %, D-05a); 100 % is SCREEN_DEFAULT_BRIGHTNESS
+    void ApplyBrightness(uint8_t percent);
 
   private:
     // ========== Static Methods ==========

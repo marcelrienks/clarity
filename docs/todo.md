@@ -313,13 +313,16 @@ Goal: typed settings, compatible with existing NVS data, with every setting wire
   - [ ] Note for 6.6: option order follows the typed lists (pressure unit is Bar, PSI, kPa, not today's PSI, Bar, kPa); Default Panel labels are `Oil`/`Config` and the dead-band label `Dead-band (%)` is new (it was never shown). Adjust there if the exact old strings matter.
 - [x] **6.4 `NvsStore`.** Explicit `nvs_flash_init()`; erase only on `NO_FREE_PAGES`/`NEW_VERSION_FOUND` and log loudly (H-05).
   - [x] Added `src/hal/nvs_store.{h,cpp}` (`NvsStore : KeyValueStore` on `Preferences`). `NvsStore::Begin()` calls `nvs_flash_init()`, erases only on `NO_FREE_PAGES`/`NEW_VERSION_FOUND` with a `log_e` naming the erase, and returns `NvsInitResult{error, erased}` so the caller can report it. Entry types match the legacy writes (int i32, bool u8, float 4-byte blob, string str); a read of another type fails; each call opens and closes its namespace; names over 15 characters are rejected. `release` and `test-wokwi` build, `check_layering` passes. Not wired yet: `StorageProvider` still owns `nvs_flash_init()` until 6.6/6.8 and `App` calls `Begin()` in 7.4, so no behaviour change and no Wokwi run. `NvsStore` has no native test (needs the ESP32 NVS); the logic it carries is covered by `InMemoryKeyValueStore` tests, and it is first exercised on target in 6.5/6.6.
-- [ ] **6.5 Wire the dead settings (D-05).**
-  - [ ] Brightness: `DisplayDriver::SetBrightness` (a).
-  - [ ] Debounce per Q-04 (b).
-  - [ ] Sensor offset/scale applied (c).
-  - [ ] Per-sensor update rate (d).
-  - [ ] Dead-band with a short NVS key (e).
-  - [ ] Pass settings by value to consumers; use a `revision` counter, no callbacks.
+- [x] **6.5 Wire the dead settings (D-05).**
+  - [x] Brightness: `DeviceProvider::ApplyBrightness` (a). 100 % is the legacy backlight level (`SCREEN_DEFAULT_BRIGHTNESS`, 100 of 255), per Q-15, so a default device is unchanged; the slider tops out there. Raising the ceiling is a one-line change in `ApplyBrightness`.
+  - [x] Debounce per Q-04 (b): `DebouncedInput::SetStableMs`, `InputSampler::SetButtonDebounce`, `Inputs::SetButtonDebounce`; applies to the button only (vehicle lines stay 30 ms). Old menu options are now 20/50/100, default 50.
+  - [x] Sensor offset/scale applied (c): `SetCalibration` on both sensors, applied to the base-unit reading (bar, °C) after conversion from ADC counts (before, it would have been added to raw counts).
+  - [x] Per-sensor update rate (d): each sensor takes its own sample rate; `system.update_rate` is removed from the menu, constants and schema (Q-16).
+  - [x] Dead-band with a short NVS key (e): the old schema item key is now `deadband` (full key `oil_pressure_sensor.deadband`), so saving fits the 15 character limit. The oil panel reads it from `Settings`.
+  - [x] Settings by value, revision counter, no callbacks: new `SettingsService` (`src/app/settings_service.cpp`) runs `NvsStore::Begin()` and migration 1 before the old `ConfigurationManager` reads NVS, hands out `Settings` and bumps `Revision()` only when a reload changed something. `ScreenManager::ApplySettings` copies them into `OemOilPanel`, which applies them on the next pass. Bridge until 6.6: the Config menu still writes NVS through the old path, so `main.cpp` reloads when Config is left and pushes on a revision change (`[T] Settings changed - applying`). 6.6 removes the bridge.
+  - [x] Fixed a 6.2 defect found here: `SettingsStore` kept brightness in `cfg_system`, but devices and the Config menu keep it in `cfg_style_manag`. New `settings_keys::STYLE` (not `DISPLAY`, which Arduino.h defines as a macro); migration 1 drops the old brightness there. `Settings` got `operator==`.
+  - [x] Log change: `[T] Sensor settings updated - Pressure: <unit> <ms>ms, Temp: <unit> <ms>ms` (no scenario waits for it). `docs/config.md` updated.
+  - [x] Verified: all 7 envs build with no new warnings, `pio test -e native` 223 cases pass, `pio check -e release`, `check_layering.sh` and `check_test_events.py` clean. Wokwi parts 4 and 5 pass (76, 106 s) after two earlier runs failed with transport error 1006 (Wokwi service, no firmware output). Parts 1, 2, 3 and 6 not run; `check_format.sh` and clang-tidy not run locally (CI covers them).
 - [ ] **6.6 Port `ConfigPanel`** to render the `SettingsMenu` table with typed intents; keep sorted sections, `Label: value` rows, toggles, `> ` marker, Exit.
 - [ ] **6.7 Wokwi case:** saving the dead-band setting no longer raises an error (D-05e).
 - [ ] **6.8 Delete:** `ConfigurationManager`, `StorageProvider`, `IConfigurationManager`, `IStorageProvider`, `IConfig`, `configs.h`, `ConfigConstants::*`, the six `AddSchema` blocks, `inline static ConfigItem` members.

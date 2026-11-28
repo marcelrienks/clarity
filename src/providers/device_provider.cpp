@@ -126,6 +126,12 @@ void DeviceProvider::Prepare()
     log_i("DeviceProvider hardware initialization completed successfully");
 }
 
+void DeviceProvider::ApplyBrightness(uint8_t percent)
+{
+    const uint8_t pct = percent > 100 ? 100 : percent;
+    setBrightness(static_cast<uint8_t>((pct * SCREEN_DEFAULT_BRIGHTNESS) / 100));
+}
+
 /**
  * @brief Get the active LVGL screen for component rendering
  */

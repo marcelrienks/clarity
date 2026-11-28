@@ -31,7 +31,7 @@ static void FillLegacyDevice(InMemoryKeyValueStore &kv)
     kv.PutString("cfg_system", "default_panel", "ConfigPanel");
     kv.PutInt32("cfg_system", "update_rate", 1000);
     kv.PutBool("cfg_system", "show_splash", false);
-    kv.PutInt32("cfg_system", "brightness", 40);
+    kv.PutInt32("cfg_style_manag", "brightness", 40);
     kv.PutString("cfg_style_manag", "theme", "Night"); // removed setting, left alone (Q-05)
     kv.PutString("cfg_oil_pressur", "unit", "PSI");
     kv.PutInt32("cfg_oil_pressur", "update_rate", 250);
@@ -105,7 +105,7 @@ void test_migration_1_resets_dead_settings_and_removes_system_rate()
     int32_t v;
     float f;
     TEST_ASSERT_FALSE(kv.GetInt32("cfg_system", "update_rate", v));
-    TEST_ASSERT_FALSE(kv.GetInt32("cfg_system", "brightness", v));
+    TEST_ASSERT_FALSE(kv.GetInt32("cfg_style_manag", "brightness", v));
     TEST_ASSERT_FALSE(kv.GetFloat("cfg_oil_pressur", "offset", f));
     // the removed theme setting stays in NVS, ignored
     char buf[8];
@@ -155,7 +155,7 @@ void test_invalid_values_fall_back_and_are_rewritten()
     InMemoryKeyValueStore kv;
     MarkMigrated(kv);
     kv.PutString("cfg_system", "default_panel", "DiagnosticPanel"); // D-07
-    kv.PutInt32("cfg_system", "brightness", 55);                    // not on the 10 step list
+    kv.PutInt32("cfg_style_manag", "brightness", 55);                    // not on the 10 step list
     kv.PutString("cfg_oil_pressur", "unit", "Furlongs");
     kv.PutInt32("cfg_oil_pressur", "update_rate", 123);
     kv.PutFloat("cfg_oil_pressur", "offset", 99.0f);
@@ -204,7 +204,7 @@ void test_wrong_stored_type_loads_default()
 {
     InMemoryKeyValueStore kv;
     MarkMigrated(kv);
-    kv.PutString("cfg_system", "brightness", "40"); // int expected
+    kv.PutString("cfg_style_manag", "brightness", "40"); // int expected
     kv.PutInt32("cfg_system", "show_splash", 0);    // bool expected
     SettingsStore store(kv);
     const Settings s = store.Load();
@@ -261,9 +261,28 @@ void test_save_reports_failed_writes()
     TEST_ASSERT_FALSE(store.Save(Settings{}));
 }
 
+void test_settings_compare_every_field()
+{
+    clarity::core::Settings a;
+    clarity::core::Settings b;
+    TEST_ASSERT_TRUE(a == b);
+    b.pressure.deadbandPct = 5;
+    TEST_ASSERT_TRUE(a != b);
+    b = a;
+    b.temperature.offset = 0.5f;
+    TEST_ASSERT_TRUE(a != b);
+    b = a;
+    b.debounceMs = 100;
+    TEST_ASSERT_TRUE(a != b);
+    b = a;
+    b.brightnessPct = 40;
+    TEST_ASSERT_TRUE(a != b);
+}
+
 int main()
 {
     UNITY_BEGIN();
+    RUN_TEST(test_settings_compare_every_field);
     RUN_TEST(test_fresh_device_loads_defaults_and_records_schema);
     RUN_TEST(test_legacy_device_live_settings_load_identically);
     RUN_TEST(test_migration_1_resets_dead_settings_and_removes_system_rate);

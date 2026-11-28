@@ -24,9 +24,9 @@ int32_t ClampValue(int32_t value, int32_t min_val, int32_t max_val)
 }
 } // namespace
 
-OemOilPanel::OemOilPanel(IGpioProvider &gpio, IConfigurationManager &configuration)
-    : configuration_(configuration), pressure_sensor_(&gpio), temperature_sensor_(&gpio),
-      pressure_gauge_(PRESSURE_GAUGE), temperature_gauge_(TEMPERATURE_GAUGE)
+OemOilPanel::OemOilPanel(IGpioProvider &gpio)
+    : pressure_sensor_(&gpio), temperature_sensor_(&gpio), pressure_gauge_(PRESSURE_GAUGE),
+      temperature_gauge_(TEMPERATURE_GAUGE)
 {
 }
 
@@ -36,19 +36,14 @@ void OemOilPanel::Build(lv_obj_t *screen, Theme &theme)
 
     pressure_sensor_.Init();
     temperature_sensor_.Init();
+    settings_dirty_ = true;
     ApplySensorSettings();
-
-    pressure_gauge_.SetDeadbandPercent(
-        QueryDeadbandPercent(config_constants::keys::OIL_PRESSURE_DEADBAND_PERCENT, "pressure"));
-    temperature_gauge_.SetDeadbandPercent(
-        QueryDeadbandPercent(config_constants::keys::OIL_TEMPERATURE_DEADBAND_PERCENT, "temperature"));
 
     pressure_gauge_.Build(screen, theme);
     temperature_gauge_.Build(screen, theme);
 
     // Built with the applied theme's colours: Update() restyles only when it changes
     last_theme_ = theme.Active();
-    passes_ = 0;
 }
 
 void OemOilPanel::OnExit()
@@ -74,11 +69,7 @@ void OemOilPanel::Update(uint32_t now)
         temperature_gauge_.Restyle(theme_->Colors());
     }
 
-    // Apply sensor settings periodically instead of every pass; this still catches changes quickly enough
-    if (++passes_ % SETTINGS_INTERVAL_PASSES == 0)
-    {
-        ApplySensorSettings();
-    }
+    ApplySensorSettings();
 
     // A gauge that is still animating ignores readings, so skip reading its sensor
     if (!pressure_gauge_.Animating())
@@ -120,19 +111,13 @@ int32_t OemOilPanel::ReadTemperature()
 /// phase 8 (D-08, D-09)
 int32_t OemOilPanel::MapPressureValue(int32_t sensor_value)
 {
-    std::string unit = config_constants::defaults::DEFAULT_PRESSURE_UNIT;
-    if (auto value = configuration_.QueryConfig<std::string>(OilPressureSensor::CONFIG_UNIT))
-    {
-        unit = *value;
-    }
-
     // Convert to Bar if needed
     float bar_value = static_cast<float>(sensor_value);
-    if (unit == config_constants::units::PSI_UPPER)
+    if (settings_.pressure.unit == clarity::core::PressureUnit::Psi)
     {
         bar_value = unit_converter::PsiToBar(bar_value);
     }
-    else if (unit == config_constants::units::KPA_UPPER)
+    else if (settings_.pressure.unit == clarity::core::PressureUnit::Kpa)
     {
         bar_value = unit_converter::KpaToBar(bar_value);
     }
@@ -145,14 +130,8 @@ int32_t OemOilPanel::MapPressureValue(int32_t sensor_value)
 /// Raw reading in the configured unit to degrees Celsius, one to one on the display scale (0 to 120)
 int32_t OemOilPanel::MapTemperatureValue(int32_t sensor_value)
 {
-    std::string unit = config_constants::defaults::DEFAULT_TEMPERATURE_UNIT;
-    if (auto value = configuration_.QueryConfig<std::string>(OilTemperatureSensor::CONFIG_UNIT))
-    {
-        unit = *value;
-    }
-
     float celsius = static_cast<float>(sensor_value);
-    if (unit == config_constants::units::FAHRENHEIT)
+    if (settings_.temperature.unit == clarity::core::TemperatureUnit::Fahrenheit)
     {
         celsius = unit_converter::FahrenheitToCelsius(celsius);
     }
@@ -161,64 +140,41 @@ int32_t OemOilPanel::MapTemperatureValue(int32_t sensor_value)
                       sensor_constants::TEMPERATURE_MAX_CELSIUS);
 }
 
-// ========== Configuration ==========
+// ========== Settings ==========
 
-/// Applies the update rate and units from the configuration to the sensors, when they changed
-void OemOilPanel::ApplySensorSettings()
+void OemOilPanel::ApplySettings(const clarity::core::Settings &settings)
 {
-    int update_rate = 500;
-    if (auto rate = configuration_.QueryConfig<int>(config_constants::keys::SYSTEM_UPDATE_RATE))
+    if (settings == settings_)
     {
-        update_rate = *rate;
+        return;
     }
-
-    std::string pressure_unit = config_constants::defaults::DEFAULT_PRESSURE_UNIT;
-    if (auto unit = configuration_.QueryConfig<std::string>(OilPressureSensor::CONFIG_UNIT))
-    {
-        pressure_unit = *unit;
-    }
-
-    std::string temperature_unit = config_constants::defaults::DEFAULT_TEMPERATURE_UNIT;
-    if (auto unit = configuration_.QueryConfig<std::string>(OilTemperatureSensor::CONFIG_UNIT))
-    {
-        temperature_unit = *unit;
-    }
-
-    const bool rate_changed = last_update_rate_ != update_rate;
-    const bool pressure_changed = last_pressure_unit_ != pressure_unit;
-    const bool temperature_changed = last_temperature_unit_ != temperature_unit;
-
-    if (rate_changed)
-    {
-        pressure_sensor_.SetUpdateRate(update_rate);
-        temperature_sensor_.SetUpdateRate(update_rate);
-        last_update_rate_ = update_rate;
-    }
-    if (pressure_changed)
-    {
-        pressure_sensor_.SetTargetUnit(pressure_unit);
-        last_pressure_unit_ = pressure_unit;
-    }
-    if (temperature_changed)
-    {
-        temperature_sensor_.SetTargetUnit(temperature_unit);
-        last_temperature_unit_ = temperature_unit;
-    }
-
-    if (rate_changed || pressure_changed || temperature_changed)
-    {
-        log_t("Sensor settings updated - Rate: %dms, Pressure: %s, Temp: %s", update_rate, pressure_unit.c_str(),
-              temperature_unit.c_str());
-    }
+    settings_ = settings;
+    settings_dirty_ = true;
 }
 
-int32_t OemOilPanel::QueryDeadbandPercent(const char *key, [[maybe_unused]] const char *name)
+/// Hands the settings to the sensors and gauges when they changed (D-05a to e): per-sensor unit, sample rate,
+/// offset and scale, and the gauge dead-band
+void OemOilPanel::ApplySensorSettings()
 {
-    if (auto percent = configuration_.QueryConfig<int>(key))
+    if (!settings_dirty_)
     {
-        log_i("Using configured %s deadband: %d%%", name, *percent);
-        return *percent;
+        return;
     }
-    log_i("No %s deadband config found, using default: %d%%", name, DEFAULT_DEADBAND_PERCENT);
-    return DEFAULT_DEADBAND_PERCENT;
+    settings_dirty_ = false;
+
+    const auto &p = settings_.pressure;
+    const auto &t = settings_.temperature;
+
+    pressure_sensor_.SetUpdateRate(p.sampleMs);
+    pressure_sensor_.SetTargetUnit(clarity::core::ToString(p.unit));
+    pressure_sensor_.SetCalibration(p.offset, p.scale);
+    pressure_gauge_.SetDeadbandPercent(p.deadbandPct);
+
+    temperature_sensor_.SetUpdateRate(t.sampleMs);
+    temperature_sensor_.SetTargetUnit(clarity::core::ToString(t.unit));
+    temperature_sensor_.SetCalibration(t.offset, t.scale);
+    temperature_gauge_.SetDeadbandPercent(t.deadbandPct);
+
+    log_t("Sensor settings updated - Pressure: %s %ums, Temp: %s %ums", clarity::core::ToString(p.unit), p.sampleMs,
+          clarity::core::ToString(t.unit), t.sampleMs);
 }

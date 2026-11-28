@@ -1,5 +1,6 @@
 #include "main.h"
 #include "app/inputs.h"
+#include "app/settings_service.h"
 #include "definitions/configs.h"
 #include "definitions/constants.h"
 #include "definitions/types.h"
@@ -36,6 +37,7 @@ std::unique_ptr<Theme> ui_theme;
 std::unique_ptr<IConfigurationManager> configuration_manager;
 std::unique_ptr<ScreenManager> screen_manager;
 std::unique_ptr<Inputs> inputs;
+static SettingsService settings_service;
 ErrorManager *error_manager;
 
 // Set when initializeServices() fails; loop() then does nothing but wait for the restart
@@ -77,7 +79,6 @@ void SystemConfig::RegisterConfigSchema(IConfigurationManager *config_manager)
                                   config_constants::section_names::SYSTEM);
 
     section.AddItem(default_panel_config);
-    section.AddItem(update_rate_config);
     section.AddItem(show_splash_config);
 
     config_manager->RegisterConfigSection(section);
@@ -149,6 +150,9 @@ bool InitializeServices()
         return false;
     }
 
+    // Typed settings first: the migration has to run before the old ConfigurationManager reads NVS
+    settings_service.Begin();
+
     // Create ConfigurationManager via factory (sets up singleton)
     configuration_manager = manager_factory->CreateConfigurationManager();
     if (!configuration_manager)
@@ -186,6 +190,34 @@ static void UpdateButtonThresholds()
     }
     inputs->SetButtonThresholds(clarity::core::InputSampler::DEFAULT_MIN_SHORT_MS,
                                 static_cast<uint32_t>(long_press_ms));
+}
+
+/// Hands the current settings to their consumers: backlight, button debounce and the oil panel (D-05)
+static void ApplySettings()
+{
+    const clarity::core::Settings &settings = settings_service.Get();
+    device_provider->ApplyBrightness(settings.brightnessPct);
+    inputs->SetButtonDebounce(settings.debounceMs);
+    screen_manager->ApplySettings(settings);
+}
+
+/// The Config menu still writes NVS through the old ConfigurationManager (until 6.6), so the typed settings are
+/// read again when Config is left. A revision change is what reaches the consumers
+static void ReloadSettingsAfterConfig()
+{
+    static bool was_config = false;
+    const bool in_config = screen_manager->Current() == clarity::core::PanelId::Config;
+    if (was_config && !in_config)
+    {
+        const uint32_t before = settings_service.Revision();
+        settings_service.Reload();
+        if (settings_service.Revision() != before)
+        {
+            log_t("Settings changed - applying");
+            ApplySettings();
+        }
+    }
+    was_config = in_config;
 }
 
 /// Debug builds only: the test button (GPIO 34) reports one warning, one error and one critical error
@@ -237,6 +269,7 @@ void setup()
     // Seed every input from its first read, then decide the first panel from the inputs: a key or lock
     // that is active at boot shows its panel directly and skips the default panel and its splash
     UpdateButtonThresholds();
+    ApplySettings();
     inputs->Begin(millis());
     screen_manager->Begin(inputs->Vehicle());
 
@@ -284,6 +317,7 @@ void loop()
 
     // The single transition point. Overrides, the error panel included, wait for the splash to finish (Q-06)
     screen_manager->Apply(inputs->Vehicle(), error_manager->ShouldTriggerErrorPanel());
+    ReloadSettingsAfterConfig();
 
     // Every pass: a panel that animates skips its own updates until the animation ends
     screen_manager->Update(millis());

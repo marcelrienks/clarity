@@ -32,6 +32,16 @@ template <typename UnitT> struct SensorSettings
     float offset = 0.0f;
     float scale = 1.0f;
     uint8_t deadbandPct = 3;
+
+    constexpr bool operator==(const SensorSettings &o) const noexcept
+    {
+        return unit == o.unit && sampleMs == o.sampleMs && offset == o.offset && scale == o.scale &&
+               deadbandPct == o.deadbandPct;
+    }
+    constexpr bool operator!=(const SensorSettings &o) const noexcept
+    {
+        return !(*this == o);
+    }
 };
 
 /// Every user setting, typed. Defaults are the values a fresh device starts with.
@@ -46,6 +56,17 @@ struct Settings
     uint16_t debounceMs = 50; ///< Q-04: contact debounce
     uint16_t longPressMs = 1500;
     uint16_t splashMs = 1500;
+
+    constexpr bool operator==(const Settings &o) const noexcept
+    {
+        return defaultPanel == o.defaultPanel && showSplash == o.showSplash && brightnessPct == o.brightnessPct &&
+               pressure == o.pressure && temperature == o.temperature && debounceMs == o.debounceMs &&
+               longPressMs == o.longPressMs && splashMs == o.splashMs;
+    }
+    constexpr bool operator!=(const Settings &o) const noexcept
+    {
+        return !(*this == o);
+    }
 };
 
 /// True when `value` is one of `list`

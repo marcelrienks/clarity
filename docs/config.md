@@ -21,26 +21,27 @@ The following tree shows all configuration sections as they appear in the Config
 ```
 📋 Configuration Menu
 ├── 📊 Display
-│   └── Brightness → 10%, 25%, 50%, 75%, 100% (default: 80%)
+│   └── Brightness → 0% to 100% in steps of 10 (default: 100%; 100% is the backlight level the device has always run at)
 │
 ├── 🛢️ Oil Pressure Sensor
 │   ├── Pressure Unit → PSI, Bar, kPa (default: Bar)
 │   ├── Update Rate (ms) → 250, 500, 1000, 2000 (default: 500)
 │   ├── Calibration Offset → -1.0 to 1.0 in steps (default: 0.0)
-│   └── Calibration Scale → 0.9 to 1.1 in steps (default: 1.0)
+│   ├── Calibration Scale → 0.9 to 1.1 in steps (default: 1.0)
+│   └── Pressure Display Deadband → 1, 3, 5 % (default: 3)
 │
 ├── 🌡️ Oil Temperature Sensor
 │   ├── Temperature Unit → C, F (default: C)
 │   ├── Update Rate (ms) → 250, 500, 1000, 2000 (default: 500)
 │   ├── Calibration Offset → -5.0 to 5.0 in steps (default: 0.0)
-│   └── Calibration Scale → 0.9 to 1.1 in steps (default: 1.0)
+│   ├── Calibration Scale → 0.9 to 1.1 in steps (default: 1.0)
+│   └── Temperature Display Deadband → 1, 3, 5 % (default: 3)
 │
 ├── 🎬 Splash Screen
 │   └── Duration → 1500ms, 1750ms, 2000ms, 2500ms (default: 1500ms)
 │
 ├── ⚙️ System
 │   ├── Default Panel → OemOilPanel, ConfigPanel (default: OemOilPanel)
-│   ├── Update Rate → 100, 250, 500, 750, 1000, 1500, 2000 ms (default: 500)
 │   └── Show Splash → true/false (default: true)
 │
 └── 🔙 Exit

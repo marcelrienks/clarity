@@ -37,6 +37,17 @@ class DebouncedInput
         }
     }
 
+    /// Changes the stable period. A change already waiting to be accepted is judged against the new period
+    constexpr void SetStableMs(uint32_t stable_ms) noexcept
+    {
+        stable_ms_ = stable_ms;
+    }
+
+    constexpr uint32_t StableMs() const noexcept
+    {
+        return stable_ms_;
+    }
+
     /// The debounced value
     constexpr bool State() const noexcept
     {

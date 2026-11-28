@@ -186,6 +186,13 @@ void OilTemperatureSensor::SetUpdateRate(int update_rate_ms)
     update_interval_ms_ = update_rate_ms;
 }
 
+/// Offset and scale in the base unit (°C): reading = base * scale + offset
+void OilTemperatureSensor::SetCalibration(float offset, float scale)
+{
+    calibration_offset_ = offset;
+    calibration_scale_ = scale;
+}
+
 // Internal methods
 
 /**
@@ -214,13 +221,11 @@ int32_t OilTemperatureSensor::ReadRawValue()
  */
 int32_t OilTemperatureSensor::ConvertReading(int32_t raw_value)
 {
-    // Apply calibration
-    float calibrated_value = static_cast<float>(raw_value);
-    calibrated_value = (calibrated_value * calibration_scale_) + calibration_offset_;
+    // Base calibration: 0-4095 ADC = 0-120°C (base unit)
+    float celsius_value = (static_cast<float>(raw_value) * sensor_constants::TEMPERATURE_MAX_CELSIUS) / ADC_MAX_VALUE;
 
-    // Convert calibrated ADC value to Celsius (base unit)
-    // Base calibration: 0-4095 ADC = 0-120°C
-    float celsius_value = (calibrated_value * sensor_constants::TEMPERATURE_MAX_CELSIUS) / ADC_MAX_VALUE;
+    // User calibration (D-05c) applies to the base-unit reading, so offset and scale are in °C
+    celsius_value = (celsius_value * calibration_scale_) + calibration_offset_;
 
     // Convert from base unit (Celsius) to target unit
     if (target_unit_ == config_constants::units::FAHRENHEIT)

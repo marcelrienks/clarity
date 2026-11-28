@@ -19,7 +19,8 @@
  * it has no internal pull (see InputSampler for the stability rule).
  *
  * Registers the Button configuration section (debounce and long press times); the loop reads the long
- * press time every pass and passes it to SetButtonThresholds().
+ * press time every pass and passes it to SetButtonThresholds(). The debounce comes from the typed settings
+ * (SetButtonDebounce()).
  */
 class Inputs
 {
@@ -53,6 +54,12 @@ class Inputs
     void SetButtonThresholds(uint32_t min_short_ms, uint32_t long_press_ms) noexcept
     {
         sampler_.SetButtonThresholds(min_short_ms, long_press_ms);
+    }
+
+    /// Contact debounce of the button in ms (Q-04)
+    void SetButtonDebounce(uint32_t stable_ms) noexcept
+    {
+        sampler_.SetButtonDebounce(stable_ms);
     }
 
     /// Registers the Button configuration section; called through ConfigurationManager::AddSchema at startup

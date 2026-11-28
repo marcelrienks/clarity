@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "clarity/core/display_policy.h"
+#include "clarity/core/settings.h"
 #include "clarity/core/types.h"
 #include "panels/config_panel.h"
 #include "panels/error_panel.h"
@@ -63,6 +64,15 @@ class ScreenManager
 
     /// Calls the current panel's Update(now), every loop pass
     void Update(uint32_t now);
+
+    /// Hands a copy of the settings to the panels that use them (the oil panel); call whenever they change
+    void ApplySettings(const clarity::core::Settings &settings);
+
+    /// The panel on screen (Splash before Begin())
+    clarity::core::PanelId Current() const noexcept
+    {
+        return current_;
+    }
 
   private:
     enum class TransitionKind : uint8_t

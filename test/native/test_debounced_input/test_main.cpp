@@ -162,6 +162,32 @@ void test_seed_at_wrap_boundary()
     TEST_ASSERT_FALSE(in.Changed());
 }
 
+void test_stable_period_can_change()
+{
+    DebouncedInput in(30);
+    in.Sample(0, false);
+    TEST_ASSERT_EQUAL_UINT32(30, in.StableMs());
+    in.SetStableMs(100);
+    TEST_ASSERT_EQUAL_UINT32(100, in.StableMs());
+    in.Sample(10, true);
+    in.Sample(109, true);
+    TEST_ASSERT_FALSE(in.State()); // 99 ms is not yet 100
+    in.Sample(110, true);
+    TEST_ASSERT_TRUE(in.State());
+}
+
+void test_shorter_period_accepts_a_waiting_change()
+{
+    DebouncedInput in(100);
+    in.Sample(0, false);
+    in.Sample(10, true);
+    in.Sample(40, true);
+    TEST_ASSERT_FALSE(in.State());
+    in.SetStableMs(20);
+    in.Sample(41, true);
+    TEST_ASSERT_TRUE(in.State());
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -178,5 +204,7 @@ int main()
     RUN_TEST(test_change_across_millis_wrap);
     RUN_TEST(test_bounce_across_millis_wrap_is_ignored);
     RUN_TEST(test_seed_at_wrap_boundary);
+    RUN_TEST(test_stable_period_can_change);
+    RUN_TEST(test_shorter_period_accepts_a_waiting_change);
     return UNITY_END();
 }

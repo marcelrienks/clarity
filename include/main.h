@@ -75,12 +75,6 @@ inline config::ConfigItem default_panel_config(config_constants::items::DEFAULT_
                                                config::ConfigMetadata(config_constants::options::PANEL_OPTIONS,
                                                                       config::ConfigItemType::Selection));
 
-inline config::ConfigItem update_rate_config(config_constants::items::UPDATE_RATE,
-                                             ui_strings::config_labels::UPDATE_RATE, 500,
-                                             config::ConfigMetadata(config_constants::options::SYSTEM_UPDATE_RATES,
-                                                                    config_constants::units::MILLISECONDS,
-                                                                    config::ConfigItemType::Selection));
-
 inline config::ConfigItem show_splash_config(config_constants::items::SHOW_SPLASH,
                                              ui_strings::config_labels::SHOW_SPLASH, true, config::ConfigMetadata());
 

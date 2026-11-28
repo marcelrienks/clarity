@@ -181,6 +181,7 @@ static constexpr const char *UNIT = "unit";
 static constexpr const char *OFFSET = "offset";
 static constexpr const char *SCALE = "scale";
 static constexpr const char *BRIGHTNESS = "brightness";
+static constexpr const char *DEADBAND = "deadband"; ///< D-05e: the item key is short, the NVS key limit is 15
 static constexpr const char *DEBOUNCE_MS = "debounce_ms";
 static constexpr const char *LONG_PRESS_MS = "long_press_ms";
 } // namespace items
@@ -188,7 +189,6 @@ static constexpr const char *LONG_PRESS_MS = "long_press_ms";
 // Configuration Keys (full dotted paths)
 namespace keys
 {
-static constexpr const char *SYSTEM_UPDATE_RATE = "system.update_rate";
 static constexpr const char *SYSTEM_DEFAULT_PANEL = "system.default_panel";
 static constexpr const char *SYSTEM_SHOW_SPLASH = "system.show_splash";
 
@@ -208,11 +208,8 @@ static constexpr const char *OIL_TEMPERATURE_UPDATE_RATE = "oil_temperature_sens
 static constexpr const char *OIL_TEMPERATURE_OFFSET = "oil_temperature_sensor.offset";
 static constexpr const char *OIL_TEMPERATURE_SCALE = "oil_temperature_sensor.scale";
 
-// Oil pressure component configuration keys (display behavior)
-static constexpr const char *OIL_PRESSURE_DEADBAND_PERCENT = "oil_pressure_component.deadband_percent";
-
-// Oil temperature component configuration keys (display behavior)
-static constexpr const char *OIL_TEMPERATURE_DEADBAND_PERCENT = "oil_temperature_component.deadband_percent";
+static constexpr const char *OIL_PRESSURE_DEADBAND = "oil_pressure_sensor.deadband";
+static constexpr const char *OIL_TEMPERATURE_DEADBAND = "oil_temperature_sensor.deadband";
 
 // Style manager configuration keys
 static constexpr const char *STYLE_MANAGER_BRIGHTNESS = "style_manager.brightness";
@@ -278,8 +275,8 @@ static constexpr const char *DEFAULT_TEMPERATURE_UNIT = "C";
 static constexpr int DEFAULT_UPDATE_RATE = 500;
 static constexpr float DEFAULT_CALIBRATION_OFFSET = 0.0f;
 static constexpr float DEFAULT_CALIBRATION_SCALE = 1.0f;
-static constexpr int DEFAULT_BRIGHTNESS = 80;
-static constexpr int DEFAULT_DEBOUNCE_MS = 400;
+static constexpr int DEFAULT_BRIGHTNESS = 100;
+static constexpr int DEFAULT_DEBOUNCE_MS = 50;
 static constexpr int DEFAULT_LONG_PRESS_MS = 1500;
 } // namespace defaults
 
@@ -308,7 +305,6 @@ static constexpr const char *PANEL_OPTIONS = "OemOilPanel,ConfigPanel";
 
 // Update rate options (milliseconds)
 static constexpr const char *UPDATE_RATES = "250,500,1000,2000";
-static constexpr const char *SYSTEM_UPDATE_RATES = "100,250,500,750,1000,1500,2000";
 
 // Calibration offset options
 static constexpr const char *CALIBRATION_OFFSETS = "-5.0,-2.0,-1.0,-0.5,0.0,0.5,1.0,2.0,5.0";
@@ -320,7 +316,7 @@ static constexpr const char *CALIBRATION_SCALES = "0.9,0.95,1.0,1.05,1.1";
 static constexpr const char *BRIGHTNESS_LEVELS = "0,10,20,30,40,50,60,70,80,90,100";
 
 // Button timing options
-static constexpr const char *DEBOUNCE_OPTIONS = "200,400,600";
+static constexpr const char *DEBOUNCE_OPTIONS = "20,50,100";
 static constexpr const char *LONG_PRESS_OPTIONS = "1000,1500,2000,3000";
 } // namespace options
 } // namespace config_constants

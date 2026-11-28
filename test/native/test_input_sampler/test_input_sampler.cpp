@@ -256,6 +256,34 @@ void test_vehicle_debounce_across_the_millis_wrap()
     AssertVehicle(false, false, true, false, s.Vehicle());
 }
 
+void test_button_debounce_period_is_settable()
+{
+    InputSampler s;
+    s.SetButtonDebounce(100);
+    s.Begin(0, With(false, false, false, false, false));
+    // A press that lasts 90 ms is below the 100 ms contact debounce: no press is ever accepted
+    s.Sample(10, With(false, false, false, false, true));
+    s.Sample(99, With(false, false, false, false, true));
+    s.Sample(100, With(false, false, false, false, false));
+    s.Sample(300, With(false, false, false, false, false));
+    TEST_ASSERT_EQUAL(ButtonEvent::None, s.Button());
+    // Held for 100 ms: accepted, and a long press follows while it stays down
+    s.Sample(400, With(false, false, false, false, true));
+    s.Sample(500, With(false, false, false, false, true));
+    s.Sample(2100, With(false, false, false, false, true));
+    TEST_ASSERT_EQUAL(ButtonEvent::Long, s.Button());
+}
+
+void test_button_debounce_does_not_touch_vehicle_lines()
+{
+    InputSampler s;
+    s.SetButtonDebounce(100);
+    s.Begin(0, With(false, false, false, false));
+    s.Sample(10, With(true, false, false, false));
+    s.Sample(10 + VEHICLE_MS, With(true, false, false, false));
+    AssertVehicle(true, false, false, false, s.Vehicle());
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -274,5 +302,7 @@ int main()
     RUN_TEST(test_debug_high_at_boot_is_not_an_edge_until_released);
     RUN_TEST(test_debug_each_new_press_is_one_edge);
     RUN_TEST(test_vehicle_debounce_across_the_millis_wrap);
+    RUN_TEST(test_button_debounce_period_is_settable);
+    RUN_TEST(test_button_debounce_does_not_touch_vehicle_lines);
     return UNITY_END();
 }

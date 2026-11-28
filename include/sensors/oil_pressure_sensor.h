@@ -57,6 +57,7 @@ class OilPressureSensor : public IConfig
     std::vector<std::string> GetSupportedUnits() const;
 
     void SetUpdateRate(int update_rate_ms);
+    void SetCalibration(float offset, float scale);
 
     void LoadConfiguration();
 
@@ -99,7 +100,7 @@ class OilPressureSensor : public IConfig
 
     // Display behavior configuration (deadband for animation filtering)
     inline static config::ConfigItem deadband_config{
-        config_constants::keys::OIL_PRESSURE_DEADBAND_PERCENT, "Pressure Display Deadband",
+        config_constants::items::DEADBAND, "Pressure Display Deadband",
         3, // Default 3%
         config::ConfigMetadata{"1,3,5", config::ConfigItemType::Selection}};
 

@@ -81,7 +81,7 @@ void LogDeactivated([[maybe_unused]] const clarity::core::VehicleInputs &was,
 } // namespace
 
 ScreenManager::ScreenManager(IGpioProvider &gpio, Theme &theme, IConfigurationManager &configuration)
-    : theme_(theme), configuration_(configuration), splash_(configuration), oil_(gpio, configuration),
+    : theme_(theme), configuration_(configuration), splash_(configuration), oil_(gpio),
       config_(configuration), error_(ErrorManager::Instance().Log())
 {
     std::string default_panel = panel_names::OIL;
@@ -381,6 +381,11 @@ void ScreenManager::Load(PanelId panel)
     {
         previous->Exit();
     }
+}
+
+void ScreenManager::ApplySettings(const clarity::core::Settings &settings)
+{
+    oil_.ApplySettings(settings);
 }
 
 Panel &ScreenManager::PanelFor(PanelId panel)

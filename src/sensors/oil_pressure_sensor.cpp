@@ -187,6 +187,13 @@ void OilPressureSensor::SetUpdateRate(int update_rate_ms)
     update_interval_ms_ = update_rate_ms;
 }
 
+/// Offset and scale in the base unit (bar): reading = base * scale + offset
+void OilPressureSensor::SetCalibration(float offset, float scale)
+{
+    calibration_offset_ = offset;
+    calibration_scale_ = scale;
+}
+
 // Internal methods
 
 /**
@@ -215,13 +222,11 @@ int32_t OilPressureSensor::ReadRawValue()
  */
 int32_t OilPressureSensor::ConvertReading(int32_t raw_value)
 {
-    // Apply calibration
-    float calibrated_value = static_cast<float>(raw_value);
-    calibrated_value = (calibrated_value * calibration_scale_) + calibration_offset_;
+    // Base calibration: 0-4095 ADC = 0-10 Bar (base unit)
+    float bar_value = (static_cast<float>(raw_value) * sensor_constants::PRESSURE_MAX_BAR) / ADC_MAX_VALUE;
 
-    // Convert calibrated ADC value to Bar (base unit)
-    // Base calibration: 0-4095 ADC = 0-10 Bar
-    float bar_value = (calibrated_value * sensor_constants::PRESSURE_MAX_BAR) / ADC_MAX_VALUE;
+    // User calibration (D-05c) applies to the base-unit reading, so offset and scale are in bar
+    bar_value = (bar_value * calibration_scale_) + calibration_offset_;
 
     // Convert from base unit (Bar) to target unit
     if (target_unit_ == config_constants::units::PSI_UPPER)

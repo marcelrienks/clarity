@@ -19,6 +19,7 @@ inline constexpr const char *PRESSURE = "cfg_oil_pressur";
 inline constexpr const char *TEMPERATURE = "cfg_oil_tempera";
 inline constexpr const char *BUTTON = "cfg_button_sens";
 inline constexpr const char *SPLASH = "cfg_splash_pane";
+inline constexpr const char *STYLE = "cfg_style_manag"; ///< the old style_manager section: brightness only
 inline constexpr const char *META = "cfg_meta";
 
 inline constexpr const char *DEFAULT_PANEL = "default_panel"; ///< string
@@ -43,7 +44,8 @@ inline constexpr int32_t CURRENT_SCHEMA = 1;
 
 static_assert(FitsKeyLimit(settings_keys::SYSTEM) && FitsKeyLimit(settings_keys::PRESSURE) &&
                   FitsKeyLimit(settings_keys::TEMPERATURE) && FitsKeyLimit(settings_keys::BUTTON) &&
-                  FitsKeyLimit(settings_keys::SPLASH) && FitsKeyLimit(settings_keys::META),
+                  FitsKeyLimit(settings_keys::SPLASH) && FitsKeyLimit(settings_keys::STYLE) &&
+                  FitsKeyLimit(settings_keys::META),
               "every settings namespace must fit the 15 character NVS limit");
 static_assert(FitsKeyLimit(settings_keys::DEFAULT_PANEL) && FitsKeyLimit(settings_keys::UPDATE_RATE) &&
                   FitsKeyLimit(settings_keys::SHOW_SPLASH) && FitsKeyLimit(settings_keys::BRIGHTNESS) &&
@@ -97,7 +99,7 @@ class SettingsStore
             }
         }
         LoadBool(SYSTEM, SHOW_SPLASH, s.showSplash);
-        LoadChoice(SYSTEM, BRIGHTNESS, s.brightnessPct, setting_options::BRIGHTNESS_PCT, r);
+        LoadChoice(STYLE, BRIGHTNESS, s.brightnessPct, setting_options::BRIGHTNESS_PCT, r);
 
         LoadSensor(PRESSURE, s.pressure, r);
         LoadSensor(TEMPERATURE, s.temperature, r);
@@ -136,7 +138,7 @@ class SettingsStore
         bool ok = true;
         ok &= kv_.PutString(SYSTEM, DEFAULT_PANEL, PanelName(s.defaultPanel));
         ok &= kv_.PutBool(SYSTEM, SHOW_SPLASH, s.showSplash);
-        ok &= kv_.PutInt32(SYSTEM, BRIGHTNESS, s.brightnessPct);
+        ok &= kv_.PutInt32(STYLE, BRIGHTNESS, s.brightnessPct);
         ok &= SaveSensor(PRESSURE, s.pressure);
         ok &= SaveSensor(TEMPERATURE, s.temperature);
         ok &= kv_.PutInt32(BUTTON, DEBOUNCE, s.debounceMs);
@@ -169,7 +171,7 @@ class SettingsStore
             ok &= Drop(ns, DEADBAND);
         }
         ok &= Drop(BUTTON, DEBOUNCE);
-        ok &= Drop(SYSTEM, BRIGHTNESS);
+        ok &= Drop(STYLE, BRIGHTNESS);
         ok &= Drop(SYSTEM, UPDATE_RATE);
         if (ok)
         {
