@@ -40,10 +40,20 @@ class App
     /// once. Sleeps until LVGL's next timer is due, at most LOOP_MAX_SLEEP_MS
     void Tick();
 
-    /// Init failed: Tick() then only waits and restarts the device after a delay (replaced by 7.6)
+    /// Fatal state (H-01): shows the fault screen when the display works, then Tick() only waits and restarts the
+    /// device after 10 s. After 3 consecutive failed starts (counter in RTC memory) it stays on the screen instead
     void EnterFatalState();
 
   private:
+    /// Shown as F<code> on the fault screen
+    enum class FaultCode : uint8_t
+    {
+        None = 0,
+        DisplayInit = 1,
+        TestForced = 2,
+    };
+
+    void ShowFaultScreen();
     void UpdateButtonThresholds();
     void ApplySettings();
     void ApplySettingsOnChange();
@@ -58,7 +68,9 @@ class App
     ScreenManager screens_;
 
     uint32_t applied_revision_ = 0;
+    FaultCode fault_ = FaultCode::None;
     bool fatal_ = false;
+    bool restart_ = false;
     uint32_t fatal_at_ms_ = 0;
 };
 

@@ -5,6 +5,7 @@
 #include "utilities/test_inject.h"
 #include <Arduino.h>
 #include <algorithm>
+#include <esp_attr.h>
 #include <esp_system.h>
 #include <string>
 
@@ -13,8 +14,47 @@ namespace clarity
 
 namespace
 {
-/// Set when Begin() fails: Tick() then does nothing but wait for the restart
-constexpr uint32_t FATAL_RESTART_DELAY_MS = 5000;
+/// Fatal state (H-01): the fault screen stays up this long before the restart
+constexpr uint32_t FATAL_RESTART_DELAY_MS = 10000;
+
+/// Boot-loop guard: after this many consecutive failed starts the device stays on the fault screen
+constexpr uint32_t MAX_FATAL_RESTARTS = 3;
+
+/// Survives a software restart (esp_restart, panic, watchdog) but not a power cycle, where the magic is wrong
+constexpr uint32_t FATAL_COUNTER_MAGIC = 0xC1A71F00;
+struct FatalCounter
+{
+    uint32_t magic;
+    uint32_t count;
+};
+RTC_NOINIT_ATTR FatalCounter fatal_counter;
+
+[[maybe_unused]] const char *ResetReasonName(esp_reset_reason_t reason)
+{
+    switch (reason)
+    {
+        case ESP_RST_POWERON:
+            return "power-on";
+        case ESP_RST_SW:
+            return "software restart";
+        case ESP_RST_PANIC:
+            return "panic";
+        case ESP_RST_INT_WDT:
+            return "interrupt watchdog";
+        case ESP_RST_TASK_WDT:
+            return "task watchdog";
+        case ESP_RST_WDT:
+            return "other watchdog";
+        case ESP_RST_DEEPSLEEP:
+            return "deep sleep";
+        case ESP_RST_BROWNOUT:
+            return "brownout";
+        case ESP_RST_EXT:
+            return "external pin";
+        default:
+            return "unknown";
+    }
+}
 
 // Loop sleep bounds: at least 1 ms to yield to other tasks, at most 10 ms so inputs are sampled well inside
 // the 30 ms debounce period
@@ -28,11 +68,19 @@ App::App() : inputs_(io_), screens_(io_, theme_, settings_)
 
 bool App::Begin()
 {
+    [[maybe_unused]] const esp_reset_reason_t reason = esp_reset_reason();
+    log_i("Reset reason: %s (%d)", ResetReasonName(reason), static_cast<int>(reason));
+    if (fatal_counter.magic != FATAL_COUNTER_MAGIC)
+    {
+        fatal_counter = {FATAL_COUNTER_MAGIC, 0};
+    }
+
     log_i("Starting Clarity service initialization...");
 
 #ifdef CLARITY_TEST_FAIL_INIT
     // Test only (D-04): force the failed-init path
     log_t("Test: forcing service initialization failure");
+    fault_ = FaultCode::TestForced;
     return false;
 #endif
 
@@ -41,6 +89,7 @@ bool App::Begin()
     {
         log_e("DisplayDriver initialization failed");
         ErrorManager::Instance().ReportCriticalError("App", "DisplayDriver initialization failed");
+        fault_ = FaultCode::DisplayInit;
         return false;
     }
 
@@ -65,16 +114,51 @@ bool App::Begin()
     inputs_.Begin(millis());
     screens_.Begin(inputs_.Vehicle());
 
+    // A start that got this far ends the boot-loop count
+    fatal_counter.count = 0;
+
     log_i("Clarity application started successfully");
     return true;
 }
 
 void App::EnterFatalState()
 {
-    log_e("Service initialization failed - restarting in %u ms", (unsigned)FATAL_RESTART_DELAY_MS);
-    log_t("Service initialization failed - restarting");
+    fatal_counter.count++;
+    const bool restart = fatal_counter.count < MAX_FATAL_RESTARTS;
+    log_e("Fatal fault F%02u (start %u of %u)", static_cast<unsigned>(fault_), (unsigned)fatal_counter.count,
+          (unsigned)MAX_FATAL_RESTARTS);
+    if (restart)
+    {
+        log_t("Service initialization failed - restarting");
+    }
+    else
+    {
+        log_t("Boot loop guard - staying in fatal state");
+    }
+    ShowFaultScreen();
     fatal_ = true;
+    restart_ = restart;
     fatal_at_ms_ = millis();
+}
+
+/// Minimal fault screen: only when the display came up, and nothing but LVGL's own objects are needed
+void App::ShowFaultScreen()
+{
+    if (!display_.IsReady())
+    {
+        return;
+    }
+    lv_obj_t *screen = display_.GetScreen();
+    lv_obj_clean(screen);
+    lv_obj_set_style_bg_color(screen, lv_color_black(), 0);
+    lv_obj_set_style_bg_opa(screen, LV_OPA_COVER, 0);
+
+    lv_obj_t *label = lv_label_create(screen);
+    lv_label_set_text_fmt(label, "System fault\nF%02u", static_cast<unsigned>(fault_));
+    lv_obj_set_style_text_color(label, lv_color_hex(0xFF3030), 0);
+    lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_center(label);
+    lv_refr_now(nullptr); // renders once; the one lv_timer_handler() call stays in Tick()
 }
 
 void App::Tick()
@@ -82,7 +166,7 @@ void App::Tick()
     // Init failed: touch nothing and restart after a delay
     if (fatal_)
     {
-        if (millis() - fatal_at_ms_ >= FATAL_RESTART_DELAY_MS)
+        if (restart_ && millis() - fatal_at_ms_ >= FATAL_RESTART_DELAY_MS)
         {
             esp_restart();
         }
