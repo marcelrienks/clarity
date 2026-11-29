@@ -63,7 +63,8 @@ enum class Fault : uint16_t
     SensorImplausible,
     PanelBuildFailed,
     DebugTest,
-    Unclassified ///< Reported through the legacy ErrorManager API, which names no fault
+    UnexpectedReset, ///< The previous run ended in a panic or a watchdog reset (H-03)
+    Unclassified     ///< Reported through the legacy ErrorManager API, which names no fault
 };
 
 constexpr const char *ToString(PanelId id)
@@ -170,6 +171,8 @@ constexpr const char *ToString(Fault fault)
             return "PanelBuildFailed";
         case Fault::DebugTest:
             return "DebugTest";
+        case Fault::UnexpectedReset:
+            return "UnexpectedReset";
         case Fault::Unclassified:
             return "Unclassified";
     }

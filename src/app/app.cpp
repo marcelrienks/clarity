@@ -25,9 +25,16 @@ constexpr uint32_t FATAL_COUNTER_MAGIC = 0xC1A71F00;
 struct FatalCounter
 {
     uint32_t magic;
-    uint32_t count;
+    uint32_t count;      ///< consecutive failed starts (H-01)
+    uint32_t unexpected; ///< panic and watchdog resets since power-on (H-03)
 };
 RTC_NOINIT_ATTR FatalCounter fatal_counter;
+
+/// H-03: a reset the firmware did not ask for
+bool IsUnexpectedReset(esp_reset_reason_t reason)
+{
+    return reason == ESP_RST_PANIC || reason == ESP_RST_INT_WDT || reason == ESP_RST_TASK_WDT || reason == ESP_RST_WDT;
+}
 
 [[maybe_unused]] const char *ResetReasonName(esp_reset_reason_t reason)
 {
@@ -72,8 +79,18 @@ bool App::Begin()
     log_i("Reset reason: %s (%d)", ResetReasonName(reason), static_cast<int>(reason));
     if (fatal_counter.magic != FATAL_COUNTER_MAGIC)
     {
-        fatal_counter = {FATAL_COUNTER_MAGIC, 0};
+        fatal_counter = {FATAL_COUNTER_MAGIC, 0, 0};
     }
+    const bool unexpected_reset = IsUnexpectedReset(reason);
+    if (unexpected_reset)
+    {
+        fatal_counter.unexpected++;
+        log_w("Unexpected reset: %s, %u since power-on", ResetReasonName(reason), (unsigned)fatal_counter.unexpected);
+    }
+
+    // H-02: the loop task is subscribed to the task watchdog; the Arduino core resets it after every loop() pass,
+    // so a Tick() that hangs ends in a task watchdog reset (5 s default timeout) instead of a frozen display
+    enableLoopWDT();
 
     log_i("Starting Clarity service initialization...");
 
@@ -101,6 +118,14 @@ bool App::Begin()
     applied_revision_ = settings_.Revision();
 
     log_t("System ready");
+
+    // H-03: visible on the device as a warning (the error panel shows it) after a panic or watchdog reset
+    if (unexpected_reset)
+    {
+        ErrorManager::Instance().Log().Report(millis(), core::ErrorLevel::Warning, core::Fault::UnexpectedReset,
+                                              "Reset", "%s (%u since power-on)", ResetReasonName(reason),
+                                              (unsigned)fatal_counter.unexpected);
+    }
 
     // Starts on Day: the lights signal selects Night once it is sampled
     theme_.Init();
@@ -163,6 +188,9 @@ void App::ShowFaultScreen()
 
 void App::Tick()
 {
+#ifdef CLARITY_DEBUG
+    const uint32_t tick_start_us = micros();
+#endif
     // Init failed: touch nothing and restart after a delay
     if (fatal_)
     {
@@ -201,6 +229,20 @@ void App::Tick()
 
     // The only lv_timer_handler() call: it renders and runs LVGL timers, and returns the ms until the next is due
     const uint32_t idle_ms = lv_timer_handler();
+
+#ifdef CLARITY_DEBUG
+    // H-02: worst-case Tick() (work only, not the sleep below) must stay well under the 5 s watchdog timeout
+    static uint32_t worst_us = 0;
+    const uint32_t tick_us = micros() - tick_start_us;
+    if (tick_us > worst_us)
+    {
+        worst_us = tick_us;
+        if (worst_us >= 20000)
+        {
+            log_i("Worst-case Tick: %u us", (unsigned)worst_us);
+        }
+    }
+#endif
     delay(std::clamp<uint32_t>(idle_ms, LOOP_MIN_SLEEP_MS, LOOP_MAX_SLEEP_MS));
 }
 
