@@ -4,6 +4,7 @@
 
 #include "app/inputs.h"
 #include "app/settings_service.h"
+#include "clarity/core/error_log.h"
 #include "hal/board_io.h"
 #include "hal/display_driver.h"
 #include "ui/screen_manager.h"
@@ -16,7 +17,7 @@ namespace clarity
  * @class App
  * @brief Composition root (A-01): owns every long-lived object by value, in construction order
  *
- * @details Order: BoardIo, DisplayDriver, SettingsService (NVS and the typed settings), Inputs, Theme,
+ * @details Order: ErrorLog, BoardIo, DisplayDriver, SettingsService (NVS and the typed settings), Inputs, Theme,
  * ScreenManager. Each takes references to what it needs; there are no globals and no factories. The
  * constructors only wire references: nothing touches hardware, NVS or LVGL until Begin(), which is why an
  * `std::optional<App>` can be constructed in `setup()` and why the order of Begin() matters (LVGL first).
@@ -60,6 +61,7 @@ class App
     void ReportDebugErrors();
 
     // Construction order is the order of the members below
+    core::ErrorLog errors_;
     hal::BoardIo io_;
     DisplayDriver display_;
     SettingsService settings_;

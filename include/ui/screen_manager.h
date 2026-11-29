@@ -2,9 +2,9 @@
 
 #include <cstdint>
 
+#include "app/settings_service.h"
 #include "clarity/core/display_policy.h"
 #include "clarity/core/settings.h"
-#include "app/settings_service.h"
 #include "clarity/core/types.h"
 #include "panels/config_panel.h"
 #include "panels/error_panel.h"
@@ -51,7 +51,8 @@ class Theme;
 class ScreenManager
 {
   public:
-    ScreenManager(clarity::hal::BoardIo &gpio, Theme &theme, SettingsService &settings);
+    ScreenManager(clarity::hal::BoardIo &gpio, clarity::core::ErrorLog &errors, Theme &theme,
+                  SettingsService &settings);
     ScreenManager(const ScreenManager &) = delete;
     ScreenManager &operator=(const ScreenManager &) = delete;
     ~ScreenManager();

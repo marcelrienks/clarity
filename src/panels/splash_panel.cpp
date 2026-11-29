@@ -1,6 +1,5 @@
 #include "panels/splash_panel.h"
 #include "definitions/constants.h"
-#include "managers/error_manager.h"
 #include "ui/theme.h"
 #include "utilities/logging.h"
 #include <algorithm>

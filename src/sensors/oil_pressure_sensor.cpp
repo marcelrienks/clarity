@@ -1,6 +1,6 @@
 #include "sensors/oil_pressure_sensor.h"
 #include "definitions/constants.h"
-#include "managers/error_manager.h"
+#include "utilities/error_report.h"
 #include "utilities/logging.h"
 #include "utilities/unit_converter.h"
 #include <Arduino.h>
@@ -18,8 +18,9 @@
  * configuration values. Uses Bar as the default pressure unit. This constructor
  * is used when no preference service is available for dynamic configuration.
  */
-OilPressureSensor::OilPressureSensor(clarity::hal::BoardIo *board_io_in, int update_rate_ms)
-    : board_io_(board_io_in), update_interval_ms_(update_rate_ms)
+OilPressureSensor::OilPressureSensor(clarity::hal::BoardIo *board_io_in, clarity::core::ErrorLog &errors,
+                                     int update_rate_ms)
+    : board_io_(board_io_in), errors_(errors), update_interval_ms_(update_rate_ms)
 {
     log_v("OilPressureSensor() constructor called");
     // Set default unit to Bar
@@ -79,7 +80,7 @@ void OilPressureSensor::SetTargetUnit(const std::string &unit)
     {
         // Use static string to avoid allocation in error path
         static const char *error_msg = "Unsupported pressure unit requested. Using default Bar.";
-        ErrorManager::Instance().ReportError(ErrorLevel::WARNING, "OilPressureSensor", error_msg);
+        clarity::ReportError(errors_, clarity::core::ErrorLevel::Warning, "OilPressureSensor", error_msg);
         target_unit_ = config_constants::defaults::DEFAULT_PRESSURE_UNIT;
     }
     else
@@ -115,7 +116,7 @@ Reading OilPressureSensor::GetReading()
             // Use char buffer to avoid std::to_string allocation in error path
             static char error_buffer[64];
             snprintf(error_buffer, sizeof(error_buffer), "Raw reading out of range: %ld", static_cast<long>(raw_value));
-            ErrorManager::Instance().ReportError(ErrorLevel::ERROR, "OilPressureSensor", error_buffer);
+            clarity::ReportError(errors_, clarity::core::ErrorLevel::Error, "OilPressureSensor", error_buffer);
             return std::monostate{}; // Return invalid reading
         }
 

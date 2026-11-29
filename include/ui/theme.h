@@ -5,7 +5,6 @@
 #include <lvgl.h>
 
 #include "clarity/core/types.h"
-#include "definitions/enums.h"
 
 inline constexpr lv_style_selector_t MAIN_DEFAULT = static_cast<lv_style_selector_t>(LV_PART_MAIN) | LV_STATE_DEFAULT;
 inline constexpr lv_style_selector_t ITEMS_DEFAULT = static_cast<lv_style_selector_t>(LV_PART_ITEMS) | LV_STATE_DEFAULT;
@@ -64,20 +63,7 @@ struct Palette
     lv_color_t errorError;
     lv_color_t errorWarning;
 
-    lv_color_t ErrorColor(ErrorLevel level) const
-    {
-        switch (level)
-        {
-            case ErrorLevel::CRITICAL:
-                return errorCritical;
-            case ErrorLevel::ERROR:
-                return errorError;
-            default: // WARNING and anything unknown
-                return errorWarning;
-        }
-    }
-
-    /// Same, for the level of an ErrorLog entry; the overload above goes with the old ErrorManager (5.7)
+    /// Colour for the level of an ErrorLog entry
     lv_color_t ErrorColor(clarity::core::ErrorLevel level) const
     {
         switch (level)

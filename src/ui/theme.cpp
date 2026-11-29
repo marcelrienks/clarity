@@ -1,6 +1,5 @@
 #include "ui/theme.h"
 
-#include "managers/error_manager.h"
 #include "utilities/logging.h"
 
 namespace

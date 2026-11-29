@@ -1,6 +1,5 @@
 #include "app/app.h"
-#include "definitions/types.h"
-#include "managers/error_manager.h"
+#include "utilities/error_report.h"
 #include "utilities/logging.h"
 #include "utilities/test_inject.h"
 #include <Arduino.h>
@@ -69,7 +68,7 @@ constexpr uint32_t LOOP_MIN_SLEEP_MS = 1;
 constexpr uint32_t LOOP_MAX_SLEEP_MS = 10;
 } // namespace
 
-App::App() : inputs_(io_), screens_(io_, theme_, settings_)
+App::App() : settings_(errors_), inputs_(io_), screens_(io_, errors_, theme_, settings_)
 {
 }
 
@@ -105,7 +104,7 @@ bool App::Begin()
     if (!display_.Begin())
     {
         log_e("DisplayDriver initialization failed");
-        ErrorManager::Instance().ReportCriticalError("App", "DisplayDriver initialization failed");
+        ReportError(errors_, core::ErrorLevel::Critical, "App", "DisplayDriver initialization failed");
         fault_ = FaultCode::DisplayInit;
         return false;
     }
@@ -122,15 +121,14 @@ bool App::Begin()
     // H-03: visible on the device as a warning (the error panel shows it) after a panic or watchdog reset
     if (unexpected_reset)
     {
-        ErrorManager::Instance().Log().Report(millis(), core::ErrorLevel::Warning, core::Fault::UnexpectedReset,
-                                              "Reset", "%s (%u since power-on)", ResetReasonName(reason),
-                                              (unsigned)fatal_counter.unexpected);
+        errors_.Report(millis(), core::ErrorLevel::Warning, core::Fault::UnexpectedReset, "Reset",
+                       "%s (%u since power-on)", ResetReasonName(reason), (unsigned)fatal_counter.unexpected);
     }
 
     // Starts on Day: the lights signal selects Night once it is sampled
     theme_.Init();
 
-    test_inject::Begin(&io_);
+    test_inject::Begin(&io_, &errors_);
 
     // Seed every input from its first read, then decide the first panel from the inputs: a key or lock
     // that is active at boot shows its panel directly and skips the default panel and its splash
@@ -221,7 +219,8 @@ void App::Tick()
     test_inject::Poll();
 
     // The single transition point. Overrides, the error panel included, wait for the splash to finish (Q-06)
-    screens_.Apply(inputs_.Vehicle(), ErrorManager::Instance().ShouldTriggerErrorPanel());
+    errors_.Expire(millis());
+    screens_.Apply(inputs_.Vehicle(), errors_.HasActive());
     ApplySettingsOnChange();
 
     // Every pass: a panel that animates skips its own updates until the animation ends
@@ -281,10 +280,12 @@ void App::ReportDebugErrors()
 
     // Three test errors with unique timestamps, as the old debug trigger generated
     const std::string stamp = std::to_string(millis());
-    ErrorManager &errors = ErrorManager::Instance();
-    errors.ReportWarning("DebugTest", "Test warning from debug error trigger @" + stamp);
-    errors.ReportError(ErrorLevel::ERROR, "DebugTest", "Test error from debug error trigger @" + stamp);
-    errors.ReportCriticalError("DebugTest", "Test critical error from debug error trigger @" + stamp);
+    ReportError(errors_, core::ErrorLevel::Warning, "DebugTest",
+                ("Test warning from debug error trigger @" + stamp).c_str());
+    ReportError(errors_, core::ErrorLevel::Error, "DebugTest",
+                ("Test error from debug error trigger @" + stamp).c_str());
+    ReportError(errors_, core::ErrorLevel::Critical, "DebugTest",
+                ("Test critical error from debug error trigger @" + stamp).c_str());
 
     log_t("Debug errors generated: 1 WARNING, 1 ERROR, 1 CRITICAL - error panel will load automatically");
 #endif

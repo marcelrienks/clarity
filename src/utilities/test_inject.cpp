@@ -5,18 +5,20 @@
     #include <Arduino.h>
 
     #include "hal/board.h"
-    #include "managers/error_manager.h"
+    #include "utilities/error_report.h"
     #include "utilities/logging.h"
 
 namespace
 {
 clarity::hal::BoardIo *gpio = nullptr;
+clarity::core::ErrorLog *errors = nullptr;
 bool previous_state = false;
 } // namespace
 
-void test_inject::Begin(clarity::hal::BoardIo *board_io)
+void test_inject::Begin(clarity::hal::BoardIo *board_io, clarity::core::ErrorLog *error_log)
 {
     gpio = board_io;
+    errors = error_log;
     if (!gpio)
     {
         return;
@@ -29,7 +31,7 @@ void test_inject::Begin(clarity::hal::BoardIo *board_io)
 
 void test_inject::Poll()
 {
-    if (!gpio)
+    if (!gpio || !errors)
     {
         return;
     }
@@ -37,7 +39,7 @@ void test_inject::Poll()
     bool state = gpio->DigitalRead(clarity::hal::board::PIN_DEBUG_ERROR);
     if (state && !previous_state)
     {
-        ErrorManager::Instance().ReportError(ErrorLevel::ERROR, "TestInject", "Injected test error");
+        clarity::ReportError(*errors, clarity::core::ErrorLevel::Error, "TestInject", "Injected test error");
     }
     previous_state = state;
 }

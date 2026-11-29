@@ -2,6 +2,7 @@
 
 #include <cstdint>
 
+#include "clarity/core/error_log.h"
 #include "clarity/core/settings.h"
 #include "clarity/core/settings_store.h"
 #include "hal/nvs_store.h"
@@ -17,7 +18,8 @@
 class SettingsService
 {
   public:
-    SettingsService() noexcept : store_(), settings_store_(store_)
+    explicit SettingsService(clarity::core::ErrorLog &errors) noexcept
+        : errors_(errors), store_(), settings_store_(store_)
     {
     }
 
@@ -42,6 +44,7 @@ class SettingsService
   private:
     void LoadAndReport(const char *what);
 
+    clarity::core::ErrorLog &errors_;
     clarity::hal::NvsStore store_;
     clarity::core::SettingsStore settings_store_;
     clarity::core::Settings settings_{};

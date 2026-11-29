@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <string>
 
+#include "clarity/core/error_log.h"
 #include "clarity/core/settings.h"
 #include "clarity/core/types.h"
 #include "definitions/constants.h"
@@ -27,7 +28,7 @@
 class OemOilPanel : public Panel
 {
   public:
-    explicit OemOilPanel(clarity::hal::BoardIo &gpio);
+    OemOilPanel(clarity::hal::BoardIo &gpio, clarity::core::ErrorLog &errors);
 
     static constexpr const char *NAME = panel_names::OIL;
 

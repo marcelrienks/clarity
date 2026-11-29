@@ -64,7 +64,7 @@ enum class Fault : uint16_t
     PanelBuildFailed,
     DebugTest,
     UnexpectedReset, ///< The previous run ended in a panic or a watchdog reset (H-03)
-    Unclassified     ///< Reported through the legacy ErrorManager API, which names no fault
+    Unclassified     ///< Reported through ReportError(), which names no fault
 };
 
 constexpr const char *ToString(PanelId id)

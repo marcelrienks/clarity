@@ -3,7 +3,6 @@
 #include <Arduino.h>
 
 #include "hal/board.h"
-#include "managers/error_manager.h"
 #include "utilities/logging.h"
 
 void Inputs::Begin(uint32_t now)

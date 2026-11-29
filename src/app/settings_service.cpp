@@ -1,6 +1,6 @@
 #include "app/settings_service.h"
 
-#include "managers/error_manager.h"
+#include "utilities/error_report.h"
 #include "utilities/logging.h"
 
 void SettingsService::Begin()
@@ -8,7 +8,8 @@ void SettingsService::Begin()
     const clarity::hal::NvsInitResult nvs = clarity::hal::NvsStore::Begin();
     if (nvs.erased)
     {
-        ErrorManager::Instance().ReportWarning("Settings", "Storage was erased - settings reset to defaults");
+        clarity::ReportError(errors_, clarity::core::ErrorLevel::Warning, "Settings",
+                             "Storage was erased - settings reset to defaults");
     }
 #ifdef CLARITY_TEST_SEED_INVALID_PANEL
     // Test only: store a removed panel name as the default panel (D-07)
@@ -29,7 +30,8 @@ bool SettingsService::Update(const clarity::core::Settings &settings)
     ++revision_;
     if (!settings_store_.Save(settings_))
     {
-        ErrorManager::Instance().ReportWarning("Settings", "Saving settings failed - changes are lost on reboot");
+        clarity::ReportError(errors_, clarity::core::ErrorLevel::Warning, "Settings",
+                             "Saving settings failed - changes are lost on reboot");
         return false;
     }
     return true;

@@ -5,7 +5,6 @@
 #include <utility>
 
 #include "definitions/constants.h"
-#include "managers/error_manager.h"
 #include "ui/theme.h"
 #include "utilities/logging.h"
 
@@ -65,8 +64,9 @@ void LogDeactivated([[maybe_unused]] const clarity::core::VehicleInputs &was,
 }
 } // namespace
 
-ScreenManager::ScreenManager(clarity::hal::BoardIo &gpio, Theme &theme, SettingsService &settings)
-    : theme_(theme), settings_(settings), oil_(gpio), config_(settings), error_(ErrorManager::Instance().Log())
+ScreenManager::ScreenManager(clarity::hal::BoardIo &gpio, clarity::core::ErrorLog &errors, Theme &theme,
+                             SettingsService &settings)
+    : theme_(theme), settings_(settings), oil_(gpio, errors), config_(settings), error_(errors)
 {
 }
 
