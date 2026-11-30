@@ -2,6 +2,8 @@
 
 #include <math.h>
 
+#include <cassert>
+
 #include "clarity/core/units.h"
 #include "definitions/constants.h"
 #include "ui/gauge_specs.h"
@@ -147,10 +149,7 @@ void Gauge::CreateScale(lv_obj_t *parent, Theme &theme)
     lv_obj_add_style(scale_, &theme.GaugeItemsStyle(), ITEMS_DEFAULT);
 
     lv_scale_section_t *section = lv_scale_add_section(scale_);
-    if (!section)
-    {
-        return;
-    }
+    assert(section != nullptr); // a fresh scale always has room for its one section
 
     lv_scale_section_set_style(section, MAIN_DEFAULT, &theme.GaugeMainStyle());
     lv_scale_section_set_style(section, INDICATOR_DEFAULT, &theme.GaugeDangerSectionStyle());

@@ -3,6 +3,7 @@
 #ifdef CLARITY_TEST_INJECT_ERROR
 
     #include <Arduino.h>
+    #include <cassert>
 
     #include "hal/board.h"
     #include "utilities/error_report.h"
@@ -17,12 +18,9 @@ bool previous_state = false;
 
 void test_inject::Begin(clarity::hal::BoardIo *board_io, clarity::core::ErrorLog *error_log)
 {
+    assert(board_io != nullptr && error_log != nullptr); // App passes its own members
     gpio = board_io;
     errors = error_log;
-    if (!gpio)
-    {
-        return;
-    }
 
     gpio->PinMode(clarity::hal::board::PIN_DEBUG_ERROR, INPUT);
     previous_state = gpio->DigitalRead(clarity::hal::board::PIN_DEBUG_ERROR);
