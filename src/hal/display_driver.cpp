@@ -17,7 +17,7 @@ DisplayDriver::DisplayDriver()
     // Configure SPI bus for high-speed display communication
     {
         auto cfg = bus_instance_.config();
-        cfg.spi_host = board::SPI_HOST_ID;                // Use SPI2_HOST
+        cfg.spi_host = board::SPI_HOST_ID; // Use SPI2_HOST
         cfg.spi_mode = 0;                  // SPI mode 0 (CPOL=0, CPHA=0)
         cfg.freq_write = 80000000;         // 80MHz write frequency for fast rendering
         cfg.freq_read = 20000000;          // 20MHz read frequency (slower for stability)
@@ -87,7 +87,7 @@ DisplayDriver::DisplayDriver()
  */
 bool DisplayDriver::Begin()
 {
-        log_i("init...");
+    log_i("init...");
 
     // Initialize LovyanGFX display hardware
     init();

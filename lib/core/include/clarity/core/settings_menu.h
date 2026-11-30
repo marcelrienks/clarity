@@ -183,9 +183,9 @@ inline constexpr SettingField SYSTEM_FIELDS[] = {
 /// The Config menu (Q-14). Sections are sorted by title, as today. There is no `system.update_rate` (Q-16) and
 /// no way to choose `DiagnosticPanel` (D-07). Section titles are the existing display names (constants.h).
 inline constexpr SettingSection SETTINGS_MENU[] = {
-    CLARITY_SECTION("Button", BUTTON_FIELDS),          CLARITY_SECTION("Display", DISPLAY_FIELDS),
+    CLARITY_SECTION("Button", BUTTON_FIELDS),           CLARITY_SECTION("Display", DISPLAY_FIELDS),
     CLARITY_SECTION("Oil Press.", OIL_PRESSURE_FIELDS), CLARITY_SECTION("Oil Temp.", OIL_TEMPERATURE_FIELDS),
-    CLARITY_SECTION("Splash Scr.", SPLASH_FIELDS),     CLARITY_SECTION("System", SYSTEM_FIELDS),
+    CLARITY_SECTION("Splash Scr.", SPLASH_FIELDS),      CLARITY_SECTION("System", SYSTEM_FIELDS),
 };
 inline constexpr size_t SETTINGS_MENU_SECTIONS = sizeof(SETTINGS_MENU) / sizeof(SETTINGS_MENU[0]);
 #undef CLARITY_SECTION

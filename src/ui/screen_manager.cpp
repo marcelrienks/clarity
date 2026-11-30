@@ -112,6 +112,7 @@ void ScreenManager::Begin(const clarity::core::VehicleInputs &vehicle)
 
 void ScreenManager::OnButton(clarity::core::ButtonEvent event)
 {
+    // NOLINTBEGIN(bugprone-branch-clone): the log_t bodies differ in test builds, empty in release
     if (event == clarity::core::ButtonEvent::Short)
     {
         log_t("ShortPressActivate() - Executing short press action");
@@ -126,6 +127,7 @@ void ScreenManager::OnButton(clarity::core::ButtonEvent event)
     {
         return;
     }
+    // NOLINTEND(bugprone-branch-clone)
 
     if (!active_)
     {
@@ -267,6 +269,7 @@ void ScreenManager::ApplyTheme(const clarity::core::VehicleInputs &vehicle)
     if (vehicle.lights != applied_lights_)
     {
         applied_lights_ = vehicle.lights;
+        // NOLINTNEXTLINE(bugprone-branch-clone): the log_t bodies differ in test builds, empty in release
         if (vehicle.lights)
         {
             log_t("LightsOnActivate() - Setting NIGHT theme");

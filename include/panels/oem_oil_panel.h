@@ -46,7 +46,6 @@ class OemOilPanel : public Panel
     void OnExit() override;
 
   private:
-
     int32_t ReadTemperature();
     static float PressureScaleValue(float bar);
     int32_t MapTemperatureValue(int32_t sensor_value);

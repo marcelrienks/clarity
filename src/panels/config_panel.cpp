@@ -240,8 +240,8 @@ void ConfigPanel::ShowOptionsMenu()
     rows_.clear();
     for (size_t i = 0; i < field.optionCount; ++i)
     {
-        const char *prefix = i == current ? ui_strings::config_ui::SELECTED_MENU_PREFIX
-                                          : ui_strings::config_ui::UNSELECTED_MENU_PREFIX;
+        const char *prefix =
+            i == current ? ui_strings::config_ui::SELECTED_MENU_PREFIX : ui_strings::config_ui::UNSELECTED_MENU_PREFIX;
         rows_.push_back({std::string(prefix) + field.optionLabels[i], RowKind::Option, i});
     }
     rows_.push_back({ui_strings::menu_labels::BACK, RowKind::Back, 0});

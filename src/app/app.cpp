@@ -150,6 +150,7 @@ void App::EnterFatalState()
     const bool restart = fatal_counter.count < MAX_FATAL_RESTARTS;
     log_e("Fatal fault F%02u (start %u of %u)", static_cast<unsigned>(fault_), (unsigned)fatal_counter.count,
           (unsigned)MAX_FATAL_RESTARTS);
+    // NOLINTNEXTLINE(bugprone-branch-clone): the log_t bodies differ in test builds, empty in release
     if (restart)
     {
         log_t("Service initialization failed - restarting");

@@ -30,7 +30,7 @@ class DebouncedInput
             candidate_ = raw;
             since_ = now;
         }
-        if (candidate_ != state_ && static_cast<uint32_t>(now - since_) >= stable_ms_)
+        if (candidate_ != state_ && now - since_ >= stable_ms_)
         {
             state_ = candidate_;
             changed_ = true;

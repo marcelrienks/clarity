@@ -39,7 +39,7 @@ class ButtonFsm
 
             case State::Pressed:
             {
-                const uint32_t held = static_cast<uint32_t>(now - pressed_at_);
+                const uint32_t held = now - pressed_at_;
                 if (held >= long_press_ms_)
                 {
                     state_ = pressed ? State::LongFired : State::Idle;

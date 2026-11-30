@@ -21,7 +21,7 @@ bool ValidNames(const char *ns, const char *key)
 class Session
 {
   public:
-    Session(const char *ns, bool readOnly) : open_(prefs_.begin(ns, readOnly))
+    Session(const char *ns, bool read_only) : open_(prefs_.begin(ns, read_only))
     {
     }
     ~Session()
@@ -56,11 +56,11 @@ NvsInitResult NvsStore::Begin()
     if (result.error == ESP_ERR_NVS_NO_FREE_PAGES || result.error == ESP_ERR_NVS_NEW_VERSION_FOUND)
     {
         log_e("%sNVS partition unusable (%s): ERASING ALL STORED SETTINGS", TAG_FMT, esp_err_to_name(result.error));
-        const esp_err_t eraseErr = nvs_flash_erase();
-        if (eraseErr != ESP_OK)
+        const esp_err_t erase_err = nvs_flash_erase();
+        if (erase_err != ESP_OK)
         {
-            log_e("%snvs_flash_erase failed: %s", TAG_FMT, esp_err_to_name(eraseErr));
-            result.error = eraseErr;
+            log_e("%snvs_flash_erase failed: %s", TAG_FMT, esp_err_to_name(erase_err));
+            result.error = erase_err;
             return result;
         }
         result.erased = true;

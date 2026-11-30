@@ -55,7 +55,7 @@ class DisplayDriver : public lgfx::LGFX_Device
     // Two partial-render buffers of 60 lines each (a quarter of the 240 line screen), RGB565 at 2 bytes per pixel:
     // 240 * 60 * 2 = 28,800 bytes per buffer.
     static constexpr unsigned int BUFFER_LINE_COUNT = 60;
-    static constexpr size_t BUFFER_BYTES =
-        static_cast<size_t>(clarity::hal::board::SCREEN_WIDTH) * BUFFER_LINE_COUNT * clarity::hal::board::BYTES_PER_PIXEL;
+    static constexpr size_t BUFFER_BYTES = static_cast<size_t>(clarity::hal::board::SCREEN_WIDTH) * BUFFER_LINE_COUNT *
+                                           clarity::hal::board::BYTES_PER_PIXEL;
     uint8_t *buffers_[2]{};
 };

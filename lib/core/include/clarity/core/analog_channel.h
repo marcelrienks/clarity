@@ -64,7 +64,7 @@ class AnalogChannel
         }
         sum_ += millivolts;
         ++count_;
-        if (static_cast<uint32_t>(now - window_start_) < sample_ms_)
+        if (now - window_start_ < sample_ms_)
         {
             return;
         }

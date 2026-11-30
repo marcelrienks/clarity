@@ -52,10 +52,14 @@ class InputSampler
             debug_count_ = 0;
             debug_high_ = false;
         }
-        else if (debug_count_ < DEBUG_STABLE_SAMPLES && ++debug_count_ == DEBUG_STABLE_SAMPLES && !debug_high_)
+        else if (debug_count_ < DEBUG_STABLE_SAMPLES)
         {
-            debug_high_ = true;
-            debug_edge_ = true;
+            ++debug_count_;
+            if (debug_count_ == DEBUG_STABLE_SAMPLES && !debug_high_)
+            {
+                debug_high_ = true;
+                debug_edge_ = true;
+            }
         }
     }
 

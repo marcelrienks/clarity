@@ -37,7 +37,7 @@ bool SettingsService::Update(const clarity::core::Settings &settings)
     return true;
 }
 
-void SettingsService::LoadAndReport(const char *what)
+void SettingsService::LoadAndReport([[maybe_unused]] const char *what)
 {
     clarity::core::SettingsLoadReport report;
     settings_ = settings_store_.Load(&report);

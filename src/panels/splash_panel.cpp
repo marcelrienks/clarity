@@ -97,7 +97,8 @@ void SplashPanel::Update(uint32_t now)
  */
 int SplashPanel::GetAnimationTime() const
 {
-    const int anim_time = (static_cast<int>(duration_ms_) - static_cast<int>(timing_constants::splash::DISPLAY_TIME_MS)) / 2;
+    const int anim_time =
+        (static_cast<int>(duration_ms_) - static_cast<int>(timing_constants::splash::DISPLAY_TIME_MS)) / 2;
     return std::max(anim_time, 0);
 }
 

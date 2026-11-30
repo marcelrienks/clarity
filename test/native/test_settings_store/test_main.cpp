@@ -155,7 +155,7 @@ void test_invalid_values_fall_back_and_are_rewritten()
     InMemoryKeyValueStore kv;
     MarkMigrated(kv);
     kv.PutString("cfg_system", "default_panel", "DiagnosticPanel"); // D-07
-    kv.PutInt32("cfg_style_manag", "brightness", 55);                    // not on the 10 step list
+    kv.PutInt32("cfg_style_manag", "brightness", 55);               // not on the 10 step list
     kv.PutString("cfg_oil_pressur", "unit", "Furlongs");
     kv.PutInt32("cfg_oil_pressur", "update_rate", 123);
     kv.PutFloat("cfg_oil_pressur", "offset", 99.0f);
@@ -205,7 +205,7 @@ void test_wrong_stored_type_loads_default()
     InMemoryKeyValueStore kv;
     MarkMigrated(kv);
     kv.PutString("cfg_style_manag", "brightness", "40"); // int expected
-    kv.PutInt32("cfg_system", "show_splash", 0);    // bool expected
+    kv.PutInt32("cfg_system", "show_splash", 0);         // bool expected
     SettingsStore store(kv);
     const Settings s = store.Load();
     TEST_ASSERT_EQUAL_UINT8(100, s.brightnessPct);

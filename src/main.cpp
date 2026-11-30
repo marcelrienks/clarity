@@ -20,5 +20,8 @@ void setup()
 
 void loop()
 {
-    app->Tick();
+    if (app)
+    {
+        app->Tick();
+    }
 }

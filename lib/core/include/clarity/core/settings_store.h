@@ -58,9 +58,9 @@ static_assert(FitsKeyLimit(settings_keys::DEFAULT_PANEL) && FitsKeyLimit(setting
 /// What Load() did, so the caller can report it
 struct SettingsLoadReport
 {
-    bool migrated = false;       ///< migration 1 ran
-    uint8_t rewritten = 0;       ///< invalid stored values replaced by defaults
-    bool writeFailed = false;    ///< a migration or rewrite write failed (retried on the next boot)
+    bool migrated = false;    ///< migration 1 ran
+    uint8_t rewritten = 0;    ///< invalid stored values replaced by defaults
+    bool writeFailed = false; ///< a migration or rewrite write failed (retried on the next boot)
 };
 
 /// Loads and saves Settings through a KeyValueStore. No heap allocation, no callbacks.
@@ -87,7 +87,7 @@ class SettingsStore
             char buf[24];
             if (kv_.GetString(SYSTEM, DEFAULT_PANEL, buf, sizeof(buf)))
             {
-                PanelId p;
+                PanelId p = s.defaultPanel;
                 if (ParsePanel(buf, p))
                 {
                     s.defaultPanel = p;
@@ -113,7 +113,8 @@ class SettingsStore
             if (kv_.GetString(SPLASH, DURATION, buf, sizeof(buf)))
             {
                 uint32_t ms = 0;
-                if (ParseUint(buf, ms) && ms <= UINT16_MAX && IsOneOf(static_cast<uint16_t>(ms), setting_options::SPLASH_MS))
+                if (ParseUint(buf, ms) && ms <= UINT16_MAX &&
+                    IsOneOf(static_cast<uint16_t>(ms), setting_options::SPLASH_MS))
                 {
                     s.splashMs = static_cast<uint16_t>(ms);
                 }
@@ -184,10 +185,11 @@ class SettingsStore
     /// Removes a key; a key that was never there counts as success
     bool Drop(const char *ns, const char *key)
     {
-        int32_t i;
-        float f;
+        int32_t i = 0;
+        float f = 0.0F;
         char str[64];
-        const bool present = kv_.GetInt32(ns, key, i) || kv_.GetFloat(ns, key, f) || kv_.GetString(ns, key, str, sizeof(str));
+        const bool present =
+            kv_.GetInt32(ns, key, i) || kv_.GetFloat(ns, key, f) || kv_.GetString(ns, key, str, sizeof(str));
         return !present || kv_.Remove(ns, key);
     }
 
@@ -199,7 +201,7 @@ class SettingsStore
 
     void LoadBool(const char *ns, const char *key, bool &field)
     {
-        bool v;
+        bool v = false;
         if (kv_.GetBool(ns, key, v))
         {
             field = v;
@@ -209,7 +211,7 @@ class SettingsStore
     template <typename T, size_t N>
     void LoadChoice(const char *ns, const char *key, T &field, const T (&options)[N], SettingsLoadReport &r)
     {
-        int32_t v;
+        int32_t v = 0;
         if (!kv_.GetInt32(ns, key, v))
         {
             return;
@@ -227,7 +229,7 @@ class SettingsStore
     template <size_t N>
     void LoadFloat(const char *ns, const char *key, float &field, const float (&options)[N], SettingsLoadReport &r)
     {
-        float v;
+        float v = 0.0F;
         if (!kv_.GetFloat(ns, key, v))
         {
             return;

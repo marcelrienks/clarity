@@ -58,7 +58,7 @@ class SplashPanel : public Panel
     void FadeLabel(lv_opa_t from, lv_opa_t to);
 
     uint16_t duration_ms_ = 1500; ///< From the settings, see SetDurationMs()
-    lv_obj_t *label_ = nullptr; ///< Owned by screen_
+    lv_obj_t *label_ = nullptr;   ///< Owned by screen_
     Phase phase_ = Phase::FadeIn;
     int fade_ms_ = 0; ///< Worked out from the duration in Build()
     uint32_t phase_start_ms_ = 0;
