@@ -170,10 +170,6 @@ static constexpr uint32_t DELAY_TIME_MS = 200;
 
 namespace sensor_constants
 {
-// Base pressure values (Bar)
-static constexpr int32_t PRESSURE_MIN_BAR = 0;  // 0 Bar minimum
-static constexpr int32_t PRESSURE_MAX_BAR = 10; // 10 Bar maximum
-
 // Component Display Scale Constants
 // These define the internal scale ranges used by gauge components
 static constexpr int32_t PRESSURE_DISPLAY_SCALE_MIN = 0;      // Pressure gauge minimum scale value

@@ -76,6 +76,12 @@ class AnalogChannel
         calibration_ = c;
     }
 
+    /// Changes the window length; takes effect from the current window
+    void SetSampleMs(uint32_t sample_ms) noexcept
+    {
+        sample_ms_ = sample_ms;
+    }
+
     /// Filtered value in base units; 0 until the first plausible window
     constexpr float Value() const noexcept
     {

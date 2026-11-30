@@ -1,76 +1,52 @@
 #pragma once
 
-// System/Library Includes
-#include <string>
-#include <vector>
+#include <cstdint>
 
-// Project Includes
-#include "clarity/core/error_log.h"
-#include "definitions/constants.h"
+#include "clarity/core/analog_channel.h"
 #include "hal/board.h"
 #include "hal/board_io.h"
-#include "sensors/reading.h"
 
 /**
  * @class OilPressureSensor
- * @brief Oil pressure monitoring sensor with unit-aware conversions
+ * @brief Oil pressure in bar (float), from the sender on the pressure pin
  *
- * @details This sensor monitors engine oil pressure levels and provides
- * readings in the unit requested by the consuming panel/component.
- * It samples the ADC at a configurable interval and keeps the last converted reading.
+ * @details Reads the pin in millivolts and feeds an AnalogChannel (window average, IIR filter), which maps
+ * the voltage to bar with SENDER and applies the user calibration in bar. Unit conversion is a presentation
+ * matter and does not happen here (Q-01, Q-03).
  *
- * @model_role Provides oil pressure data to OemOilPressureComponent
- * @supported_units: Bar, PSI, kPa
- * @range 0-10 Bar (0-145 PSI, 0-1000 kPa) typical automotive range
- * @display_scale Component expects 0-60 scale representing 0.0-6.0 Bar
- *               Sensor readings are mapped: actual_bar * 10 = display_value
- *               Example: 2.5 Bar reading becomes value 25 for display
- * @update_frequency Configurable via constructor
- *
- * @unit_conversion:
- * - Bar: Direct mapping 0-10 Bar
- * - PSI: 0-145 PSI (14.5 PSI per Bar)
- * - kPa: 0-1000 kPa (100 kPa per Bar)
- *
- * @hardware_interface 3.3V analog pressure sensor input via GPIO pin
- * @calibration 22k potentiometer: 0V = 0 Bar, 3.3V = 10 Bar
- *
- * @context This sensor provides pressure readings in the unit requested
- * by the panel, removing unit conversion logic from display components.
+ * @note SENDER is the bench potentiometer characteristic (0 V = 0 bar, 3.3 V = 10 bar). Replace it with the
+ * real sender's datasheet values once the sender is chosen (todo 8.6, bench calibration).
  */
 class OilPressureSensor
 {
   public:
-    // ========== Constructors and Destructor ==========
-    OilPressureSensor(clarity::hal::BoardIo *board_io_in, clarity::core::ErrorLog &errors, int update_rate_ms = 500);
+    /// Sender characteristic: millivolts at the pin to bar. Held inside 0 to 10 bar
+    static constexpr clarity::core::LinearTransfer SENDER{0.f, 3300.f, 0.f, 10.f};
 
-    // ========== Public Interface Methods ==========
-    void Init();
-    Reading GetReading();
+    explicit OilPressureSensor(clarity::hal::BoardIo &board_io, uint32_t sample_ms = 500);
 
-    // Unit support
-    void SetTargetUnit(const std::string &unit);
-    std::vector<std::string> GetSupportedUnits() const;
+    /// Takes one ADC sample; the channel closes a window every sample period
+    void Update(uint32_t now);
 
-    void SetUpdateRate(int update_rate_ms);
+    /// True once the first window has produced a value
+    bool HasValue() const
+    {
+        return channel_.HasValue();
+    }
+
+    /// Filtered, calibrated pressure in bar
+    float Bar() const
+    {
+        return channel_.Value();
+    }
+
+    void SetUpdateRate(uint32_t sample_ms);
+
+    /// Offset and scale in bar: bar = sender * scale + offset
     void SetCalibration(float offset, float scale);
 
-  protected:
-    // ========== Protected Methods ==========
-    int32_t ReadRawValue();
-    int32_t ConvertReading(int32_t raw_value);
-
   private:
-    // ========== Private Constants ==========
-    static constexpr int32_t ADC_MAX_VALUE = 4095; ///< 12-bit ADC
-
-    // ========== Private Data Members ==========
-    clarity::hal::BoardIo *board_io_;
-    clarity::core::ErrorLog &errors_;
-    float calibration_offset_ = 0.0f;
-    float calibration_scale_ = 1.0f;
-    std::string target_unit_ = "Bar";
-    int32_t current_reading_ = 0;
-    unsigned long last_update_time_ = 0;
-    unsigned long update_interval_ms_;
+    clarity::hal::BoardIo &board_io_;
+    clarity::core::AnalogChannel channel_;
+    int32_t last_tenths_ = INT32_MIN; ///< Last logged value in 0.1 bar, for the [T] line
 };

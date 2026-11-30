@@ -25,7 +25,7 @@ int32_t ClampValue(int32_t value, int32_t min_val, int32_t max_val)
 } // namespace
 
 OemOilPanel::OemOilPanel(clarity::hal::BoardIo &gpio, clarity::core::ErrorLog &errors)
-    : pressure_sensor_(&gpio, errors), temperature_sensor_(&gpio, errors), pressure_gauge_(PRESSURE_GAUGE),
+    : pressure_sensor_(gpio), temperature_sensor_(&gpio, errors), pressure_gauge_(PRESSURE_GAUGE),
       temperature_gauge_(TEMPERATURE_GAUGE)
 {
 }
@@ -34,7 +34,6 @@ void OemOilPanel::Build(lv_obj_t *screen, Theme &theme)
 {
     theme_ = &theme;
 
-    pressure_sensor_.Init();
     temperature_sensor_.Init();
     settings_dirty_ = true;
     ApplySensorSettings();
@@ -54,7 +53,6 @@ void OemOilPanel::OnExit()
 
 void OemOilPanel::Update(uint32_t now)
 {
-    (void)now;
     if (!screen_)
     {
         return;
@@ -71,10 +69,13 @@ void OemOilPanel::Update(uint32_t now)
 
     ApplySensorSettings();
 
+    // The pressure channel averages samples over its window, so it is sampled on every pass
+    pressure_sensor_.Update(now);
+
     // A gauge that is still animating ignores readings, so skip reading its sensor
-    if (!pressure_gauge_.Animating())
+    if (!pressure_gauge_.Animating() && pressure_sensor_.HasValue())
     {
-        pressure_gauge_.AnimateTo(static_cast<float>(ReadPressure()));
+        pressure_gauge_.AnimateTo(PressureScaleValue(pressure_sensor_.Bar()));
     }
     if (!temperature_gauge_.Animating())
     {
@@ -97,34 +98,18 @@ clarity::core::NavIntent OemOilPanel::OnButton(clarity::core::ButtonEvent event)
 
 // ========== Readings ==========
 
-int32_t OemOilPanel::ReadPressure()
-{
-    return MapPressureValue(std::get<int32_t>(pressure_sensor_.GetReading()));
-}
-
 int32_t OemOilPanel::ReadTemperature()
 {
     return MapTemperatureValue(std::get<int32_t>(temperature_sensor_.GetReading()));
 }
 
-/// Raw reading in the configured unit to the 0.1 bar display scale (0 to 60). The unit mapping moves out in
-/// phase 8 (D-08, D-09)
-int32_t OemOilPanel::MapPressureValue(int32_t sensor_value)
+/// Bar to the gauge scale: 0.1 bar steps, held inside 0 to 6.0 bar (Q-01)
+float OemOilPanel::PressureScaleValue(float bar)
 {
-    // Convert to Bar if needed
-    float bar_value = static_cast<float>(sensor_value);
-    if (settings_.pressure.unit == clarity::core::PressureUnit::Psi)
-    {
-        bar_value = unit_converter::PsiToBar(bar_value);
-    }
-    else if (settings_.pressure.unit == clarity::core::PressureUnit::Kpa)
-    {
-        bar_value = unit_converter::KpaToBar(bar_value);
-    }
-
-    // Bar range (1 to 10) to the display scale (0 to 60)
-    const int32_t bar = ClampValue(static_cast<int32_t>(bar_value), 1, sensor_constants::PRESSURE_MAX_BAR);
-    return ((bar - 1) * 60) / (sensor_constants::PRESSURE_MAX_BAR - 1);
+    const float scaled = bar * 10.f;
+    const float lo = static_cast<float>(sensor_constants::PRESSURE_DISPLAY_SCALE_MIN);
+    const float hi = static_cast<float>(sensor_constants::PRESSURE_DISPLAY_SCALE_MAX);
+    return scaled < lo ? lo : (scaled > hi ? hi : scaled);
 }
 
 /// Raw reading in the configured unit to degrees Celsius, one to one on the display scale (0 to 120)
@@ -166,7 +151,6 @@ void OemOilPanel::ApplySensorSettings()
     const auto &t = settings_.temperature;
 
     pressure_sensor_.SetUpdateRate(p.sampleMs);
-    pressure_sensor_.SetTargetUnit(clarity::core::ToString(p.unit));
     pressure_sensor_.SetCalibration(p.offset, p.scale);
     pressure_gauge_.SetDeadbandPercent(p.deadbandPct);
 

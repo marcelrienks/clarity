@@ -26,4 +26,9 @@ uint16_t BoardIo::AnalogRead(int pin)
 {
     return ::analogRead(pin);
 }
+
+uint16_t BoardIo::AnalogReadMilliVolts(int pin)
+{
+    return static_cast<uint16_t>(::analogReadMilliVolts(pin));
+}
 } // namespace clarity::hal

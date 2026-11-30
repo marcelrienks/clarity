@@ -47,9 +47,8 @@ class OemOilPanel : public Panel
 
   private:
 
-    int32_t ReadPressure();
     int32_t ReadTemperature();
-    int32_t MapPressureValue(int32_t sensor_value);
+    static float PressureScaleValue(float bar);
     int32_t MapTemperatureValue(int32_t sensor_value);
     void ApplySensorSettings();
 

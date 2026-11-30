@@ -23,7 +23,10 @@ class BoardIo
 
     bool DigitalRead(int pin);
 
-    /// Raw ADC counts (0 to 4095 at 12 bits). Millivolt reads come with the ADC quality work (8.4).
+    /// Raw ADC counts (0 to 4095 at 12 bits)
     uint16_t AnalogRead(int pin);
+
+    /// Pin voltage in millivolts, eFuse-calibrated by the Arduino core
+    uint16_t AnalogReadMilliVolts(int pin);
 };
 } // namespace clarity::hal

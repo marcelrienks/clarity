@@ -25,9 +25,9 @@ steps:
       control: pressed
       value: 0
   - wait-serial: '[T] SplashPanel short press - skipping to target panel'
-  - wait-serial: '[T] Pressure reading:'
   - wait-serial: '[T] Temperature reading:'
   - wait-serial: '[T] OemOilPanel loaded successfully'
+  - wait-serial: '[T] Pressure reading:'
   - delay: 300ms
   
   # Step 2: Real-time Sensor Interaction

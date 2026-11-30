@@ -236,6 +236,16 @@ void test_zero_sample_period_closes_every_sample()
     TEST_ASSERT_FLOAT_WITHIN(0.0001f, 10.f, ch.Value());
 }
 
+void test_sample_period_can_change()
+{
+    AnalogChannel ch(kBar, 100, kLimits, 1.f);
+    ch.Sample(0, 1500);
+    ch.SetSampleMs(20);
+    ch.Sample(20, 2500);
+    TEST_ASSERT_TRUE(ch.Updated());
+    TEST_ASSERT_FLOAT_WITHIN(0.0001f, 7.5f, ch.Value());
+}
+
 void test_constexpr_construction()
 {
     constexpr AnalogChannel ch(kBar, 100, kLimits);
@@ -269,6 +279,7 @@ int main(int, char **)
     RUN_TEST(test_default_limits_accept_everything);
     RUN_TEST(test_window_close_across_the_ms_wrap);
     RUN_TEST(test_zero_sample_period_closes_every_sample);
+    RUN_TEST(test_sample_period_can_change);
     RUN_TEST(test_constexpr_construction);
     return UNITY_END();
 }
