@@ -15,6 +15,9 @@ One line per resolved decision from [restructure.md](restructure.md) §12 (X-10)
 | Q-14 | The settings menu is a static `constexpr` descriptor table (A-07, 6.3), not run-time registration. Menu-level navigation is `clarity::core::MenuNavigator`; `ConfigPanel` only draws it. | 2026-11-27 |
 | Q-15 | Schema migration 1 resets the previously dead settings (offset, scale, per-sensor rate, debounce) to defaults and sets the brightness default to 100, so wiring them (D-05) changes nothing on existing devices until the user edits them. | 2026-11-27 |
 | Q-16 | Remove `system.update_rate`; keep its NVS key readable for migration 1 only. | 2026-11-27 |
+| Q-01 | The gauge's 0–60 scale is 0.0–6.0 bar in tenths (LVGL scale values are integers, so bar × 10 gives 0.1 bar steps). Option (a): value as float bar, sender-specific `LinearTransfer`, calibration in bar. Today's 1–10 bar clamp and integer truncation go. | 2026-11-30 |
+| Q-02 | Keep the linear 0–120 °C transfer for now. The sender is a Bosch 0 261 230 482; an NTC lookup table from its datasheet is deferred to 8.7. | 2026-11-30 |
+| Q-03 | Keep the unit settings with no numeric readout and document that they have no visible effect yet (they are kept for a future readout). No UI or schema change. Docs note lands in 9.9. | 2026-11-30 |
 
 ## Q-11 toolchain findings (task 0.1)
 

@@ -380,12 +380,14 @@ Goal: no globals, no singletons, no factories. (restructure.md §11 notes this c
 
 Goal: correct measurement, replacing placeholder transfer functions. Needs hardware and datasheets.
 
-- [ ] **8.1 Resolve Q-01, Q-02, Q-03** (pressure scale and transfer, temperature sender characteristic, unit visibility).
+- [x] **8.1 Resolve Q-01, Q-02, Q-03** (pressure scale and transfer, temperature sender characteristic, unit visibility).
+  - [x] Recorded in `docs/decisions.md`: Q-01 (a) 0.0–6.0 bar in tenths, float bar, calibration in bar; Q-02 stay linear for now, NTC table deferred to the new 8.7 (Bosch 0 261 230 482); Q-03 keep the unit settings and document that they have no visible effect (8.5 becomes documentation only, in 9.9). No code change, so no build or Wokwi run.
 - [ ] **8.2 Pressure.** Sender-specific `LinearTransfer`; value in bar as float; calibration in engineering units; gauge scale 0 to 6.0 bar per the decision.
 - [ ] **8.3 Temperature.** Linear or NTC lookup table per Q-02.
 - [ ] **8.4 ADC quality (H-07).** `analogReadMilliVolts`, oversampling, IIR filter, plausibility → `Fault::SensorImplausible` warning.
 - [ ] **8.5 Presentation units (Q-03).** Numeric readout under each icon, or document the decision.
 - [ ] **8.6 Tests.** Native tests for transfer, calibration, filter and plausibility. Bench-calibrate against known inputs on hardware.
+- [ ] **8.7 NTC lookup table for oil temperature (Q-02).** Replace the linear 0–120 °C transfer with a table from the Bosch 0 261 230 482 sender datasheet (resistance/temperature points and the divider on the board); native tests for the table; bench check.
 
 **Exit:** bench readings match known inputs within tolerance.
 
