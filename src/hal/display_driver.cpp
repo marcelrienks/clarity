@@ -120,6 +120,23 @@ bool DisplayDriver::Begin()
 
     // Initialize LVGL graphics library
     lv_init();
+#if LV_USE_LOG
+    // LVGL's own log goes through the same sink as the rest of the firmware (debug builds only)
+    lv_log_register_print_cb([](lv_log_level_t level, const char *message) {
+        if (level >= LV_LOG_LEVEL_ERROR)
+        {
+            log_e("LVGL %s", message);
+        }
+        else if (level == LV_LOG_LEVEL_WARN)
+        {
+            log_w("LVGL %s", message);
+        }
+        else
+        {
+            log_i("LVGL %s", message);
+        }
+    });
+#endif
 
     // LVGL reads its time from millis(), so no lv_tick_inc bookkeeping is needed (D-12)
     lv_tick_set_cb([]() -> uint32_t { return millis(); });

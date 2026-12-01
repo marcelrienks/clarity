@@ -413,12 +413,13 @@ Goal: correct measurement, replacing placeholder transfer functions. Needs hardw
 
 ## Phase 9: Assets, configuration and documentation
 
-- [ ] **9.1 `lv_conf.h` (B-02).**
-  - [ ] Choose the allocator deliberately (built-in TLSF pool, or C library with `LV_MEM_SIZE` removed).
-  - [ ] Debug-only asserts, log and sysmon.
-  - [ ] Disable unused widgets; keep `obj`, `label`, `image`, `line`, `scale`.
-  - [ ] Trim fonts to the sizes in use; confirm with the map file.
-  - [ ] Set `LV_DEF_REFR_PERIOD` deliberately.
+- [x] **9.1 `lv_conf.h` (B-02).**
+  - [x] Allocator: kept the C library heap on purpose and documented why in `lv_conf.h` (no fixed LVGL cap, no idle pool, objects are created once at start-up; heap budget logging is 9.6). The `LV_MEM_SIZE` block stays dormant behind `LV_STDLIB_BUILTIN` for a later switch.
+  - [x] Debug only: `LV_USE_LOG 1` under `CLARITY_DEBUG`, trace modules off, routed to `log_e/w/i` by a callback in `display_driver.cpp`; asserts were already debug-gated (0.6); sysmon and perf monitor (log mode) only with `-D CLARITY_LVGL_SYSMON` in a debug build.
+  - [x] Widgets: only `obj`, `label`, `image`, `line`, `scale` remain (all others, the simple and mono themes, flex and grid off; default theme kept).
+  - [x] Fonts: Montserrat 8, 10, 12, 14, 16, 18, 20, 24 (the sizes in use); 13 larger sizes off.
+  - [x] `LV_DEF_REFR_PERIOD` stays 33 ms (30 fps), now a deliberate choice for gauges.
+  - [x] Verified: all six firmware envs build; `release` flash 1,019,247 to 958,307 bytes (-61 KB), RAM 28,112 to 28,016; `pio test -e native` 243 of 243; `pio check -e release` and `check_layering.sh` clean; Wokwi part 1 passes. `clang-format` not installed locally, so format not checked here. No `[T]` string changed.
 - [ ] **9.2 Icons (B-05).** Commit the conversion script (`tools/convert_icons.py`, remove `**/convert.py` from `.gitignore`); pre-scale the oil icons; use `LV_COLOR_FORMAT_A8`; move data to `.c` files with `LV_IMAGE_DECLARE`. Compare flash against the Phase 0 baseline.
 - [ ] **9.3 Partitions (B-04, Q-13).** Add `ota_1`, or switch to a single factory partition; resolve the `coredump` partition (H-04).
 - [ ] **9.4 Versioning (B-06, H-10).** Generate the version from `git describe`; log it at boot; add an About row in Config.
