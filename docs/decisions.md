@@ -61,3 +61,7 @@ Result with LVGL 9.3.0, LovyanGFX 1.2.7 and both changes (2026-11-06):
 These numbers are the size reference for 0.5. Both flag changes are in `platformio.ini` since 0.4. `debug-local` and `test-wokwi` grew by 252 B against the first measurement (2026-11-05, 1,462,759 B), after the 0.3 log changes (restored `ConfigPanel:` messages in `config_panel.cpp`; cause not confirmed). `release` and `debug-upload` are unchanged. Re-measured 2026-11-06 in the project directory, not a clean copy.
 
 Note: while the VS Code PlatformIO Home processes are running, they can reinstall the floating library versions into `.pio/libdeps` mid-build. Verify builds from a copy of the project, or close VS Code first.
+
+## Q-13 and H-04: partitions (9.3)
+
+No over-the-air update: nothing in `src` uses OTA and no product need was stated. `partitions.csv` is `nvs` (same offset and size as before) plus a single `factory` app partition of 0x3F0000 bytes. `otadata`, `ota_0`, `fat` (unused) and `coredump` are removed. Core dump to flash is not enabled in the prebuilt Arduino core of `espressif32` 8.0.0, so the `coredump` partition could never be written. Revisit with the toolchain decision (Q-11) if sdkconfig control is added. Decided 2026-12-01.
