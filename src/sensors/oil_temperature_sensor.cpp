@@ -1,200 +1,53 @@
 #include "sensors/oil_temperature_sensor.h"
-#include "definitions/constants.h"
-#include "utilities/error_report.h"
+
+#include <cmath>
+
 #include "utilities/logging.h"
-#include "utilities/unit_converter.h"
-#include <Arduino.h>
-#include <algorithm>
-#include <esp32-hal-log.h>
 
-// Constructors and Destructors
-
-/**
- * @brief Constructs an oil temperature sensor with basic GPIO provider dependency
- * @param gpioProvider Pointer to GPIO provider interface for ADC reading
- * @param updateRateMs Update interval in milliseconds for sensor readings
- *
- * Initializes the sensor with GPIO provider for ADC operations and sets default
- * configuration values. Uses Celsius as the default temperature unit. This constructor
- * is used when no preference service is available for dynamic configuration.
- */
-OilTemperatureSensor::OilTemperatureSensor(clarity::hal::BoardIo *board_io_in, clarity::core::ErrorLog &errors,
-                                           int update_rate_ms)
-    : board_io_(board_io_in), errors_(errors), update_interval_ms_(update_rate_ms)
+OilTemperatureSensor::OilTemperatureSensor(clarity::hal::BoardIo &board_io, clarity::core::ErrorLog &errors, uint32_t sample_ms)
+    : board_io_(board_io), errors_(errors), channel_(SENDER, sample_ms, LIMITS)
 {
-    log_v("OilTemperatureSensor() constructor called");
-    // Set default unit to Celsius
-    target_unit_ = config_constants::defaults::DEFAULT_TEMPERATURE_UNIT;
-    current_reading_ = 0;
 }
 
-// Core Functionality Methods
-
-/**
- * @brief Initialize the oil temperature sensor hardware and configuration
- *
- * Configures ESP32 ADC for 12-bit resolution with 11dB attenuation for 0-3.3V range.
- * Registers with dynamic configuration system if enabled and loads persisted settings.
- * Sets up live configuration callbacks for runtime updates.
- * Takes initial sensor reading to establish baseline for change detection.
- */
-void OilTemperatureSensor::Init()
+void OilTemperatureSensor::Update(uint32_t now)
 {
-    log_v("Init() called");
-    // The ADC is configured once in BoardIo::Begin()
-
-    // Take initial reading to establish baseline
-    GetReading();
-}
-
-/**
- * @brief Gets the list of supported temperature units
- * @return Vector of supported unit strings
- *
- * Returns the available temperature units that this sensor can convert to.
- * Supports both Celsius and Fahrenheit for international compatibility.
- * Used by the configuration system for unit selection validation.
- */
-std::vector<std::string> OilTemperatureSensor::GetSupportedUnits() const
-{
-    log_v("GetSupportedUnits() called");
-    return {config_constants::units::CELSIUS, config_constants::units::FAHRENHEIT};
-}
-
-/**
- * @brief Sets the target unit for temperature readings
- * @param unit Target temperature unit ("C" or "F")
- *
- * Validates the requested unit against supported units and updates the target
- * unit for future readings. Falls back to Celsius if an unsupported unit is
- * requested and reports a warning error. Used by both initialization and live
- * configuration updates to change the display unit.
- */
-void OilTemperatureSensor::SetTargetUnit(const std::string &unit)
-{
-    log_v("SetTargetUnit() called");
-    // Validate unit is supported
-    auto supported_units = GetSupportedUnits();
-    if (std::find(supported_units.begin(), supported_units.end(), unit) == supported_units.end())
+    channel_.Sample(now, board_io_.AnalogReadMilliVolts(clarity::hal::board::PIN_OIL_TEMPERATURE));
+    if (!channel_.Updated())
     {
-        // Use static string to avoid allocation in error path
-        static const char *error_msg = "Unsupported temperature unit requested. Using default C.";
-        clarity::ReportError(errors_, clarity::core::ErrorLevel::Warning, "OilTemperatureSensor", error_msg);
-        target_unit_ = config_constants::defaults::DEFAULT_TEMPERATURE_UNIT;
+        return;
     }
-    else
+    if (!channel_.Plausible())
     {
-        target_unit_ = unit;
-    }
-}
-
-/**
- * @brief Gets the current temperature reading in the configured unit
- * @return Reading containing temperature value or invalid reading on error
- *
- * Performs rate-limited ADC sampling, validates the raw reading, and converts
- * to the target temperature unit. Includes change detection and error handling
- * for out-of-range ADC values. Updates the cached reading only when the value
- * changes to minimize unnecessary processing. This is the main interface method
- * for obtaining temperature measurements.
- */
-Reading OilTemperatureSensor::GetReading()
-{
-    // Check if enough time has passed for update
-    const unsigned long now = millis();
-    if (now - last_update_time_ >= update_interval_ms_)
-    {
-        last_update_time_ = now;
-
-        // Read raw value from ADC
-        int32_t raw_value = ReadRawValue();
-
-        // Validate ADC reading
-        if (raw_value < 0 || raw_value > ADC_MAX_VALUE)
+        if (!fault_reported_)
         {
-            // Use char buffer to avoid std::to_string allocation in error path
-            static char error_buffer[64];
-            snprintf(error_buffer, sizeof(error_buffer), "Raw reading out of range: %ld", static_cast<long>(raw_value));
-            clarity::ReportError(errors_, clarity::core::ErrorLevel::Error, "OilTemperatureSensor", error_buffer);
-            return std::monostate{}; // Return invalid reading
+            fault_reported_ = true;
+            errors_.Report(now, clarity::core::ErrorLevel::Warning, clarity::core::Fault::SensorImplausible,
+                           "Temperature sensor", "Open or shorted sender (%.0f mV)",
+                           static_cast<double>(channel_.LastMillivolts()));
         }
-
-        // Convert to target unit
-        int32_t new_value = ConvertReading(raw_value);
-
-        // Only update current reading if value actually changed
-        if (new_value != current_reading_)
-        {
-            current_reading_ = new_value;
-            log_t("Temperature reading: %d %s", current_reading_, target_unit_.c_str());
-        }
+        return;
+    }
+    fault_reported_ = false;
+    if (!channel_.HasValue())
+    {
+        return;
     }
 
-    return current_reading_;
+    // Log when the displayed value (whole degrees) changes
+    const int32_t degrees = static_cast<int32_t>(std::lround(channel_.Value()));
+    if (degrees != last_degrees_)
+    {
+        last_degrees_ = degrees;
+        log_t("Temperature reading: %d C", static_cast<int>(degrees));
+    }
 }
 
-/**
- * @brief Sets the update rate for sensor readings
- * @param updateRateMs Update interval in milliseconds
- *
- * Updates the sensor's reading interval to control the frequency of ADC sampling.
- * Lower values provide more responsive readings but increase CPU usage.
- * Used by both initialization and live configuration updates.
- */
-void OilTemperatureSensor::SetUpdateRate(int update_rate_ms)
+void OilTemperatureSensor::SetUpdateRate(uint32_t sample_ms)
 {
-    update_interval_ms_ = update_rate_ms;
+    channel_.SetSampleMs(sample_ms);
 }
 
-/// Offset and scale in the base unit (°C): reading = base * scale + offset
 void OilTemperatureSensor::SetCalibration(float offset, float scale)
 {
-    calibration_offset_ = offset;
-    calibration_scale_ = scale;
-}
-
-// Internal methods
-
-/**
- * @brief Reads raw ADC value from the temperature sensor
- * @return 12-bit ADC value (0-4095) representing analog voltage
- *
- * Performs a direct ADC read from the oil temperature sensor GPIO pin.
- * The reading represents the analog voltage from the temperature sensor
- * before any calibration or unit conversion is applied.
- */
-int32_t OilTemperatureSensor::ReadRawValue()
-{
-    // Read analog value from GPIO pin (0-4095 for 12-bit ADC)
-    return board_io_->AnalogRead(clarity::hal::board::PIN_OIL_TEMPERATURE);
-}
-
-/**
- * @brief Converts raw ADC value to requested temperature unit with calibration
- * @param rawValue Raw 12-bit ADC value (0-4095)
- * @return Calibrated temperature value in the target unit
- *
- * Applies calibration scale and offset to the raw ADC reading, then converts
- * to the requested temperature unit. The base calibration maps 0-4095 ADC to
- * 0-120°C. All values are stored internally as Celsius and converted to the
- * requested unit for display.
- */
-int32_t OilTemperatureSensor::ConvertReading(int32_t raw_value)
-{
-    // Base calibration: 0-4095 ADC = 0-120°C (base unit)
-    float celsius_value = (static_cast<float>(raw_value) * sensor_constants::TEMPERATURE_MAX_CELSIUS) / ADC_MAX_VALUE;
-
-    // User calibration (D-05c) applies to the base-unit reading, so offset and scale are in °C
-    celsius_value = (celsius_value * calibration_scale_) + calibration_offset_;
-
-    // Convert from base unit (Celsius) to target unit
-    if (target_unit_ == config_constants::units::FAHRENHEIT)
-    {
-        return static_cast<int32_t>(unit_converter::CelsiusToFahrenheit(celsius_value));
-    }
-    else
-    {
-        // Already in Celsius
-        return static_cast<int32_t>(celsius_value);
-    }
+    channel_.SetCalibration({offset, scale});
 }

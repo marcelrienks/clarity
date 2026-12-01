@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "clarity/core/analog_channel.h"
+#include "clarity/core/error_log.h"
 #include "hal/board.h"
 #include "hal/board_io.h"
 
@@ -23,7 +24,11 @@ class OilPressureSensor
     /// Sender characteristic: millivolts at the pin to bar. Held inside 0 to 10 bar
     static constexpr clarity::core::LinearTransfer SENDER{0.f, 3300.f, 0.f, 10.f};
 
-    explicit OilPressureSensor(clarity::hal::BoardIo &board_io, uint32_t sample_ms = 500);
+    /// Raw input limits in millivolts at the pin. A window mean outside them is an open or shorted sender and
+    /// raises one SensorImplausible warning. Placeholders until bench calibration (todo 8.6).
+    static constexpr clarity::core::PlausibleRange LIMITS{100, 3200};
+
+    OilPressureSensor(clarity::hal::BoardIo &board_io, clarity::core::ErrorLog &errors, uint32_t sample_ms = 500);
 
     /// Takes one ADC sample; the channel closes a window every sample period
     void Update(uint32_t now);
@@ -47,6 +52,8 @@ class OilPressureSensor
 
   private:
     clarity::hal::BoardIo &board_io_;
+    clarity::core::ErrorLog &errors_;
     clarity::core::AnalogChannel channel_;
+    bool fault_reported_ = false;     ///< One warning per implausible episode; re-armed by a plausible window
     int32_t last_tenths_ = INT32_MIN; ///< Last logged value in 0.1 bar, for the [T] line
 };

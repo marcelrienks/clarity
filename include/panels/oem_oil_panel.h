@@ -46,9 +46,8 @@ class OemOilPanel : public Panel
     void OnExit() override;
 
   private:
-    int32_t ReadTemperature();
     static float PressureScaleValue(float bar);
-    int32_t MapTemperatureValue(int32_t sensor_value);
+    static float TemperatureScaleValue(float celsius);
     void ApplySensorSettings();
 
     clarity::core::Settings settings_{}; ///< Copy of the settings; applied by ApplySensorSettings()
