@@ -83,6 +83,7 @@ namespace menu_labels
 static constexpr const char *EXIT = "Exit";
 static constexpr const char *BACK = "Back";
 static constexpr const char *CONFIGURATION = "Configuration";
+static constexpr const char *ABOUT = "About";
 } // namespace menu_labels
 
 // ========== Default Hint Text ==========

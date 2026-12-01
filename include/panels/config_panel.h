@@ -19,7 +19,8 @@
  * lists its settings as `Label: value` rows and Back; a setting's option list marks the current value with `> `
  * and ends with Back. A toggle (Show Splash) flips on a long press instead of opening a list. Choosing an option
  * edits a copy of the Settings and hands it to SettingsService::Update(), which saves it; the loop passes a
- * changed revision on to the consumers. Back goes up one level (Q-09).
+ * changed revision on to the consumers. Back goes up one level (Q-09). The main menu also has a read-only
+ * About list (version and build type, H-10).
  *
  * @navigation Single button: short press highlights the next row, long press selects it
  */
@@ -48,6 +49,8 @@ class ConfigPanel : public Panel
         Setting,
         Option,
         Back,
+        About,
+        Info,
         Exit
     };
 
@@ -63,6 +66,7 @@ class ConfigPanel : public Panel
     void ShowMainMenu();
     void ShowSectionMenu();
     void ShowOptionsMenu();
+    void ShowAboutMenu();
     void HandleShortPress();
     clarity::core::NavIntent HandleLongPress();
     void ChooseOption(size_t option);
@@ -80,4 +84,5 @@ class ConfigPanel : public Panel
     clarity::core::MenuNavigator nav_;
     std::vector<Row> rows_;
     size_t selected_ = 0;
+    bool about_ = false; ///< The read-only About list is showing
 };

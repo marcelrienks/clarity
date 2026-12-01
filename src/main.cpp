@@ -1,4 +1,5 @@
 #include "app/app.h"
+#include "definitions/version.h"
 #include <Arduino.h>
 #include <optional>
 
@@ -11,6 +12,7 @@ std::optional<clarity::App> app;
 void setup()
 {
     log_i("Starting Clarity application...");
+    log_i("Clarity %s (%s build)", build_info::VERSION, build_info::TYPE);
     app.emplace();
     if (!app->Begin())
     {

@@ -1,5 +1,6 @@
 #include "panels/config_panel.h"
 #include "definitions/constants.h"
+#include "definitions/version.h"
 #include "ui/theme.h"
 #include "utilities/logging.h"
 
@@ -18,6 +19,7 @@ void ConfigPanel::Build(lv_obj_t *screen, Theme &theme)
 
     // Every visit starts at the main menu, on its first item
     nav_.Reset();
+    about_ = false;
 
     ApplyMenuBackground();
     wheel_.Build(screen_, theme.Colors());
@@ -154,7 +156,20 @@ clarity::core::NavIntent ConfigPanel::HandleLongPress()
         case RowKind::Option:
             ChooseOption(row.index);
             break;
+        case RowKind::About:
+            about_ = true;
+            ShowAboutMenu();
+            log_t("ConfigPanel: About loaded");
+            break;
+        case RowKind::Info:
+            break;
         case RowKind::Back:
+            if (about_)
+            {
+                about_ = false;
+                ShowMainMenu();
+                break;
+            }
             // One level up (Q-09): option list to its section menu, section menu to the main menu
             nav_.Back();
             if (nav_.Level() == MenuLevel::Section)
@@ -207,6 +222,7 @@ void ConfigPanel::ShowMainMenu()
     {
         rows_.push_back({clarity::core::SETTINGS_MENU[i].title, RowKind::Section, i});
     }
+    rows_.push_back({ui_strings::menu_labels::ABOUT, RowKind::About, 0});
     rows_.push_back({ui_strings::menu_labels::EXIT, RowKind::Exit, 0});
 
     ShowMenu(ui_strings::menu_labels::CONFIGURATION);
@@ -247,4 +263,15 @@ void ConfigPanel::ShowOptionsMenu()
     rows_.push_back({ui_strings::menu_labels::BACK, RowKind::Back, 0});
 
     ShowMenu(field.label);
+}
+
+/// Version and build type as read-only rows, then Back
+void ConfigPanel::ShowAboutMenu()
+{
+    rows_.clear();
+    rows_.push_back({std::string("Version: ") + build_info::VERSION, RowKind::Info, 0});
+    rows_.push_back({std::string("Build: ") + build_info::TYPE, RowKind::Info, 0});
+    rows_.push_back({ui_strings::menu_labels::BACK, RowKind::Back, 0});
+
+    ShowMenu(ui_strings::menu_labels::ABOUT);
 }

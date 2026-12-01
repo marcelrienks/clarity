@@ -99,6 +99,16 @@ steps:
       part-id: btn1
       control: pressed
       value: 0
+  - wait-serial: '[T] ConfigPanel: About option highlighted'
+  - set-control:
+      part-id: btn1
+      control: pressed
+      value: 1
+  - delay: 800ms  # Short press: held below the long press threshold (1500ms); shorter holds get missed by the slow firmware loop
+  - set-control:
+      part-id: btn1
+      control: pressed
+      value: 0
   - wait-serial: '[T] ConfigPanel: Exit option highlighted'
   - delay: 200ms
 
