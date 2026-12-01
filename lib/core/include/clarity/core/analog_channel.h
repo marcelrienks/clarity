@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 
 namespace clarity::core
@@ -25,6 +27,115 @@ struct LinearTransfer
     }
 };
 
+/// One point of a sender table: millivolts at the pin and the value it stands for.
+struct TablePoint
+{
+    float mv;
+    float value;
+};
+
+/// Piecewise-linear map through a table of points, for non-linear senders (NTC thermistors).
+/// Points must be sorted by ascending mv; values may rise or fall. The result is held at the end
+/// points, so it never extrapolates. The table is not owned and must outlive the transfer
+/// (a `static constexpr` array). An empty table returns 0; a single point returns its value.
+struct TableTransfer
+{
+    const TablePoint *points;
+    size_t count;
+
+    constexpr float Apply(float mv) const noexcept
+    {
+        if (points == nullptr || count == 0)
+        {
+            return 0.f;
+        }
+        if (count == 1 || mv <= points[0].mv)
+        {
+            return points[0].value;
+        }
+        if (mv >= points[count - 1].mv)
+        {
+            return points[count - 1].value;
+        }
+        size_t i = 1;
+        while (points[i].mv < mv)
+        {
+            ++i;
+        }
+        const TablePoint &a = points[i - 1];
+        const TablePoint &b = points[i];
+        if (b.mv == a.mv)
+        {
+            return b.value;
+        }
+        return a.value + (mv - a.mv) / (b.mv - a.mv) * (b.value - a.value);
+    }
+};
+
+/// Millivolts at the pin for a sender of resistance r_ohm to ground, behind a pull-up of
+/// pullup_ohm to a supply of vref_mv.
+constexpr float DividerMillivolts(float r_ohm, float pullup_ohm, float vref_mv) noexcept
+{
+    const float total = r_ohm + pullup_ohm;
+    return total == 0.f ? 0.f : vref_mv * r_ohm / total;
+}
+
+/// Datasheet point of a resistive sender: value (for example degrees C) and resistance in ohms.
+struct NtcPoint
+{
+    float value;
+    float r_ohm;
+};
+
+/// Builds a TableTransfer table from datasheet points and the board divider (pull-up to vref).
+/// Datasheet points may be in any order that is monotonic in resistance; the result is sorted by
+/// ascending mv, as TableTransfer needs. For an NTC, hot points have low resistance and so low mv.
+template <size_t N>
+constexpr std::array<TablePoint, N> MakeNtcTable(const NtcPoint (&datasheet)[N], float pullup_ohm,
+                                                 float vref_mv) noexcept
+{
+    std::array<TablePoint, N> out{};
+    for (size_t i = 0; i < N; ++i)
+    {
+        out[i] = {DividerMillivolts(datasheet[i].r_ohm, pullup_ohm, vref_mv), datasheet[i].value};
+    }
+    // Insertion sort by mv: N is small and this runs at compile time
+    for (size_t i = 1; i < N; ++i)
+    {
+        const TablePoint key = out[i];
+        size_t j = i;
+        while (j > 0 && out[j - 1].mv > key.mv)
+        {
+            out[j] = out[j - 1];
+            --j;
+        }
+        out[j] = key;
+    }
+    return out;
+}
+
+/// The sender characteristic an AnalogChannel uses: a two-point line or a table.
+class Transfer
+{
+  public:
+    constexpr Transfer(LinearTransfer linear) noexcept : linear_(linear) // NOLINT(google-explicit-constructor)
+    {
+    }
+    constexpr Transfer(TableTransfer table) noexcept : table_(table), use_table_(true) // NOLINT(google-explicit-constructor)
+    {
+    }
+
+    constexpr float Apply(float mv) const noexcept
+    {
+        return use_table_ ? table_.Apply(mv) : linear_.Apply(mv);
+    }
+
+  private:
+    LinearTransfer linear_{};
+    TableTransfer table_{nullptr, 0};
+    bool use_table_ = false;
+};
+
 /// Applied to the transferred value, in engineering units (Q-01): value * scale + offset
 struct Calibration
 {
@@ -48,7 +159,7 @@ struct PlausibleRange
 class AnalogChannel
 {
   public:
-    constexpr AnalogChannel(LinearTransfer transfer, uint32_t sample_ms, PlausibleRange limits = {},
+    constexpr AnalogChannel(Transfer transfer, uint32_t sample_ms, PlausibleRange limits = {},
                             float filter_alpha = 0.25f) noexcept
         : transfer_(transfer), limits_(limits), sample_ms_(sample_ms), alpha_(filter_alpha)
     {
@@ -140,7 +251,7 @@ class AnalogChannel
         }
     }
 
-    LinearTransfer transfer_;
+    Transfer transfer_;
     Calibration calibration_{};
     PlausibleRange limits_;
     uint32_t sample_ms_;

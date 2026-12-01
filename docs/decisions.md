@@ -18,6 +18,7 @@ One line per resolved decision from [restructure.md](restructure.md) §12 (X-10)
 | Q-01 | The gauge's 0–60 scale is 0.0–6.0 bar in tenths (LVGL scale values are integers, so bar × 10 gives 0.1 bar steps). Option (a): value as float bar, sender-specific `LinearTransfer`, calibration in bar. Today's 1–10 bar clamp and integer truncation go. | 2026-11-30 |
 | Q-02 | Keep the linear 0–120 °C transfer for now. The sender is a Bosch 0 261 230 482; an NTC lookup table from its datasheet is deferred to 8.7. | 2026-11-30 |
 | Q-03 | Keep the unit settings with no numeric readout and document that they have no visible effect yet (they are kept for a future readout). No UI or schema change. Docs note lands in 9.9. | 2026-11-30 |
+| Q-17 | The Bosch 0 261 230 482 is conditioned for the 3.3 V ADC as follows: pressure through a 10k/20k divider (ratio 2/3), temperature NTC pulled up with 4.7 kΩ to the 3.3 V rail. Sender curves come from the datasheets in `docs/datasheets/`: pressure 0.5 to 4.5 V = 0 to 10 bar, temperature the 20-point NTC table. The board is not built yet, so this is the design; the constants live in `analog_front_end.h`. | 2026-12-01 |
 
 ## Q-11 toolchain findings (task 0.1)
 

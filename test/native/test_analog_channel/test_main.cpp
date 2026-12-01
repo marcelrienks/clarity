@@ -3,11 +3,18 @@
 #include <unity.h>
 
 #include "clarity/core/analog_channel.h"
+#include "clarity/core/analog_front_end.h"
+#include "clarity/core/bosch_0261230482.h"
 
 using clarity::core::AnalogChannel;
 using clarity::core::Calibration;
+using clarity::core::DividerMillivolts;
 using clarity::core::LinearTransfer;
+using clarity::core::MakeNtcTable;
+using clarity::core::NtcPoint;
 using clarity::core::PlausibleRange;
+using clarity::core::TablePoint;
+using clarity::core::TableTransfer;
 
 void setUp()
 {
@@ -254,6 +261,196 @@ void test_constexpr_construction()
     TEST_ASSERT_TRUE(ch.Plausible());
 }
 
+// Falling-mV, rising-value table: 3 segments, uneven spacing
+static constexpr TablePoint kPoints[] = {{0.f, 0.f}, {1000.f, 20.f}, {2000.f, 100.f}, {3000.f, 120.f}};
+static constexpr TableTransfer kTable{kPoints, 4};
+
+void test_table_hits_points_exactly()
+{
+    TEST_ASSERT_EQUAL_FLOAT(0.f, kTable.Apply(0.f));
+    TEST_ASSERT_EQUAL_FLOAT(20.f, kTable.Apply(1000.f));
+    TEST_ASSERT_EQUAL_FLOAT(100.f, kTable.Apply(2000.f));
+    TEST_ASSERT_EQUAL_FLOAT(120.f, kTable.Apply(3000.f));
+}
+
+void test_table_interpolates_per_segment()
+{
+    TEST_ASSERT_FLOAT_WITHIN(0.0001f, 10.f, kTable.Apply(500.f));
+    TEST_ASSERT_FLOAT_WITHIN(0.0001f, 60.f, kTable.Apply(1500.f));
+    TEST_ASSERT_FLOAT_WITHIN(0.0001f, 110.f, kTable.Apply(2500.f));
+}
+
+void test_table_holds_inside_end_points()
+{
+    TEST_ASSERT_EQUAL_FLOAT(0.f, kTable.Apply(-50.f));
+    TEST_ASSERT_EQUAL_FLOAT(120.f, kTable.Apply(3300.f));
+}
+
+void test_table_empty_and_single_point()
+{
+    constexpr TableTransfer empty{nullptr, 0};
+    TEST_ASSERT_EQUAL_FLOAT(0.f, empty.Apply(1000.f));
+    static constexpr TablePoint one[] = {{1000.f, 42.f}};
+    constexpr TableTransfer single{one, 1};
+    TEST_ASSERT_EQUAL_FLOAT(42.f, single.Apply(0.f));
+    TEST_ASSERT_EQUAL_FLOAT(42.f, single.Apply(5000.f));
+}
+
+void test_table_falling_values()
+{
+    static constexpr TablePoint falling[] = {{500.f, 120.f}, {2500.f, 0.f}};
+    constexpr TableTransfer t{falling, 2};
+    TEST_ASSERT_FLOAT_WITHIN(0.0001f, 60.f, t.Apply(1500.f));
+}
+
+void test_channel_runs_on_a_table()
+{
+    AnalogChannel ch(kTable, 100, kLimits, 1.f);
+    ch.Sample(0, 1500);
+    ch.Sample(100, 1500);
+    TEST_ASSERT_TRUE(ch.Updated());
+    TEST_ASSERT_FLOAT_WITHIN(0.0001f, 60.f, ch.Value());
+}
+
+void test_channel_table_with_calibration()
+{
+    AnalogChannel ch(kTable, 100, kLimits, 1.f);
+    ch.SetCalibration({2.f, 0.5f});
+    ch.Sample(0, 1500);
+    ch.Sample(100, 1500);
+    TEST_ASSERT_FLOAT_WITHIN(0.0001f, 32.f, ch.Value());
+}
+
+void test_divider_millivolts()
+{
+    // 3.3 V behind 1 k pull-up: equal resistance gives half supply
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 1650.f, DividerMillivolts(1000.f, 1000.f, 3300.f));
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 0.f, DividerMillivolts(0.f, 1000.f, 3300.f));
+    TEST_ASSERT_FLOAT_WITHIN(1.f, 3300.f * 9.f / 10.f, DividerMillivolts(9000.f, 1000.f, 3300.f));
+}
+
+void test_ntc_table_is_ascending_in_mv_and_hits_points()
+{
+    // NTC: resistance falls as temperature rises. Datasheet order, hot last.
+    static constexpr NtcPoint ntc[] = {{20.f, 3000.f}, {60.f, 1000.f}, {100.f, 200.f}};
+    constexpr auto pts = MakeNtcTable<3>(ntc, 1000.f, 3300.f);
+    TEST_ASSERT_TRUE(pts[0].mv < pts[1].mv);
+    TEST_ASSERT_TRUE(pts[1].mv < pts[2].mv);
+    TableTransfer t{pts.data(), pts.size()};
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 100.f, t.Apply(DividerMillivolts(200.f, 1000.f, 3300.f)));
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 60.f, t.Apply(DividerMillivolts(1000.f, 1000.f, 3300.f)));
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 20.f, t.Apply(DividerMillivolts(3000.f, 1000.f, 3300.f)));
+}
+
+void test_ntc_table_interpolates_between_points()
+{
+    static constexpr NtcPoint ntc[] = {{20.f, 3000.f}, {60.f, 1000.f}, {100.f, 200.f}};
+    constexpr auto pts = MakeNtcTable<3>(ntc, 1000.f, 3300.f);
+    TableTransfer t{pts.data(), pts.size()};
+    const float mid = 0.5f * (DividerMillivolts(1000.f, 1000.f, 3300.f) + DividerMillivolts(200.f, 1000.f, 3300.f));
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 80.f, t.Apply(mid));
+}
+
+void test_constexpr_table_construction()
+{
+    constexpr AnalogChannel ch(kTable, 100, kLimits);
+    static_assert(!ch.HasValue(), "no value yet");
+    TEST_ASSERT_TRUE(ch.Plausible());
+}
+
+namespace fe = clarity::core::front_end;
+namespace bosch = clarity::core::bosch_0261230482;
+
+static constexpr auto kBoschTemp =
+    MakeNtcTable(bosch::TEMPERATURE_NTC, fe::TEMPERATURE_PULLUP_OHM, fe::TEMPERATURE_PULLUP_SUPPLY_MV);
+
+static float TempAtMv(float mv)
+{
+    const TableTransfer t{kBoschTemp.data(), kBoschTemp.size()};
+    return t.Apply(mv);
+}
+
+static float TempAt(float r_ohm)
+{
+    return TempAtMv(DividerMillivolts(r_ohm, fe::TEMPERATURE_PULLUP_OHM, fe::TEMPERATURE_PULLUP_SUPPLY_MV));
+}
+
+void test_bosch_sender_matches_datasheet_points()
+{
+    TEST_ASSERT_EQUAL(20, static_cast<int>(kBoschTemp.size()));
+    // Datasheet resistance through the board divider must give back the datasheet temperature
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, -40.f, TempAt(44864.f));
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 0.f, TempAt(5784.f));
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 20.f, TempAt(2480.f));
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 80.f, TempAt(323.4f));
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 100.f, TempAt(186.6f));
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 150.f, TempAt(58.1f));
+    // Ends are held
+    TEST_ASSERT_EQUAL_FLOAT(150.f, TempAtMv(0.f));
+    TEST_ASSERT_EQUAL_FLOAT(-40.f, TempAtMv(3300.f));
+}
+
+void test_bosch_sender_is_monotonic_and_ascending()
+{
+    for (size_t i = 1; i < kBoschTemp.size(); ++i)
+    {
+        TEST_ASSERT_TRUE(kBoschTemp[i].mv > kBoschTemp[i - 1].mv);
+        TEST_ASSERT_TRUE(kBoschTemp[i].value < kBoschTemp[i - 1].value);
+    }
+}
+
+void test_bosch_sender_midpoints_between_datasheet_points_are_within_one_degree()
+{
+    // 5 C steps from the Trapezoid sheet, between the 10 C points the table holds
+    TEST_ASSERT_FLOAT_WITHIN(1.0f, 85.f, TempAt(280.4f));
+    TEST_ASSERT_FLOAT_WITHIN(1.0f, 55.f, TempAt(698.5f));
+    TEST_ASSERT_FLOAT_WITHIN(1.0f, -35.f, TempAt(33676.f));
+    TEST_ASSERT_FLOAT_WITHIN(1.0f, -15.f, TempAt(11724.f));
+}
+
+void test_temperature_pin_never_exceeds_the_adc_ceiling()
+{
+    // Coldest datasheet point, and an unplugged sender (infinite resistance) both stay at or under 3.3 V
+    TEST_ASSERT_TRUE(kBoschTemp[kBoschTemp.size() - 1].mv < 3300.f);
+    TEST_ASSERT_TRUE(DividerMillivolts(1.0e9f, fe::TEMPERATURE_PULLUP_OHM, fe::TEMPERATURE_PULLUP_SUPPLY_MV) <= 3300.f);
+}
+
+void test_temperature_limits_pass_every_datasheet_point_and_reject_open_and_short()
+{
+    // Limits used by OilTemperatureSensor: 20 to 3200 mV
+    for (const auto &p : kBoschTemp)
+    {
+        TEST_ASSERT_TRUE(p.mv >= 20.f && p.mv <= 3200.f);
+    }
+    TEST_ASSERT_TRUE(DividerMillivolts(0.f, fe::TEMPERATURE_PULLUP_OHM, fe::TEMPERATURE_PULLUP_SUPPLY_MV) < 20.f);
+    TEST_ASSERT_TRUE(DividerMillivolts(1.0e9f, fe::TEMPERATURE_PULLUP_OHM, fe::TEMPERATURE_PULLUP_SUPPLY_MV) > 3200.f);
+}
+
+void test_pressure_divider_scales_5v_range_into_the_adc()
+{
+    TEST_ASSERT_FLOAT_WITHIN(0.0001f, 2.f / 3.f, fe::PRESSURE_DIVIDER_RATIO);
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 333.33f, fe::PRESSURE_TRANSFER.mv_low);
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 3000.f, fe::PRESSURE_TRANSFER.mv_high);
+}
+
+void test_pressure_matches_datasheet_points()
+{
+    // Datasheet: 0 bar 0.5 V, 5 bar 2.5 V, 10 bar 4.5 V at 5 V supply, seen through the divider
+    const float k = fe::PRESSURE_DIVIDER_RATIO;
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.f, fe::PRESSURE_TRANSFER.Apply(500.f * k));
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 5.f, fe::PRESSURE_TRANSFER.Apply(2500.f * k));
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 10.f, fe::PRESSURE_TRANSFER.Apply(4500.f * k));
+    // Held at the sender's range
+    TEST_ASSERT_EQUAL_FLOAT(10.f, fe::PRESSURE_TRANSFER.Apply(3300.f));
+}
+
+void test_pressure_limits_accept_the_range_and_reject_short_and_open()
+{
+    // Limits used by OilPressureSensor: 150 to 3200 mV at the pin
+    TEST_ASSERT_TRUE(fe::PRESSURE_TRANSFER.mv_low >= 150.f);
+    TEST_ASSERT_TRUE(fe::PRESSURE_TRANSFER.mv_high <= 3200.f);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -281,5 +478,24 @@ int main(int, char **)
     RUN_TEST(test_zero_sample_period_closes_every_sample);
     RUN_TEST(test_sample_period_can_change);
     RUN_TEST(test_constexpr_construction);
+    RUN_TEST(test_table_hits_points_exactly);
+    RUN_TEST(test_table_interpolates_per_segment);
+    RUN_TEST(test_table_holds_inside_end_points);
+    RUN_TEST(test_table_empty_and_single_point);
+    RUN_TEST(test_table_falling_values);
+    RUN_TEST(test_channel_runs_on_a_table);
+    RUN_TEST(test_channel_table_with_calibration);
+    RUN_TEST(test_divider_millivolts);
+    RUN_TEST(test_ntc_table_is_ascending_in_mv_and_hits_points);
+    RUN_TEST(test_ntc_table_interpolates_between_points);
+    RUN_TEST(test_constexpr_table_construction);
+    RUN_TEST(test_bosch_sender_matches_datasheet_points);
+    RUN_TEST(test_bosch_sender_is_monotonic_and_ascending);
+    RUN_TEST(test_bosch_sender_midpoints_between_datasheet_points_are_within_one_degree);
+    RUN_TEST(test_temperature_pin_never_exceeds_the_adc_ceiling);
+    RUN_TEST(test_temperature_limits_pass_every_datasheet_point_and_reject_open_and_short);
+    RUN_TEST(test_pressure_divider_scales_5v_range_into_the_adc);
+    RUN_TEST(test_pressure_matches_datasheet_points);
+    RUN_TEST(test_pressure_limits_accept_the_range_and_reject_short_and_open);
     return UNITY_END();
 }

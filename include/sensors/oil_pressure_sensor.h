@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "clarity/core/analog_channel.h"
+#include "clarity/core/analog_front_end.h"
 #include "clarity/core/error_log.h"
 #include "hal/board.h"
 #include "hal/board_io.h"
@@ -15,18 +16,19 @@
  * the voltage to bar with SENDER and applies the user calibration in bar. Unit conversion is a presentation
  * matter and does not happen here (Q-01, Q-03).
  *
- * @note SENDER is the bench potentiometer characteristic (0 V = 0 bar, 3.3 V = 10 bar). Replace it with the
- * real sender's datasheet values once the sender is chosen (todo 8.6, bench calibration).
+ * @note SENDER is the Bosch 0 261 230 482 characteristic, 0.5 to 4.5 V = 0 to 10 bar on a 5 V supply, seen through
+ * the board's 10k/20k divider (`clarity/core/analog_front_end.h`, docs/hardware.md): 333 to 3000 mV at the pin.
+ * The sender is ratiometric to its supply, so a 5 V rail off by 5 % shifts the reading by about 5 %.
  */
 class OilPressureSensor
 {
   public:
     /// Sender characteristic: millivolts at the pin to bar. Held inside 0 to 10 bar
-    static constexpr clarity::core::LinearTransfer SENDER{0.f, 3300.f, 0.f, 10.f};
+    static constexpr clarity::core::LinearTransfer SENDER = clarity::core::front_end::PRESSURE_TRANSFER;
 
     /// Raw input limits in millivolts at the pin. A window mean outside them is an open or shorted sender and
-    /// raises one SensorImplausible warning. Placeholders until bench calibration (todo 8.6).
-    static constexpr clarity::core::PlausibleRange LIMITS{100, 3200};
+    /// raises one SensorImplausible warning. Below 150 mV is a short (the sender never goes under 0.5 V), above 3200 mV an open or over-range signal.
+    static constexpr clarity::core::PlausibleRange LIMITS{150, 3200};
 
     OilPressureSensor(clarity::hal::BoardIo &board_io, clarity::core::ErrorLog &errors, uint32_t sample_ms = 500);
 

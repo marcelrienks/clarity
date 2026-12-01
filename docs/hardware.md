@@ -47,6 +47,19 @@ Clarity is designed for ESP32-based automotive gauge systems with a round displa
 | Oil Pressure     | GPIO 36   | VP (ADC1_0) | 0-4095   | Engine oil pressure  |
 | Oil Temperature  | GPIO 39   | VN (ADC1_3) | 0-4095   | Engine oil temperature |
 
+#### Sender: Bosch 0 261 230 482 (liquid pressure and temperature)
+
+Datasheets: `docs/datasheets/`. The sender runs on 5 V (4.75 to 5.25 V), Bosch Trapezoid connector, mating part F 02U B00 751-01. Pins as on the sensor body (third-party mating housings are often numbered in reverse): 2 pressure signal, 3 supply +5 V, 4 ground, 5 temperature signal.
+
+The ADC tolerates 3.3 V, so the board conditions both signals (constants in `lib/core/include/clarity/core/analog_front_end.h`):
+
+| Signal | Circuit | At the pin |
+|---|---|---|
+| Pressure, GPIO 36 | Divider 10 kΩ (sender signal to pin) and 20 kΩ (pin to GND), ratio 2/3, then the RC filter | 0.5 to 4.5 V (0 to 10 bar) becomes 0.333 to 3.0 V |
+| Temperature, GPIO 39 | NTC to GND, 4.7 kΩ pull-up to the 3.3 V rail, then the RC filter | 2.99 V at -40 °C, 1.14 V at 20 °C, 0.04 V at 150 °C; never above 3.3 V, even with the sender unplugged |
+
+Notes: the pressure signal is ratiometric to the sender's 5 V supply, so a supply error shifts the reading by the same percentage. Bosch's optimum temperature pull-up is 4.6 kΩ; 4.7 kΩ is the nearest standard value and the 3.3 V supply keeps the pin in range. The firmware treats under 150 mV or over 3200 mV on pressure, and under 20 mV or over 3200 mV on temperature, as a short or open sender (`SensorImplausible`). If the circuit differs from this, change only the constants in `analog_front_end.h`.
+
 ### Digital Sensors (GPIO)
 | Sensor           | ESP32 Pin | Mode        | Pull Config | Purpose                    |
 |------------------|-----------|-------------|-------------|----------------------------|
