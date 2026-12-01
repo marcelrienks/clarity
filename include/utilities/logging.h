@@ -73,6 +73,8 @@ void log_t_impl(const char *format, ...);
     #define log_t(format, ...) ((void)0)
 #endif
 
+#include "utilities/test_events.h"
+
 // Note: Standard ESP32 log functions (log_e, log_w, log_i, log_d, log_v)
 // are controlled by CORE_DEBUG_LEVEL and remain unchanged.
 // Only log_t() is controlled by the TEST_LOGS flag.

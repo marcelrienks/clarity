@@ -18,7 +18,7 @@ inline void ReportError(core::ErrorLog &log, core::ErrorLevel level, const char 
                                              : (level == core::ErrorLevel::Error) ? "ERROR"
                                                                                   : "CRITICAL";
     log_e("[%s] %s: %s", level_str, source, message);
-    log_t("Error reported: %s", level_str);
+    log_t(test_events::ERROR_REPORTED, level_str);
 }
 
 } // namespace clarity

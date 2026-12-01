@@ -38,7 +38,7 @@ void OilPressureSensor::Update(uint32_t now)
     if (tenths != last_tenths_)
     {
         last_tenths_ = tenths;
-        log_t("Pressure reading: %.1f bar", static_cast<double>(channel_.Value()));
+        log_t(test_events::PRESSURE_READING_BAR, static_cast<double>(channel_.Value()));
     }
 }
 

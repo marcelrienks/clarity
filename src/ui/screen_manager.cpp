@@ -51,15 +51,15 @@ void LogDeactivated([[maybe_unused]] const clarity::core::VehicleInputs &was,
 {
     if (was.key_present && !now.key_present)
     {
-        log_t("KeyPresentDeactivate() - Checking for restoration");
+        log_t(test_events::KEYPRESENTDEACTIVATE_CHECKING_FOR_RESTORATION);
     }
     if (was.key_not_present && !now.key_not_present)
     {
-        log_t("KeyNotPresentDeactivate() - Checking for restoration");
+        log_t(test_events::KEYNOTPRESENTDEACTIVATE_CHECKING_FOR_RESTORATION);
     }
     if (was.lock && !now.lock)
     {
-        log_t("LockDisengagedActivate() - Checking for restoration");
+        log_t(test_events::LOCKDISENGAGEDACTIVATE_CHECKING_FOR_RESTORATION);
     }
 }
 } // namespace
@@ -115,13 +115,13 @@ void ScreenManager::OnButton(clarity::core::ButtonEvent event)
     // NOLINTBEGIN(bugprone-branch-clone): the log_t bodies differ in test builds, empty in release
     if (event == clarity::core::ButtonEvent::Short)
     {
-        log_t("ShortPressActivate() - Executing short press action");
-        log_t("HandleShortPress() called");
+        log_t(test_events::SHORTPRESSACTIVATE_EXECUTING_SHORT_PRESS_ACTION);
+        log_t(test_events::HANDLESHORTPRESS_CALLED);
     }
     else if (event == clarity::core::ButtonEvent::Long)
     {
-        log_t("LongPressActivate() - Executing long press action");
-        log_t("HandleLongPress() called");
+        log_t(test_events::LONGPRESSACTIVATE_EXECUTING_LONG_PRESS_ACTION);
+        log_t(test_events::HANDLELONGPRESS_CALLED);
     }
     else
     {
@@ -213,7 +213,7 @@ void ScreenManager::Apply(const clarity::core::VehicleInputs &vehicle, bool erro
     // Any pending error, including a warning, brings up the error panel once the splash is done (2.6)
     if (!splash_running && errors_active && current_ != PanelId::Error)
     {
-        log_t("ErrorOccurredActivate() - Loading ERROR panel");
+        log_t(test_events::ERROROCCURREDACTIVATE_LOADING_ERROR_PANEL);
         next = Request(PanelId::Error);
     }
 
@@ -236,7 +236,7 @@ bool ScreenManager::PanelFinished() const
 
 ScreenManager::Transition ScreenManager::Request(PanelId panel) const
 {
-    log_t("Panel transition requested: %s", PanelName(panel));
+    log_t(test_events::PANEL_TRANSITION_REQUESTED, PanelName(panel));
     return {TransitionKind::Load, panel};
 }
 
@@ -244,15 +244,15 @@ ScreenManager::Transition ScreenManager::RequestOverride(const DisplayRequest &r
 {
     if (request.panel == OverridePanel::Key)
     {
-        log_t(request.key == clarity::core::KeyState::Present ? "KeyPresentActivate() - Loading KEY panel"
-                                                              : "KeyNotPresentActivate() - Loading KEY panel");
-        log_t("LoadPanel() called for: %s", panel_names::KEY);
+        log_t(request.key == clarity::core::KeyState::Present ? test_events::KEY_PRESENT_ACTIVATE_LOADING_KEY_PANEL
+                                                              : test_events::KEY_NOT_PRESENT_ACTIVATE_LOADING_KEY_PANEL);
+        log_t(test_events::LOADPANEL_CALLED_FOR, panel_names::KEY);
         return Request(PanelId::Key);
     }
     if (request.panel == OverridePanel::Lock)
     {
-        log_t("LockEngagedActivate() - Loading LOCK panel");
-        log_t("LoadPanel() called for: %s", panel_names::LOCK);
+        log_t(test_events::LOCKENGAGEDACTIVATE_LOADING_LOCK_PANEL);
+        log_t(test_events::LOADPANEL_CALLED_FOR, panel_names::LOCK);
         return Request(PanelId::Lock);
     }
     return {};
@@ -260,7 +260,7 @@ ScreenManager::Transition ScreenManager::RequestOverride(const DisplayRequest &r
 
 ScreenManager::Transition ScreenManager::RequestRestoration() const
 {
-    log_t("CheckRestoration() called");
+    log_t(test_events::CHECKRESTORATION_CALLED);
     return {TransitionKind::Restore, user_panel_};
 }
 
@@ -272,11 +272,11 @@ void ScreenManager::ApplyTheme(const clarity::core::VehicleInputs &vehicle)
         // NOLINTNEXTLINE(bugprone-branch-clone): the log_t bodies differ in test builds, empty in release
         if (vehicle.lights)
         {
-            log_t("LightsOnActivate() - Setting NIGHT theme");
+            log_t(test_events::LIGHTSONACTIVATE_SETTING_NIGHT_THEME);
         }
         else
         {
-            log_t("LightsOffActivate() - Setting DAY theme");
+            log_t(test_events::LIGHTSOFFACTIVATE_SETTING_DAY_THEME);
         }
     }
 
@@ -311,20 +311,18 @@ void ScreenManager::Restore()
     if (applied_.panel != OverridePanel::None)
     {
         const Transition transition = RequestOverride(applied_);
-        log_t("Active trigger found and executed - skipping restoration");
+        log_t(test_events::ACTIVE_TRIGGER_FOUND_AND_EXECUTED_SKIPPING_RESTORATION);
         Perform(transition);
         return;
     }
 
     // Restoration is always direct: the splash is only shown at startup
-    log_t("No blocking interrupts - restoring to '%s'", PanelName(user_panel_));
+    log_t(test_events::NO_BLOCKING_INTERRUPTS_RESTORING_TO, PanelName(user_panel_));
     Load(user_panel_);
 }
 
 void ScreenManager::Load(PanelId panel)
 {
-    log_v("Load() called for: %s", PanelName(panel));
-
     // The error panel forces the Error theme (EffectiveTheme); Restore() puts the lights theme back
     if (panel == PanelId::Error)
     {
@@ -341,7 +339,7 @@ void ScreenManager::Load(PanelId panel)
         {
             key_.SetState(key_state_);
         }
-        log_t("%s loaded successfully", PanelName(panel));
+        log_t(test_events::LOADED_SUCCESSFULLY, PanelName(panel));
         return;
     }
 
@@ -354,7 +352,7 @@ void ScreenManager::Load(PanelId panel)
         key_.SetState(key_state_);
     }
     next.Enter(theme_);
-    log_t("%s loaded successfully", PanelName(panel));
+    log_t(test_events::LOADED_SUCCESSFULLY, PanelName(panel));
 
     if (previous)
     {

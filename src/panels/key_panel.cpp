@@ -31,12 +31,12 @@ void KeyPanel::ApplyColor()
     if (state_ == clarity::core::KeyState::Present)
     {
         icon_.SetColor(theme_->Colors().keyPresent);
-        log_t("Key icon color set to GREEN");
+        log_t(test_events::KEY_ICON_COLOR_SET_TO_GREEN);
     }
     else
     {
         icon_.SetColor(theme_->Colors().keyNotPresent);
-        log_t("Key icon color set to RED");
+        log_t(test_events::KEY_ICON_COLOR_SET_TO_RED);
     }
 }
 

@@ -24,7 +24,7 @@ void test_inject::Begin(clarity::hal::BoardIo *board_io, clarity::core::ErrorLog
 
     gpio->PinMode(clarity::hal::board::PIN_DEBUG_ERROR, INPUT);
     previous_state = gpio->DigitalRead(clarity::hal::board::PIN_DEBUG_ERROR);
-    log_t("Test error injection armed");
+    log_t(test_events::TEST_ERROR_INJECTION_ARMED);
 }
 
 void test_inject::Poll()

@@ -114,7 +114,7 @@ void ConfigPanel::HandleShortPress()
         wheel_.SetIndex(selected_);
     }
 
-    log_t("ConfigPanel: %s option highlighted", rows_[selected_].label.c_str());
+    log_t(test_events::CONFIGPANEL_OPTION_HIGHLIGHTED, rows_[selected_].label.c_str());
 }
 
 /// Runs the action of the highlighted row: enter a section, flip a toggle, open an option list, choose an option,
@@ -134,9 +134,9 @@ clarity::core::NavIntent ConfigPanel::HandleLongPress()
     {
         case RowKind::Section:
             nav_.EnterSection(row.index);
-            log_t("ConfigPanel: Entering section %s", CurrentSection().title);
+            log_t(test_events::CONFIGPANEL_ENTERING_SECTION, CurrentSection().title);
             ShowSectionMenu();
-            log_t("ConfigPanel: Section %s menu loaded", CurrentSection().title);
+            log_t(test_events::CONFIGPANEL_SECTION_MENU_LOADED, CurrentSection().title);
             break;
         case RowKind::Setting:
         {
@@ -150,7 +150,7 @@ clarity::core::NavIntent ConfigPanel::HandleLongPress()
             }
             nav_.OpenOptions(row.index);
             ShowOptionsMenu();
-            log_t("ConfigPanel: Options menu for %s loaded", field.label);
+            log_t(test_events::CONFIGPANEL_OPTIONS_MENU_FOR_LOADED, field.label);
             break;
         }
         case RowKind::Option:
@@ -159,7 +159,7 @@ clarity::core::NavIntent ConfigPanel::HandleLongPress()
         case RowKind::About:
             about_ = true;
             ShowAboutMenu();
-            log_t("ConfigPanel: About loaded");
+            log_t(test_events::CONFIGPANEL_ABOUT_LOADED);
             break;
         case RowKind::Info:
             break;
@@ -175,7 +175,7 @@ clarity::core::NavIntent ConfigPanel::HandleLongPress()
             if (nav_.Level() == MenuLevel::Section)
             {
                 ShowSectionMenu();
-                log_t("ConfigPanel: Returned to section %s menu", CurrentSection().title);
+                log_t(test_events::CONFIGPANEL_RETURNED_TO_SECTION_MENU, CurrentSection().title);
             }
             else
             {
@@ -183,7 +183,7 @@ clarity::core::NavIntent ConfigPanel::HandleLongPress()
             }
             break;
         case RowKind::Exit:
-            log_t("ConfigPanel: Executing exit function");
+            log_t(test_events::CONFIGPANEL_EXECUTING_EXIT_FUNCTION);
             return clarity::core::NavIntent::ExitConfig;
     }
     return clarity::core::NavIntent::None;
@@ -193,11 +193,11 @@ clarity::core::NavIntent ConfigPanel::HandleLongPress()
 void ConfigPanel::ChooseOption(size_t option)
 {
     const SettingField &field = CurrentField();
-    log_t("ConfigPanel: Applying %s setting %s", field.label, field.optionLabels[option]);
+    log_t(test_events::CONFIGPANEL_APPLYING_SETTING, field.label, field.optionLabels[option]);
     Write(field, option);
     nav_.Back();
     ShowSectionMenu();
-    log_t("ConfigPanel: Returned to section %s menu", CurrentSection().title);
+    log_t(test_events::CONFIGPANEL_RETURNED_TO_SECTION_MENU, CurrentSection().title);
 }
 
 /// Sets one field on a copy of the settings and hands the copy to the service, which saves it

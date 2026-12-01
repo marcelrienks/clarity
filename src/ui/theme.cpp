@@ -157,9 +157,9 @@ void Theme::Init()
 
     initialized_ = true;
     active_ = ThemeId::Day;
-    log_t("SetTheme() called");
+    log_t(test_events::SETTHEME_CALLED);
     SetStyles(DAY_PALETTE);
-    log_t("StyleManager: Theme applied: %s", clarity::core::ToString(active_));
+    log_t(test_events::STYLEMANAGER_THEME_APPLIED, clarity::core::ToString(active_));
 }
 
 bool Theme::Apply(ThemeId id)
@@ -170,10 +170,10 @@ bool Theme::Apply(ThemeId id)
     }
 
     // The [T] strings are the ones StyleManager::SetTheme() printed (the scenario waits for them)
-    log_t("SetTheme() called");
+    log_t(test_events::SETTHEME_CALLED);
     active_ = id;
     SetStyles(PaletteFor(id));
-    log_t("StyleManager: Theme applied: %s", clarity::core::ToString(id));
+    log_t(test_events::STYLEMANAGER_THEME_APPLIED, clarity::core::ToString(id));
 
     // Refresh every object that uses a shared style, on every screen
     lv_obj_report_style_change(nullptr);

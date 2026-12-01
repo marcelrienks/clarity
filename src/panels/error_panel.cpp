@@ -60,7 +60,7 @@ clarity::core::NavIntent ErrorPanel::OnButton(clarity::core::ButtonEvent event)
 
 clarity::core::NavIntent ErrorPanel::HandleShortPress()
 {
-    log_t("ErrorPanel::HandleShortPress() - Manual cycling to next error");
+    log_t(test_events::ERRORPANEL_HANDLESHORTPRESS_MANUAL_CYCLING_TO_NEXT_ERROR);
 
     const std::size_t index = NextToView();
     if (index >= log_.Count())
@@ -69,8 +69,8 @@ clarity::core::NavIntent ErrorPanel::HandleShortPress()
         return clarity::core::NavIntent::ClearErrors;
     }
 
-    log_t("ErrorPanel::HandleShortPress() - Current error index: %zu/%zu", index, log_.Count());
-    log_t("ErrorPanel::HandleShortPress() - Advancing to next error");
+    log_t(test_events::ERRORPANEL_HANDLESHORTPRESS_CURRENT_ERROR_INDEX, index, log_.Count());
+    log_t(test_events::ERRORPANEL_HANDLESHORTPRESS_ADVANCING_TO_NEXT_ERROR);
 
     log_i("Removing viewed error: %s - %s", log_.At(index).source, log_.At(index).message);
     log_.DismissAt(index);
@@ -88,7 +88,7 @@ clarity::core::NavIntent ErrorPanel::HandleShortPress()
 
 clarity::core::NavIntent ErrorPanel::HandleLongPress()
 {
-    log_t("ErrorPanel: Long press - clearing all errors and exiting panel");
+    log_t(test_events::ERRORPANEL_LONG_PRESS_CLEARING_ALL_ERRORS_AND_EXITING_PANEL);
 
     log_.Clear();
 

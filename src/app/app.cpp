@@ -95,7 +95,7 @@ bool App::Begin()
 
 #ifdef CLARITY_TEST_FAIL_INIT
     // Test only (D-04): force the failed-init path
-    log_t("Test: forcing service initialization failure");
+    log_t(test_events::TEST_FORCING_SERVICE_INITIALIZATION_FAILURE);
     fault_ = FaultCode::TestForced;
     return false;
 #endif
@@ -116,7 +116,7 @@ bool App::Begin()
     settings_.Begin();
     applied_revision_ = settings_.Revision();
 
-    log_t("System ready");
+    log_t(test_events::SYSTEM_READY);
 
     // H-03: visible on the device as a warning (the error panel shows it) after a panic or watchdog reset
     if (unexpected_reset)
@@ -153,11 +153,11 @@ void App::EnterFatalState()
     // NOLINTNEXTLINE(bugprone-branch-clone): the log_t bodies differ in test builds, empty in release
     if (restart)
     {
-        log_t("Service initialization failed - restarting");
+        log_t(test_events::SERVICE_INITIALIZATION_FAILED_RESTARTING);
     }
     else
     {
-        log_t("Boot loop guard - staying in fatal state");
+        log_t(test_events::BOOT_LOOP_GUARD_STAYING_IN_FATAL_STATE);
     }
     ShowFaultScreen();
     fatal_ = true;
@@ -209,7 +209,7 @@ void App::Tick()
     const core::ButtonEvent button = inputs_.Button();
     if (button == core::ButtonEvent::Long)
     {
-        log_t("Long press triggered during hold");
+        log_t(test_events::LONG_PRESS_TRIGGERED_DURING_HOLD);
     }
     screens_.OnButton(button);
 
@@ -268,7 +268,7 @@ void App::ApplySettingsOnChange()
     if (settings_.Revision() != applied_revision_)
     {
         applied_revision_ = settings_.Revision();
-        log_t("Settings changed - applying");
+        log_t(test_events::SETTINGS_CHANGED_APPLYING);
         ApplySettings();
     }
 }
@@ -277,7 +277,7 @@ void App::ApplySettingsOnChange()
 void App::ReportDebugErrors()
 {
 #ifdef CLARITY_DEBUG
-    log_t("ErrorActivate() - Debug error button pressed, generating test errors");
+    log_t(test_events::ERRORACTIVATE_DEBUG_ERROR_BUTTON_PRESSED_GENERATING_TEST_ERR);
 
     // Three test errors with unique timestamps, as the old debug trigger generated
     const std::string stamp = std::to_string(millis());
@@ -288,7 +288,7 @@ void App::ReportDebugErrors()
     ReportError(errors_, core::ErrorLevel::Critical, "DebugTest",
                 ("Test critical error from debug error trigger @" + stamp).c_str());
 
-    log_t("Debug errors generated: 1 WARNING, 1 ERROR, 1 CRITICAL - error panel will load automatically");
+    log_t(test_events::DEBUG_ERRORS_GENERATED_1_WARNING_1_ERROR_1_CRITICAL_ERROR_PA);
 #endif
 }
 

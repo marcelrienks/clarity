@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Test event check (restructure.md 2.9): every '[T] ...' string a Wokwi scenario waits for must be printable by a
-log_t() call in the firmware sources.
+"""Test event check (restructure.md 2.9, A-11): every '[T] ...' string a Wokwi scenario waits for must be printable
+by a constant in include/utilities/test_events.h, and log_t() may only be called with such a constant.
 
-A wait-serial string matches a log_t format when the format, with each printf conversion standing for any text, can
+A wait-serial string matches a test event format when the format, with each printf conversion standing for any text, can
 produce a line that starts with the awaited text (Wokwi matches the start of a line).
 
 Usage: tools/check_test_events.py [--ignore PATH ...]
@@ -17,6 +17,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCE_DIRS = ("src", "include")
 SCENARIOS = "test/wokwi/scenario_automated_*.yaml"
+EVENTS_HEADER = "include/utilities/test_events.h"
+EVENT_CONSTANT = re.compile(r'inline\s+constexpr\s+char\s+(\w+)\s*\[\s*\]\s*=\s*((?:"(?:[^"\\\n]|\\.)*"\s*)+);')
 
 WAIT_SERIAL = re.compile(r"""^\s*-\s*wait-serial:\s*(['"])(.*)\1\s*$""")
 STRING_LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')
@@ -64,21 +66,31 @@ def first_argument(source, start):
     return ""
 
 
-def log_formats(ignored):
-    """Returns [(format, file)] for every string literal (adjacent literals joined) in log_t()'s format argument."""
-    formats = []
+def event_formats():
+    """Returns {name: format} for every constant in test_events.h (adjacent literals joined)."""
+    source = strip_comments((ROOT / EVENTS_HEADER).read_text())
+    events = {}
+    for match in EVENT_CONSTANT.finditer(source):
+        literal = "".join(STRING_LITERAL.findall(match.group(2)))
+        events[match.group(1)] = bytes(literal, "utf-8").decode("unicode_escape")
+    return events
+
+
+def log_t_calls(ignored):
+    """Returns [(first argument, file, line)] for every log_t() call in the sources (the header excluded)."""
+    calls = []
     for directory in SOURCE_DIRS:
         for path in sorted((ROOT / directory).rglob("*")):
-            if path.suffix not in (".h", ".cpp") or path.relative_to(ROOT).as_posix() in ignored:
+            relative = path.relative_to(ROOT).as_posix()
+            if path.suffix not in (".h", ".cpp") or relative in ignored or relative == EVENTS_HEADER:
+                continue
+            if relative == "include/utilities/logging.h":
                 continue
             source = strip_comments(path.read_text())
             for call in re.finditer(r"\blog_t\s*\(", source):
-                arguments = first_argument(source, call.end() - 1)
-                # Adjacent literals concatenate; anything else between them separates two formats (a ternary)
-                pieces = re.split(r'"\s*"', arguments)
-                for literal in STRING_LITERAL.findall('"'.join(pieces)):
-                    formats.append((bytes(literal, "utf-8").decode("unicode_escape"), path.relative_to(ROOT)))
-    return formats
+                line = source.count("\n", 0, call.start()) + 1
+                calls.append((first_argument(source, call.end() - 1), relative, line))
+    return calls
 
 
 def format_pattern(fmt):
@@ -111,15 +123,34 @@ def main():
     args = parser.parse_args()
 
     awaited = awaited_strings()
-    formats = log_formats(set(args.ignore))
-    missing = {text: where for text, where in awaited.items() if not any(can_start_with(f, text) for f, _ in formats)}
+    events = event_formats()
+    calls = log_t_calls(set(args.ignore))
+    failed = False
 
+    # Every log_t() argument is a test_events:: constant (or a ternary of them), never a literal
+    used = set()
+    for argument, path, line in calls:
+        names = re.findall(r"\btest_events::(\w+)", argument)
+        stray = STRING_LITERAL.search(argument)
+        unknown = [name for name in names if name not in events]
+        if stray or not names or unknown:
+            reason = "string literal" if stray else f"unknown event {unknown[0]}" if unknown else "no test_events constant"
+            print(f"check_test_events: {path}:{line}: log_t() must use a test_events:: constant ({reason})",
+                  file=sys.stderr)
+            failed = True
+        used.update(names)
+
+    for name in sorted(set(events) - used):
+        print(f"check_test_events: test_events::{name} is never used by log_t()", file=sys.stderr)
+        failed = True
+
+    missing = {text: where for text, where in awaited.items() if not any(can_start_with(f, text) for f in events.values())}
     for text, where in sorted(missing.items()):
         locations = ", ".join(f"{path}:{line}" for path, line in where)
-        print(f"check_test_events: no log_t for '[T] {text}' ({locations})", file=sys.stderr)
-    if missing:
+        print(f"check_test_events: no test event for '[T] {text}' ({locations})", file=sys.stderr)
+    if missing or failed:
         return 1
-    print(f"check_test_events: OK ({len(awaited)} awaited strings, {len(formats)} log_t formats)")
+    print(f"check_test_events: OK ({len(awaited)} awaited strings, {len(events)} events, {len(calls)} log_t calls)")
     return 0
 
 

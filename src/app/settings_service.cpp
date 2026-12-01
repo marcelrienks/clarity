@@ -48,7 +48,7 @@ void SettingsService::LoadAndReport([[maybe_unused]] const char *what)
     if (report.rewritten > 0)
     {
         log_w("Settings: %u invalid stored value(s) replaced by defaults", static_cast<unsigned>(report.rewritten));
-        log_t("Invalid stored setting replaced by default");
+        log_t(test_events::INVALID_STORED_SETTING_REPLACED_BY_DEFAULT);
     }
     if (report.writeFailed)
     {

@@ -50,7 +50,7 @@ void SplashPanel::Update(uint32_t now)
     if (!interrupted_ && elapsed >= static_cast<uint32_t>(fade_ms_ / 2) && phase_ == Phase::FadeIn)
     {
         interrupted_ = true;
-        log_t("Test: interrupting splash mid fade-in");
+        log_t(test_events::TEST_INTERRUPTING_SPLASH_MID_FADE_IN);
         phase_ = Phase::Done;
         return;
     }
@@ -138,7 +138,7 @@ clarity::core::NavIntent SplashPanel::OnButton(clarity::core::ButtonEvent event)
 {
     if (event == clarity::core::ButtonEvent::Short)
     {
-        log_t("SplashPanel short press - skipping to target panel");
+        log_t(test_events::SPLASHPANEL_SHORT_PRESS_SKIPPING_TO_TARGET_PANEL);
         phase_ = Phase::Done;
         return clarity::core::NavIntent::None;
     }

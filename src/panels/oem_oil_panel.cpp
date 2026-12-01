@@ -68,7 +68,6 @@ clarity::core::NavIntent OemOilPanel::OnButton(clarity::core::ButtonEvent event)
     if (event != clarity::core::ButtonEvent::Long)
     {
         // No action on short press - monitoring panel
-        log_v("OemOilPanel short press - no action");
         return clarity::core::NavIntent::None;
     }
 
@@ -128,6 +127,6 @@ void OemOilPanel::ApplySensorSettings()
     temperature_sensor_.SetCalibration(t.offset, t.scale);
     temperature_gauge_.SetDeadbandPercent(t.deadbandPct);
 
-    log_t("Sensor settings updated - Pressure: %s %ums, Temp: %s %ums", clarity::core::ToString(p.unit), p.sampleMs,
+    log_t(test_events::SENSOR_SETTINGS_UPDATED_PRESSURE_MS_TEMP_MS, clarity::core::ToString(p.unit), p.sampleMs,
           clarity::core::ToString(t.unit), t.sampleMs);
 }

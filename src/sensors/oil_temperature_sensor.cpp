@@ -38,7 +38,7 @@ void OilTemperatureSensor::Update(uint32_t now)
     if (degrees != last_degrees_)
     {
         last_degrees_ = degrees;
-        log_t("Temperature reading: %d C", static_cast<int>(degrees));
+        log_t(test_events::TEMPERATURE_READING_C, static_cast<int>(degrees));
     }
 }
 
