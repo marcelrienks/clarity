@@ -165,7 +165,6 @@ void Gauge::CreateIcon(const Palette &palette)
 {
     icon_ = lv_image_create(scale_);
     lv_image_set_src(icon_, spec_.icon);
-    lv_image_set_scale(icon_, 50);
     lv_obj_align(icon_, LV_ALIGN_CENTER, 0, spec_.iconYOffset);
     lv_obj_set_style_opa(icon_, LV_OPA_COVER, MAIN_DEFAULT);
     lv_obj_set_style_image_recolor(icon_, palette.gaugeNormal, MAIN_DEFAULT);
