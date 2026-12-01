@@ -435,7 +435,9 @@ Goal: correct measurement, replacing placeholder transfer functions. Needs hardw
   - [x] `tools/check_test_events.py` now checks against `test_events.h`: every scenario `wait-serial` string must be printable by a constant, `log_t()` may not take a string literal or unknown constant, and no constant may go unused. Confirmed it exits 1 on a planted literal. Already in the CI `lint` job; `docs/test.md` and `.github/workflows/README.md` updated.
   - [x] `log_v` hot paths: removed `ScreenManager::Load` and the oil panel short press (the earlier phases had already removed the rest; only the one-off `DisplayDriver` constructor line remains).
   - [x] Verified: all seven firmware envs build (`release` flash 707,451 B, unchanged); Wokwi part 1 passes. `clang-format` not installed locally, so format not checked (CI covers it). Not run: the other Wokwi parts (no string changed).
-- [ ] **9.6 Heap budget logging (T-05).** Log free heap, minimum free heap and largest block at boot and every 60 s in debug.
+- [x] **9.6 Heap budget logging (T-05).** Log free heap, minimum free heap and largest block at boot and every 60 s in debug.
+  - [x] `LogHeapBudget()` in `app.cpp` (`CLARITY_DEBUG` only): logs at boot after `SYSTEM_READY` and every 60 s from `Tick()` with `log_i`. LVGL uses the C heap (`LV_STDLIB_CLIB`), so its use is inside these numbers; no separate LVGL line.
+  - [x] Verified: all seven firmware envs build; `release` flash 707,451 B, unchanged. Not run: Wokwi (no `log_t` string changed; Wokwi builds use `CORE_DEBUG_LEVEL=0`, so the line is not visible there and the "no monotonic decline" assertion is not covered).
 - [ ] **9.7 Rename build envs (optional, §7.1).** If done, update `wokwi*.toml`, the test script and `.vscode/tasks.json` in the same change.
 - [ ] **9.8 Comments and style sweep (C-01, C-07, C-08).** Remove stale and history comments and commented-out code; apply naming; add the `clarity::` namespace.
 - [ ] **9.9 Documentation (§10, X-01 to X-11).**

@@ -74,6 +74,9 @@ class App
     bool fatal_ = false;
     bool restart_ = false;
     uint32_t fatal_at_ms_ = 0;
+#ifdef CLARITY_DEBUG
+    uint32_t last_heap_log_ms_ = 0; ///< T-05: when the heap budget was last logged
+#endif
 };
 
 } // namespace clarity

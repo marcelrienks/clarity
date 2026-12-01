@@ -66,6 +66,19 @@ bool IsUnexpectedReset(esp_reset_reason_t reason)
 // the 30 ms debounce period
 constexpr uint32_t LOOP_MIN_SLEEP_MS = 1;
 constexpr uint32_t LOOP_MAX_SLEEP_MS = 10;
+
+#ifdef CLARITY_DEBUG
+/// T-05: heap budget is logged at boot and at this interval in debug builds
+constexpr uint32_t HEAP_LOG_INTERVAL_MS = 60000;
+
+/// Free heap, lowest free heap since boot and the largest allocatable block. LVGL allocates from the heap
+/// (see lv_conf.h), so these cover its use too
+void LogHeapBudget(const char *when)
+{
+    log_i("Heap (%s): free %u B, min free %u B, largest block %u B", when, (unsigned)ESP.getFreeHeap(),
+          (unsigned)ESP.getMinFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
+}
+#endif
 } // namespace
 
 App::App() : settings_(errors_), inputs_(io_), screens_(io_, errors_, theme_, settings_)
@@ -117,6 +130,10 @@ bool App::Begin()
     applied_revision_ = settings_.Revision();
 
     log_t(test_events::SYSTEM_READY);
+#ifdef CLARITY_DEBUG
+    LogHeapBudget("boot");
+    last_heap_log_ms_ = millis();
+#endif
 
     // H-03: visible on the device as a warning (the error panel shows it) after a panic or watchdog reset
     if (unexpected_reset)
@@ -241,6 +258,13 @@ void App::Tick()
         {
             log_i("Worst-case Tick: %u us", (unsigned)worst_us);
         }
+    }
+#endif
+#ifdef CLARITY_DEBUG
+    if (millis() - last_heap_log_ms_ >= HEAP_LOG_INTERVAL_MS)
+    {
+        last_heap_log_ms_ = millis();
+        LogHeapBudget("60 s");
     }
 #endif
     delay(std::clamp<uint32_t>(idle_ms, LOOP_MIN_SLEEP_MS, LOOP_MAX_SLEEP_MS));
