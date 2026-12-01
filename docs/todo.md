@@ -391,7 +391,8 @@ Goal: correct measurement, replacing placeholder transfer functions. Needs hardw
 - [x] **8.4 ADC quality (H-07).** `analogReadMilliVolts`, oversampling, IIR filter, plausibility → `Fault::SensorImplausible` warning.
   - [x] `analogReadMilliVolts`, window oversampling and the IIR filter already came with 8.2 and 8.3 (`AnalogChannel`). Now both sensors take the `ErrorLog` again and pass `LIMITS` (100 to 3200 mV, placeholders) to the channel. A window mean outside them reports one `SensorImplausible` warning (`Pressure sensor` or `Temperature sensor`, "Open or shorted sender (N mV)") per episode; a plausible window re-arms it. The channel holds the last good value meanwhile, so the gauge does not jump. `OemOilPanel` passes its `ErrorLog` through.
   - [x] Verified: `release` (1,018,819 B), `test-wokwi` and `debug-local` build with no new warnings, `pio test -e native` 224 cases pass (plausibility logic is covered by the `AnalogChannel` tests; the sensors need `BoardIo` and are not host-testable), `check_layering` and `check_test_events` clean. Wokwi part 1 passes. Other parts not run. Not done: the limits are not tuned to the real sender (8.6 bench calibration); the Wokwi scenarios do not drive the analog pins, so the fault path is not covered there.
-- [ ] **8.5 Presentation units (Q-03).** Numeric readout under each icon, or document the decision.
+- [x] **8.5 Presentation units (Q-03).** Numeric readout under each icon, or document the decision.
+  - [x] Decided in 8.1 (Q-03): keep the unit settings, no numeric readout, no UI or schema change. Nothing to build; the sensors already ignore the unit (8.2, 8.3). The user-facing note that the pressure and temperature unit settings have no visible effect is now an explicit item under 9.9. No code change, so no build or Wokwi run.
 - [ ] **8.6 Tests.** Native tests for transfer, calibration, filter and plausibility. Bench-calibrate against known inputs on hardware.
 - [ ] **8.7 NTC lookup table for oil temperature (Q-02).** Replace the linear 0–120 °C transfer with a table from the Bosch 0 261 230 482 sender datasheet (resistance/temperature points and the divider on the board); native tests for the table; bench check.
 
@@ -418,6 +419,7 @@ Goal: correct measurement, replacing placeholder transfer functions. Needs hardw
   - [ ] New `architecture.md` replacing `context.md`, `patterns.md`, `interrupts.md`, `sensor.md` and `diagrams/*`.
   - [ ] Fold `requirements.md` into a short behavioural spec.
   - [ ] Update `config.md`, `hardware.md`, `test.md`, `standards.md`, `scenarios.md`.
+  - [ ] Document in `config.md` that the pressure and temperature unit settings have no visible effect (Q-03, no numeric readout); they are kept for a future readout.
   - [ ] Merge `log_t.md` and `error.md` into the architecture doc.
   - [ ] Fix README: remove unbacked claims (30.7 KB, 40-60%, CI) or back them with a report; fix commands.
   - [ ] Complete `docs/decisions.md`.
