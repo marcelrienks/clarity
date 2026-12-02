@@ -7,7 +7,8 @@
 namespace clarity
 {
 
-OilPressureSensor::OilPressureSensor(clarity::hal::BoardIo &board_io, clarity::core::ErrorLog &errors, uint32_t sample_ms)
+OilPressureSensor::OilPressureSensor(clarity::hal::BoardIo &board_io, clarity::core::ErrorLog &errors,
+                                     uint32_t sample_ms)
     : board_io_(board_io), errors_(errors), channel_(SENDER, sample_ms, LIMITS)
 {
 }

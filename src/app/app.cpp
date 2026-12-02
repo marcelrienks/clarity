@@ -73,7 +73,7 @@ constexpr uint32_t HEAP_LOG_INTERVAL_MS = 60000;
 
 /// Free heap, lowest free heap since boot and the largest allocatable block. LVGL allocates from the heap
 /// (see lv_conf.h), so these cover its use too
-void LogHeapBudget(const char *when)
+void LogHeapBudget([[maybe_unused]] const char *when)
 {
     log_i("Heap (%s): free %u B, min free %u B, largest block %u B", when, (unsigned)ESP.getFreeHeap(),
           (unsigned)ESP.getMinFreeHeap(), (unsigned)ESP.getMaxAllocHeap());

@@ -22,7 +22,7 @@ inline constexpr float TEMPERATURE_PULLUP_OHM = 4700.f;
 inline constexpr float TEMPERATURE_PULLUP_SUPPLY_MV = 3300.f;
 
 /// Pressure at the pin: millivolts to bar, from the datasheet characteristic through the divider
-inline constexpr LinearTransfer PRESSURE_TRANSFER{
-    bosch_0261230482::PRESSURE_MV_LOW * PRESSURE_DIVIDER_RATIO, bosch_0261230482::PRESSURE_MV_HIGH * PRESSURE_DIVIDER_RATIO,
-    0.f, bosch_0261230482::PRESSURE_BAR_MAX};
+inline constexpr LinearTransfer PRESSURE_TRANSFER{bosch_0261230482::PRESSURE_MV_LOW * PRESSURE_DIVIDER_RATIO,
+                                                  bosch_0261230482::PRESSURE_MV_HIGH * PRESSURE_DIVIDER_RATIO, 0.f,
+                                                  bosch_0261230482::PRESSURE_BAR_MAX};
 } // namespace clarity::core::front_end

@@ -247,8 +247,9 @@ ScreenManager::Transition ScreenManager::RequestOverride(const DisplayRequest &r
 {
     if (request.panel == OverridePanel::Key)
     {
-        log_t(request.key == clarity::core::KeyState::Present ? test_events::KEY_PRESENT_ACTIVATE_LOADING_KEY_PANEL
-                                                              : test_events::KEY_NOT_PRESENT_ACTIVATE_LOADING_KEY_PANEL);
+        log_t(request.key == clarity::core::KeyState::Present
+                  ? test_events::KEY_PRESENT_ACTIVATE_LOADING_KEY_PANEL
+                  : test_events::KEY_NOT_PRESENT_ACTIVATE_LOADING_KEY_PANEL);
         log_t(test_events::LOADPANEL_CALLED_FOR, panel_names::KEY);
         return Request(PanelId::Key);
     }

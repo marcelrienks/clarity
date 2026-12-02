@@ -121,7 +121,8 @@ class Transfer
     constexpr Transfer(LinearTransfer linear) noexcept : linear_(linear) // NOLINT(google-explicit-constructor)
     {
     }
-    constexpr Transfer(TableTransfer table) noexcept : table_(table), use_table_(true) // NOLINT(google-explicit-constructor)
+    constexpr Transfer(TableTransfer table) noexcept
+        : table_(table), use_table_(true) // NOLINT(google-explicit-constructor)
     {
     }
 
@@ -159,7 +160,7 @@ struct PlausibleRange
 class AnalogChannel
 {
   public:
-    constexpr AnalogChannel(Transfer transfer, uint32_t sample_ms, PlausibleRange limits = {},
+    constexpr AnalogChannel(const Transfer &transfer, uint32_t sample_ms, PlausibleRange limits = {},
                             float filter_alpha = 0.25f) noexcept
         : transfer_(transfer), limits_(limits), sample_ms_(sample_ms), alpha_(filter_alpha)
     {

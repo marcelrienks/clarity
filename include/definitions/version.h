@@ -5,7 +5,7 @@ namespace clarity
 
 /// Build identification (B-06, H-10). CLARITY_VERSION comes from `git describe` via tools/version.py
 #ifndef CLARITY_VERSION
-#define CLARITY_VERSION "unknown"
+    #define CLARITY_VERSION "unknown"
 #endif
 
 namespace build_info

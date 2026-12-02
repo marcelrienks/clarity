@@ -28,10 +28,9 @@ class OilTemperatureSensor
 {
   public:
     /// Sender table, ascending millivolts at the pin to degrees Celsius (hot is low voltage)
-    static constexpr auto SENDER_POINTS =
-        clarity::core::MakeNtcTable(clarity::core::bosch_0261230482::TEMPERATURE_NTC,
-                                    clarity::core::front_end::TEMPERATURE_PULLUP_OHM,
-                                    clarity::core::front_end::TEMPERATURE_PULLUP_SUPPLY_MV);
+    static constexpr auto SENDER_POINTS = clarity::core::MakeNtcTable(
+        clarity::core::bosch_0261230482::TEMPERATURE_NTC, clarity::core::front_end::TEMPERATURE_PULLUP_OHM,
+        clarity::core::front_end::TEMPERATURE_PULLUP_SUPPLY_MV);
 
     /// Sender characteristic: millivolts at the pin to degrees Celsius, held at -40 and 150 C
     static constexpr clarity::core::TableTransfer SENDER{SENDER_POINTS.data(), SENDER_POINTS.size()};
@@ -66,7 +65,7 @@ class OilTemperatureSensor
     clarity::hal::BoardIo &board_io_;
     clarity::core::ErrorLog &errors_;
     clarity::core::AnalogChannel channel_;
-    bool fault_reported_ = false;     ///< One warning per implausible episode; re-armed by a plausible window
+    bool fault_reported_ = false;      ///< One warning per implausible episode; re-armed by a plausible window
     int32_t last_degrees_ = INT32_MIN; ///< Last logged value in whole degrees, for the [T] line
 };
 

@@ -121,20 +121,24 @@ bool DisplayDriver::Begin()
     lv_init();
 #if LV_USE_LOG
     // LVGL's own log goes through the same sink as the rest of the firmware (debug builds only)
-    lv_log_register_print_cb([](lv_log_level_t level, const char *message) {
-        if (level >= LV_LOG_LEVEL_ERROR)
+    lv_log_register_print_cb(
+        [](lv_log_level_t level, [[maybe_unused]] const char *message)
         {
-            log_e("LVGL %s", message);
-        }
-        else if (level == LV_LOG_LEVEL_WARN)
-        {
-            log_w("LVGL %s", message);
-        }
-        else
-        {
-            log_i("LVGL %s", message);
-        }
-    });
+            // NOLINTBEGIN(bugprone-branch-clone): the bodies are identical only when log_* compile out
+            if (level >= LV_LOG_LEVEL_ERROR)
+            {
+                log_e("LVGL %s", message);
+            }
+            else if (level == LV_LOG_LEVEL_WARN)
+            {
+                log_w("LVGL %s", message);
+            }
+            else
+            {
+                log_i("LVGL %s", message);
+            }
+            // NOLINTEND(bugprone-branch-clone)
+        });
 #endif
 
     // LVGL reads its time from millis(), so no lv_tick_inc bookkeeping is needed (D-12)
