@@ -438,7 +438,8 @@ Goal: correct measurement, replacing placeholder transfer functions. Needs hardw
 - [x] **9.6 Heap budget logging (T-05).** Log free heap, minimum free heap and largest block at boot and every 60 s in debug.
   - [x] `LogHeapBudget()` in `app.cpp` (`CLARITY_DEBUG` only): logs at boot after `SYSTEM_READY` and every 60 s from `Tick()` with `log_i`. LVGL uses the C heap (`LV_STDLIB_CLIB`), so its use is inside these numbers; no separate LVGL line.
   - [x] Verified: all seven firmware envs build; `release` flash 707,451 B, unchanged. Not run: Wokwi (no `log_t` string changed; Wokwi builds use `CORE_DEBUG_LEVEL=0`, so the line is not visible there and the "no monotonic decline" assertion is not covered).
-- [ ] **9.7 Rename build envs (optional, §7.1).** If done, update `wokwi*.toml`, the test script and `.vscode/tasks.json` in the same change.
+- [x] **9.7 Rename build envs (optional, §7.1).** If done, update `wokwi*.toml`, the test script and `.vscode/tasks.json` in the same change.
+  - [x] Decided not to rename: keep `release`, `debug-upload`, `debug-local` and the four `test-wokwi*` envs. §7.1 marks the rename optional and not free. Env names are referenced by `ci.yml`, `wokwi*.toml`, the test script, `.vscode/tasks.json`, `tools/run_clang_tidy.sh`, `CLAUDE.md`, the README and several docs. The Wokwi suite could not be re-run to verify a rename (monthly CI quota). No file changed besides this note.
 - [ ] **9.8 Comments and style sweep (C-01, C-07, C-08).** Remove stale and history comments and commented-out code; apply naming; add the `clarity::` namespace.
 - [ ] **9.9 Documentation (§10, X-01 to X-11).**
   - [ ] New `architecture.md` replacing `context.md`, `patterns.md`, `interrupts.md`, `sensor.md` and `diagrams/*`.
