@@ -2,12 +2,11 @@
 
 ## Work plan
 
-- `docs/todo.md` is the ordered work plan for the restructure specified in `docs/restructure.md` (source of truth for what and why).
-- "Implement next todo point" means: take the first unchecked item in `docs/todo.md`, implement it, verify it, then tick it and add a short outcome note in the same style as the finished items.
+- The restructure in `docs/restructure.md` is complete; `docs/todo.md` is deleted. Remaining hardware checks (M-1 to M-7) are GitHub issues #57 to #63.
 - Item IDs (`D-`, `A-`, `C-`, `B-`, `T-`, `H-`, `X-`, `Q-`) refer to `docs/restructure.md`.
 - Behaviour-changing items are gated on their `Q-` decision. Record outcomes in `docs/decisions.md`.
 - Any change to a `[T]` log string updates the Wokwi scenario in the same commit.
-- Do not commit or push unless asked. The draft PR (v2 to main) stays an unmerged draft until the todo is done.
+- Do not commit or push unless asked. The draft PR (v2 to main) stays an unmerged draft until the hardware issues #57 to #63 are done.
 
 ## Build and test
 

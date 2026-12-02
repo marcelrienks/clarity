@@ -29,7 +29,7 @@ Checks: >
 #  - bugprone-signed-bitwise: LVGL's state, part and flag macros are plain int constants combined with |
 #  - performance-no-int-to-ptr: LVGL animation callbacks carry their value in the void* user argument
 #  - cppcoreguidelines-special-member-functions: the singleton, manager and panel classes are deleted in
-#    phases 5 and 7 of docs/todo.md, so rule-of-five boilerplate would be thrown away
+#    phases 5 and 7 of the restructure, so rule-of-five boilerplate would be thrown away
 #  - bugprone-throwing-static-initialization, performance-enum-size, readability-redundant-lambda-parameter-list,
 #    readability-redundant-nested-if: newer than the clang-tidy that pio check ships, or style-only noise
 

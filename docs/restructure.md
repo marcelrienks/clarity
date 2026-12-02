@@ -4,11 +4,11 @@
 |---|---|
 | **Status** | Proposal, not started |
 | **Date** | 2026-11-03 |
-| **Baseline** | `main` @ `b947e41` (plus the uncommitted `docs/todo.md`) |
+| **Baseline** | `main` @ `b947e41` |
 | **Scope** | All firmware (`src/`, `include/`), build config, tests, CI and docs |
 | **Method** | Static review of every source, header, build and test file, plus the existing docs. Nothing was compiled or run: PlatformIO was not installed on the review machine. Findings marked **Verify** depend on runtime behaviour and need confirming on hardware or in Wokwi before you act on them. |
 
-This document replaces the "Project Review Findings" section of `docs/todo.md`. It includes every item from that list, corrects it where it was wrong (see [C-06](#c-06-exceptions-and-error-returns)), and goes much further.
+This document replaced the "Project Review Findings" section of the former `docs/todo.md`. It includes every item from that list, corrects it where it was wrong (see [C-06](#c-06-exceptions-and-error-returns)), and goes much further.
 
 ---
 
@@ -833,7 +833,7 @@ See [Appendix A](#appendix-a-per-file-disposition) for every file.
 
 #### C-06: Exceptions and error returns
 
-`docs/todo.md` assumes the build uses `-fno-exceptions`. Arduino-ESP32 enables C++ exceptions by default, so the `try`/`catch` blocks in `storage_provider.cpp:397-405, 460-466, 484-490, 658-673` are probably live. **Verify** in the generated compile flags (`pio run -v`) before relying on either assumption.
+The former `docs/todo.md` assumed the build uses `-fno-exceptions`. Arduino-ESP32 enables C++ exceptions by default, so the `try`/`catch` blocks in `storage_provider.cpp:397-405, 460-466, 484-490, 658-673` are probably live. **Verify** in the generated compile flags (`pio run -v`) before relying on either assumption.
 
 Either way, the target needs no exceptions:
 
@@ -1089,7 +1089,7 @@ In debug builds, log free heap, minimum free heap and the largest free block at 
 | X-08 | `standards.md`: keep the naming rules, drop the "examples from codebase" that go stale, and point at `.clang-format`/`.clang-tidy` as the source of truth. |
 | X-09 | Merge `log_t.md` and `error.md` into the new architecture doc (two short sections). |
 | X-10 | Record the outcome of each §12 decision as one line in a single `docs/decisions.md`. Skip per-decision ADRs and a `CHANGELOG.md` unless the firmware is shipped to others. |
-| X-11 | Close out `todo.md`: track these items as GitHub issues, or as checklists in this file. |
+| X-11 | Close out `todo.md`: track these items as GitHub issues, or as checklists in this file. Done: `todo.md` deleted, hardware items tracked as issues #57 to #63. |
 
 ---
 

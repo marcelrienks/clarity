@@ -129,6 +129,18 @@ The vehicle lines (key present, key not present, lock, lights) are debounced for
 
 The full menu is in [config.md](config.md).
 
+## 12 V input conditioning
+
+The key present, key not present, lock and lights lines come from the vehicle at about 12 V (up to 14.4 V running, with spikes and load dumps) and the ESP32 GPIOs tolerate 3.3 V only. The firmware cannot protect against this, so condition each line on the board before the GPIO:
+
+* Level shift with a resistor divider (for example 33 kΩ in series and 10 kΩ to GND gives about 2.8 V at 12 V and 3.3 V at 14.4 V, above the ESP32 high threshold of about 2.5 V; keep the clamp below), or use an opto-isolator or transistor stage.
+* Clamp the pin with a 3.3 V zener or a series resistor and a Schottky diode to the 3.3 V rail, so spikes cannot reach the pin.
+* Fit an RC filter or rely on the firmware debounce (30 ms, see Input System) for contact bounce and electrical noise. Hardware filtering is still advised, because debounce does not remove spikes.
+* Protect the supply input against reverse polarity and load dump (TVS diode) ahead of the 3.3 V regulator.
+* Opto-isolation is the safest option when the vehicle ground is noisy or shared with high-current loads.
+
+Verify the values against the real vehicle wiring and the measured voltages before connecting a GPIO. The firmware assumes each line reaches the pin as a clean 0 to 3.3 V level, active high.
+
 ## Pin constraints
 
 * **GPIO 3 is the backlight (PWM).** It is also UART0 RX, so serial input to the device is not available; test input goes through GPIO 34 instead (see [test.md](test.md)).

@@ -1,6 +1,6 @@
 # Size baseline (task 0.2)
 
-Reference for the no-regression budget in [todo.md](../todo.md). Captured 2026-11-05 from the pre-restructure code (branch `v2`, commit `07a24e6`).
+Reference for the no-regression budget of the restructure (see [restructure.md](../restructure.md)). Captured 2026-11-05 from the pre-restructure code (branch `v2`, commit `07a24e6`).
 
 ## Build configuration
 

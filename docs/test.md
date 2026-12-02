@@ -82,7 +82,7 @@ The simulator shows an ILI9341, not the real round GC9A01; the `WOKWI_EMULATOR` 
 
 ## Manual checks on hardware
 
-Cannot run in CI: backlight and display inversion, icon appearance, flashing with the single-partition table (a full upload, including the partition table, is needed), the sender front end, and bench calibration against known inputs. See the manual checklist in `docs/todo.md` (M-2 to M-5) while that file exists.
+Cannot run in CI: backlight and display inversion, icon appearance, flashing with the single-partition table (a full upload, including the partition table, is needed), the sender front end, and bench calibration against known inputs. These are tracked as GitHub issues #57 to #63 (M-1 to M-7).
 
 ## Troubleshooting
 
