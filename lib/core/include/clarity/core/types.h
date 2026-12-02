@@ -61,7 +61,6 @@ enum class Fault : uint16_t
 {
     NvsWriteFailed,
     SensorImplausible,
-    PanelBuildFailed,
     DebugTest,
     UnexpectedReset, ///< The previous run ended in a panic or a watchdog reset (H-03)
     Unclassified     ///< Reported through ReportError(), which names no fault
@@ -167,8 +166,6 @@ constexpr const char *ToString(Fault fault)
             return "NvsWriteFailed";
         case Fault::SensorImplausible:
             return "SensorImplausible";
-        case Fault::PanelBuildFailed:
-            return "PanelBuildFailed";
         case Fault::DebugTest:
             return "DebugTest";
         case Fault::UnexpectedReset:

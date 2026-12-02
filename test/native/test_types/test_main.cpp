@@ -69,7 +69,6 @@ void test_fault_names()
 {
     TEST_ASSERT_EQUAL_STRING("NvsWriteFailed", ToString(Fault::NvsWriteFailed));
     TEST_ASSERT_EQUAL_STRING("SensorImplausible", ToString(Fault::SensorImplausible));
-    TEST_ASSERT_EQUAL_STRING("PanelBuildFailed", ToString(Fault::PanelBuildFailed));
     TEST_ASSERT_EQUAL_STRING("DebugTest", ToString(Fault::DebugTest));
     TEST_ASSERT_EQUAL_STRING("UnexpectedReset", ToString(Fault::UnexpectedReset));
     TEST_ASSERT_EQUAL_STRING("Unclassified", ToString(Fault::Unclassified));

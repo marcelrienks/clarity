@@ -33,8 +33,8 @@ bool SettingsService::Update(const clarity::core::Settings &settings)
     ++revision_;
     if (!settings_store_.Save(settings_))
     {
-        clarity::ReportError(errors_, clarity::core::ErrorLevel::Warning, "Settings",
-                             "Saving settings failed - changes are lost on reboot");
+        clarity::ReportError(errors_, clarity::core::ErrorLevel::Warning, clarity::core::Fault::NvsWriteFailed,
+                             "Settings", "Saving settings failed - changes are lost on reboot");
         return false;
     }
     return true;

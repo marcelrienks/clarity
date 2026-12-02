@@ -1,9 +1,8 @@
 # Hardware Documentation
 
 **Related Documentation:**
-- **[Architecture](architecture.md)** - Software architecture and GPIO sensor mapping
-- **[Requirements](requirements.md)** - Hardware requirements and constraints
-- **[Patterns](patterns.md)** - Development patterns and practices
+- **[Architecture](architecture.md)** - Software architecture
+- **[Requirements](requirements.md)** - Behavioural specification
 
 ## Overview
 
@@ -13,10 +12,10 @@ Clarity is designed for ESP32-based automotive gauge systems with a round displa
 
 ### Microcontroller
 - **Board**: NodeMCU-32S Development Board
-- **Chip**: ESP32-WROOM-32 (4MB Flash)
+- **Chip**: ESP32-WROOM-32 (4MB flash; one factory app partition and NVS, no OTA)
 - **Architecture**: Dual-core Tensilica Xtensa LX6
 - **Clock Speed**: 240MHz
-- **RAM**: 320KB total (250KB available after system overhead and OTA partitioning)
+- **RAM**: 320KB total
 
 ### Display
 - **Model**: Waveshare Round 1.28" LCD Display Module
@@ -105,81 +104,33 @@ Notes: the pressure signal is ratiometric to the sender's 5 V supply, so a suppl
 1. **SPI Connections**: Use short, twisted pair wires for clock/data lines
 2. **Power Supply**: Ensure clean 3.3V supply with adequate current capacity
 3. **ADC Inputs**: Add RC filter (10kΩ + 100nF) for sensor noise reduction
-4. **Pull-up Resistors**: GPIO inputs require 10kΩ pull-up to 3.3V
+4. **Inputs**: the vehicle and button inputs use the ESP32 internal pull-down and are driven high; add a 10 kΩ external pull-down on GPIO 34
 5. **Automotive Integration**: Use automotive-grade connectors and shielded cables
 
-## Input System Architecture
+## Input System
 
-### Button Input Configuration
-* **Hardware**: Push button wired to GPIO 32 (3.3V connection)
-* **Detection**: Rising edge detection (trigger only when pin changes to HIGH)
-* **Debouncing**: Hardware debouncing to prevent false triggers
-* **Timing Detection**: ActionHandler manages press duration
-  - **Short press**: 50ms - 2000ms (with debouncing)
-  - **Long press**: 2000ms - 5000ms
-  - **Maximum press**: 5000ms (auto-release)
+### Button (GPIO 32)
+* Push button to 3.3 V, internal pull-down, active high.
+* Sampled by level every loop pass (no interrupt), then debounced in software: 20, 50 (default) or 100 ms, set under Config, Button.
+* Short press: released after at least 50 ms and before the long-press time.
+* Long press: fires once, while the button is still held, at the long-press time (1000, 1500 (default), 2000 or 3000 ms, set under Config, Button).
+* There is no maximum press time.
 
-### Input System Design
-* **Architecture**: Input system integrated with ActionHandler for centralized button handling
-* **Interface**: Panels implement IActionService interface for universal button functions
-* **Timing Logic**: ActionHandler distinguishes short vs long press events
-* **Universal Compatibility**: Button functions injected into Action interrupts for all panels
+The vehicle lines (key present, key not present, lock, lights) are debounced for 30 ms.
 
-### Per-Panel Input Behaviors
+### Per-panel behaviour
 
-#### Oil Panel
-- **Short press**: No action
-- **Long press**: Load config panel
+| Panel | Short press | Long press |
+|---|---|---|
+| Splash | Skip the animation and load the target panel | Open Config |
+| Oil, Key, Lock | No action | Open Config |
+| Error | Remove the viewed error and show the next; the last one clears all and restores the previous panel | Clear all errors |
+| Config | Next item | Select (enter, toggle, set, Back, Exit) |
 
-#### Splash Panel
-- **Short press**: Stop animation and load default panel immediately
-- **Long press**: Load config panel
+The full menu is in [config.md](config.md).
 
-#### Error Panel
-- **Short press**: Remove the viewed error and show the next; the last one clears all and restores the previous panel
-- **Long press**: Clear all errors
+## Pin constraints
 
-#### Config Panel
-- **Short press**: Cycle through options
-- **Long press**: Set/edit highlighted option
-
-### Configuration Panel Design
-
-#### Visual Design
-* ConfigPanel with styling similar to error component but with grey colors
-* Simple menu structure suitable for single button navigation
-* Multi-level navigation with clear visual feedback
-
-#### Configuration Options
-
-**Default Panel Selection:**
-- Display list of all registered panels
-- Short press: Cycle through available panels
-- Long press: Set highlighted panel as default
-
-**Splash Screen Toggle:**
-- Enable/disable splash screen on startup
-- Short press: Cycle between "Enabled" and "Disabled"
-- Long press: Apply selected setting
-
-**Exit Option:**
-- Return to default panel
-- Short press: Highlight exit option
-- Long press: Execute exit and return to default panel
-
-#### Persistence Integration
-* Integrate with PreferenceManager for persistent storage of all settings
-* Settings survive device reboots
-* Settings validation on startup
-
-### Technical Considerations
-
-#### State Management
-* Track current menu level and selected option
-* Handle navigation state transitions
-* Provide visual feedback for all interactions
-
-#### Error Handling
-* Graceful fallback if invalid states are reached
-* Timeout mechanisms for unresponsive interactions
-* Reset to safe state on errors
+* **GPIO 3 is the backlight (PWM).** It is also UART0 RX, so serial input to the device is not available; test input goes through GPIO 34 instead (see [test.md](test.md)).
+* **GPIO 34 is input-only with no internal pull.** Fit an external pull-down (for example 10 kΩ) when a debug or test build uses it. Without one the line floats and the firmware requires 3 consecutive high samples before it counts a press. Release builds do not read it.
+* GPIO 36 and 39 are input-only ADC1 pins.

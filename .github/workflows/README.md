@@ -8,7 +8,7 @@ One workflow: [`ci.yml`](ci.yml).
 | `check` | every push and pull request | `pio check -e release --fail-on-defect=low` (cppcheck), then `tools/run_clang_tidy.sh` (clang-tidy 23.1.4 with `.clang-tidy` over `release`, `test-wokwi`, `test-wokwi-release`, `test-wokwi-splash` and `test-wokwi-failinit`, so the `#ifdef` test code is checked too) |
 | `native-test` | every push and pull request | `pio test -e native`: the host unit tests for `lib/core` |
 | `build` (matrix: `release`, `debug-upload`, `debug-local`, `test-wokwi`, `test-wokwi-release`, `test-wokwi-splash`, `test-wokwi-failinit`) | every push and pull request | `pio run`, then `pio run -t size` (written to the job summary), uploads `firmware.bin`, `firmware.elf` and `firmware.map` as the `firmware-<env>` artifact (14 days) |
-| `wokwi` | pull requests from this repository that are not drafts, and manual runs | downloads the four `test-wokwi*` firmware artifacts and runs `test/wokwi/wokwi_test_automation.sh` (the 8 scenario parts) |
+| `wokwi` | pull requests from this repository that are not drafts, and manual runs | downloads the four `test-wokwi*` firmware artifacts and runs `test/wokwi/wokwi_test_automation.sh` (the 9 scenario parts) |
 
 `~/.platformio` is cached, keyed on `platformio.ini`. PlatformIO Core (6.2.0) and Wokwi CLI (v0.29.1) are pinned in the `env:` block of `ci.yml`. A new push to the same ref cancels the run in progress.
 

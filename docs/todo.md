@@ -446,13 +446,11 @@ Goal: correct measurement, replacing placeholder transfer functions. Needs hardw
   - [x] Verified: all seven firmware envs build; `release` flash 707,483 B (was 707,451); `check_layering.sh` and `check_test_events.py` pass. No `[T]` string changed, so Wokwi was not run. Not run: clang-format and clang-tidy (not installed here), so run `tools/check_format.sh` and `tools/run_clang_tidy.sh` before the PR is marked ready.
   - [x] Left as is: `(D-xx)`/`(A-xx)` ID tags in comments (they point at `restructure.md`; revisit when 9.9 decides what happens to that file), and the `static constexpr` to `inline constexpr` change, which C-01 marks low value.
 - [ ] **9.9 Documentation (§10, X-01 to X-11).**
-  - [ ] New `architecture.md` replacing `context.md`, `patterns.md`, `interrupts.md`, `sensor.md` and `diagrams/*`.
-  - [ ] Fold `requirements.md` into a short behavioural spec.
-  - [ ] Update `config.md`, `hardware.md`, `test.md`, `standards.md`, `scenarios.md`.
-  - [ ] Document in `config.md` that the pressure and temperature unit settings have no visible effect (Q-03, no numeric readout); they are kept for a future readout.
-  - [ ] Merge `log_t.md` and `error.md` into the architecture doc.
-  - [ ] Fix README: remove unbacked claims (30.7 KB, 40-60%, CI) or back them with a report; fix commands.
-  - [ ] Complete `docs/decisions.md`.
+  - [x] New `architecture.md` replaces `context.md`, `patterns.md`, `interrupts.md`, `sensor.md` and `diagrams/*` (deleted). It describes what the code does: layers with one Mermaid diagram, the `Tick()` sequence, screens, sensing, settings, errors, logging and the test contract. It also holds the short `log_t` and error sections, so `log_t.md` and `error.md` are deleted too (X-09).
+  - [x] `requirements.md` is now a short behavioural spec (905 to about 110 lines) taken from §2 and checked against the code; `scenarios.md` is rewritten as seven walk-throughs of the current behaviour.
+  - [x] `config.md` rewritten from `SETTINGS_MENU` and `settings.h` (menu table, NVS layout, migration, how to add a setting), including the note that the pressure and temperature unit settings have no visible effect (Q-03). `hardware.md`: button timing and per-panel table fixed, stale Config design text removed, GPIO 3 and GPIO 34 constraints added. `test.md` rewritten (layers, 9 parts with their envs, scenario rules, no references to removed scripts). `standards.md` trimmed to the naming rules and points at `.clang-format` and `.clang-tidy`. `.github/workflows/README.md`: part count fixed (X-07).
+  - [x] README: removed the 30.7 KB, 40 to 60 % and "CI/CD on every commit" claims, the MVP and factory text and the dead links; commands fixed.
+  - [x] `decisions.md` now has every Q- decision (added Q-06 and Q-13; Q-06 has no recorded date).
   - [ ] Track any remaining items as GitHub issues, then delete this file.
 - [ ] **9.10 Hardware notes (H-06, H-08, H-09).** Document the GPIO 3 backlight and UART0 conflict, the GPIO 34 pull-down requirement and 12 V input conditioning.
 

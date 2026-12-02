@@ -1,329 +1,166 @@
 # Architecture
 
-## Overview
+How the firmware is put together. For what it does, see [requirements.md](requirements.md); for why decisions went the way they did, see [decisions.md](decisions.md).
 
-MVP (Model-View-Presenter) pattern for ESP32 automotive gauges with layered architecture, interface-based design, and coordinated interrupt system using TriggerHandler/ActionHandler architecture with Trigger/Action separation.
+## Principles
 
-**Related Documentation:**
-- **[Requirements](requirements.md)** - Detailed functional and non-functional requirements
-- **[Hardware](hardware.md)** - Target hardware and GPIO pin mappings  
-- **[Interrupt Architecture](interrupts.md)** - Detailed Trigger/Action separation design
-- **[Standards](standards.md)** - Coding and naming conventions
+- **Functional core, imperative shell.** Decisions (which panel, which theme, which button event, which sensor value) are pure functions or small state machines over plain values and a time argument. Only the shell touches GPIO, ADC, NVS and LVGL.
+- **Explicit composition.** `App` builds one object graph and passes dependencies by reference. No globals, no factories, no singletons.
+- **One owner per resource.** `App` owns everything long-lived. `Panel` owns its LVGL screen. `ScreenManager` owns the panels.
+- **One transition point.** Only `ScreenManager::Apply()` changes the active screen. Panels return an intent; they never switch screens.
+- **No heap churn in steady state.** Long-lived objects are built once and LVGL objects are created on panel `Enter()`. Frame code does not allocate.
+- **Interfaces only at real seams.** The only interface in `lib/core` is `KeyValueStore` (NVS in firmware, in memory in tests).
+- **One thread.** `setup()`, `Tick()` and LVGL all run on the Arduino loop task. There is no mutex. Anything from another task must go through a queue that `Tick()` drains.
 
-## Visual Diagrams
+## Layers
 
-For detailed architectural diagrams, see:
-- **[Architecture Overview](diagrams/architecture-overview.md)** - Complete component relationships and dependencies
-- **[Application Flow](diagrams/application-flow.md)** - Startup sequence, runtime processing, and interrupt handling flows
-
-## Pattern Structure
-
-```
-InterruptManager → TriggerHandler → GPIO Sensors → GPIO
-                ↘ ActionHandler → Button Sensor ↗          
-                                    
-DeviceProvider → Display → Panels → Components
-                            ↓ ↑
-                         (Display Only)
-```
-
-### MVP Mapping
-- **Models**: Sensors - hardware data acquisition with change detection
-- **Views**: Components - UI rendering (display-only for interrupt-driven panels)
-- **Presenters**: Panels - orchestration and business logic
-
-## Core Layers
-
-### DeviceProvider
-Hardware abstraction for display (GC9A01) and LVGL integration.
-
-### Panels (Presenters)
-- Coordinate components for display
-- Handle lifecycle: init → load → update
-- Display-only panels (Key, Lock) create components only
-- Data panels (Oil) create their own data sensors
-- Implement IActionService for action handling
-
-### Components (Views)  
-- Render UI elements (gauges, indicators)
-- No business logic
-- LVGL object management
-
-### Sensors (Models)
-- Abstract GPIO/ADC inputs with change detection
-- Single ownership model - each GPIO has exactly one sensor
-- Split architecture for independent concerns (KeyPresentSensor, KeyNotPresentSensor)
-- Implement proper destructors with GPIO cleanup
-
-## Coordinated Interrupt Architecture
-
-The Clarity system implements a sophisticated interrupt architecture with TriggerHandler/ActionHandler separation for optimal performance and LVGL compatibility.
-
-**📘 For complete interrupt system documentation, see [Interrupt Architecture](interrupts.md)**
-
-**Key Features:**
-- **TriggerHandler**: GPIO state monitoring (Key, Lock, Lights sensors) - processes during UI IDLE
-- **ActionHandler**: Button event processing - processes every main loop for responsiveness
-- **Priority-based execution**: CRITICAL > IMPORTANT > NORMAL priority handling
-- **Type-based restoration**: Panel/Style trigger restoration when deactivating
-## Sensor Architecture
-
-The Clarity system implements a comprehensive sensor architecture with single ownership and change detection patterns.
-
-**📘 For complete sensor architecture documentation, see [Sensor Architecture](sensor.md)**
-
-**Key Features:**
-- **Single Ownership**: Each GPIO has exactly one dedicated sensor class
-- **BaseSensor Pattern**: Templated change detection across all sensor types
-- **Handler Ownership**: TriggerHandler owns GPIO sensors, ActionHandler owns button sensor
-- **Panel Ownership**: Data panels create their own ADC sensors for continuous monitoring
-
-## Managers
-
-- **InterruptManager**: Coordinates TriggerHandler and ActionHandler, manages interrupt registration
-- **PanelManager**: Creates panels on demand, manages switching and lifecycle
-- **PreferenceManager**: Persistent settings storage
-- **StyleManager**: LVGL themes (Day/Night) controlled by LightsSensor
-- **ErrorManager**: Advanced error collection with trigger integration and dynamic error addition support
-
-## Main Loop Processing Flow
-
-### Processing Model
-```cpp
-void loop() {
-    // 1. LVGL tasks
-    lv_task_handler();
-    
-    // 2. Process interrupts
-    interruptManager->Process();   // Coordinates both handlers
-    
-    // 3. Process errors
-    errorManager->Process();
-    
-    // 4. Update panels
-    panelManager->Update();
-}
+```mermaid
+flowchart TB
+    subgraph app["src/app (composition root)"]
+        App
+        Inputs
+        SettingsService
+    end
+    subgraph ui["src/ui, src/panels (LVGL)"]
+        ScreenManager --> Panels
+        Panels --> Widgets["Gauge, IconView, MenuWheel, ErrorView"]
+        Panels --> Theme
+    end
+    subgraph hal["src/hal (Arduino, IDF, LovyanGFX)"]
+        BoardIo["BoardIo (GPIO, ADC, backlight)"]
+        NvsStore["NvsStore"]
+        DisplayDriver
+    end
+    subgraph core["lib/core (pure C++, host-tested)"]
+        InputSampler["InputSampler, DebouncedInput, ButtonFsm"]
+        DisplayPolicy["ResolveDisplay, EffectiveTheme"]
+        AnalogChannel["AnalogChannel, transfers"]
+        Settings["Settings, SettingsStore, SettingsMenu, MenuNavigator"]
+        ErrorLog
+        KeyValueStore
+    end
+    App --> ui
+    App --> hal
+    App --> core
+    ui --> core
+    hal --> core
+    NvsStore -. implements .-> KeyValueStore
 ```
 
-### InterruptManager Processing
-1. **Evaluate Interrupts**: 
-   - ActionHandler always evaluates (button responsiveness)
-   - TriggerHandler evaluates only during UI IDLE
-2. **Execute Interrupts**: Both handlers execute only during UI IDLE
-3. **Handle Restoration**: Smart restoration logic with priority override
+| Layer | Path | May include | Must not include |
+|---|---|---|---|
+| core | `lib/core` | C++ standard library | Arduino, LVGL, FreeRTOS, ESP-IDF |
+| hal | `src/hal` | core, Arduino, IDF, LovyanGFX | LVGL (except `DisplayDriver`), ui |
+| ui | `src/ui`, `src/panels`, `src/sensors` | core, LVGL | hal pins, Arduino I/O |
+| app | `src/app`, `src/main.cpp` | everything | |
 
-## Available Panels
+`tools/check_layering.sh` fails CI if `lib/core` includes a platform header. Everything in `src` and `include` is in `namespace clarity`; `lib/core` is `clarity::core`.
 
-### Panel Types and Functionality
+Headers: `lib/core/include/clarity/core/`, and `include/` for firmware code (`include/panels`, `include/ui`, `include/app`, `include/utilities`, `include/definitions`). `lib/core` is compiled for both the firmware and the `native` test environment.
 
-- **Splash Panel**: Startup animation
-  - Short Press: Skip animation, load default panel
-  - Long Press: Load config panel
-  
-- **Oil Panel** (OemOilPanel): Primary monitoring display
-  - Creates own OilPressureSensor and OilTemperatureSensor
-  - Dual gauge display with continuous animation
-  - Short Press: No action
-  - Long Press: Load config panel
-  
-- **Key Panel**: Security key status indicator (Display-only)
-  - Visual states: Green icon (present) / Red icon (not present)
-  - No sensor creation - receives state via interrupts
-  - Short Press: No action
-  - Long Press: Load config panel
-  
-- **Lock Panel**: Vehicle security status (Display-only)
-  - Lock engaged/disengaged indication
-  - No sensor creation - receives state via interrupts
-  - Short Press: No action
-  - Long Press: Load config panel
-  
-- **Error Panel**: Advanced error management with view-once system
-  - Single error display with full message visibility
-  - Dynamic error addition during active sessions
-  - Severity-based sorting (CRITICAL → ERROR → WARNING)
-  - Short Press: Navigate to next error (removes viewed error)
-  - Long Press: Clear all errors and exit panel
-  - Auto-restoration when no errors remain
-  
-- **Config Panel**: System configuration
-  - Menu navigation for settings
-  - Short Press: Navigate options
-  - Long Press: Select option
+## Runtime
 
-## Hardware Configuration
+`main.cpp` constructs `std::optional<clarity::App>` in `setup()`, calls `Begin()` and on failure `EnterFatalState()`; `loop()` calls `Tick()`.
 
-### Display
-- GC9A01 240x240 round display
-- SPI2_HOST interface
-- Configurable LVGL buffering
+Construction order in `App`: `ErrorLog`, `BoardIo`, `DisplayDriver`, `SettingsService`, `Inputs`, `Theme`, `ScreenManager`. Constructors only wire references. `Begin()` does the work, LVGL first:
 
-### GPIO Mapping (Current Implementation)
-| GPIO | Sensor | Purpose | Handler |
-|------|--------|---------|---------|
-| **Digital GPIO** | | | |
-| **GPIO 32** | ButtonSensor | User input button (action interrupts) | ActionHandler |
-| **GPIO 25** | KeyPresentSensor | Key present detection | TriggerHandler |
-| **GPIO 26** | KeyNotPresentSensor | Key not present detection | TriggerHandler |
-| **GPIO 27** | LockSensor | Vehicle lock status | TriggerHandler |
-| **GPIO 33** | LightsSensor | Day/night detection | TriggerHandler |
-| **GPIO 34** | DebugErrorSensor | Debug error trigger (dev only) | TriggerHandler |
-| **ADC Channels** | | | |
-| **GPIO 36** | OilPressureSensor | Oil pressure (ADC1_0) | OilPanel |
-| **GPIO 39** | OilTemperatureSensor | Oil temperature (ADC1_3) | OilPanel |
+1. Log the reset reason; count unexpected resets (panic, watchdog) in RTC memory (H-03); enable the loop watchdog (H-02).
+2. `DisplayDriver::Begin()` (`lv_init`, panel, buffers). Failure is fatal.
+3. `BoardIo::Begin()` (ADC resolution and attenuation).
+4. `SettingsService::Begin()`: NVS, load, migrate.
+5. `[T] System ready`. A warning is queued after an unexpected reset.
+6. Theme starts on Day, settings go to their consumers, `Inputs::Begin()` seeds every input from its first read.
+7. `ScreenManager::Begin()` picks the first panel from those inputs.
 
-## Memory Architecture
+One `Tick()`:
 
-### Memory Efficiency
-- **Trigger Storage**: Static array with minimal overhead
-- **Action Storage**: Compact static array structure
-- **Handler Storage**: Two handler instances with owned sensors
-- **Memory Efficiency**: Optimized for ESP32 constraints
-- **Static Callbacks**: Function pointers only, no heap allocation
-
-### Multi-Factory Architecture & Sensor Ownership Model
-```
-Main
-├── Creates ProviderFactory (implements IProviderFactory)
-│   ├── Creates DeviceProvider (hardware driver)
-│   ├── Creates GpioProvider (GPIO abstraction)
-│   └── Creates DisplayProvider (LVGL abstraction)
-└── Creates ManagerFactory (receives IProviderFactory)
-    ├── Uses IProviderFactory to get providers
-    ├── Creates PreferenceManager
-    ├── Creates StyleManager (with theme)
-    ├── Creates InterruptManager (with GpioProvider)
-    │   ├── Creates TriggerHandler (owns GPIO sensors)
-    │   │   ├── KeyPresentSensor (GPIO 25)
-    │   │   ├── KeyNotPresentSensor (GPIO 26)
-    │   │   ├── LockSensor (GPIO 27)
-    │   │   └── LightsSensor (GPIO 33)
-    │   └── Creates ActionHandler (owns button sensor)
-    │       └── ButtonSensor (GPIO 32)
-    ├── Creates PanelManager (with all dependencies)
-    │   └── Creates panels on demand
-    │       ├── KeyPanel (display-only)
-    │       ├── LockPanel (display-only)
-    │       └── OilPanel (creates own data sensors)
-    └── Creates ErrorManager
+```mermaid
+sequenceDiagram
+    participant L as loop
+    participant I as Inputs
+    participant S as ScreenManager
+    participant P as Panel
+    participant E as ErrorLog
+    L->>I: Sample(now)
+    L->>S: OnButton(event)
+    S->>P: OnButton(event)
+    P-->>S: NavIntent (kept)
+    L->>E: Expire(now)
+    L->>S: Apply(vehicle, errors active)
+    Note over S: at most one transition, then theme
+    L->>S: Update(now)
+    S->>P: Update(now)
+    L->>L: lv_timer_handler() (the only call)
+    L->>L: delay(1..10 ms)
 ```
 
-## Key Interfaces
+The debug error button, injected test errors and settings changes (a revision counter on `SettingsService`) are handled in the same pass, before `Apply()`.
 
-### Factory Interfaces
-- `IProviderFactory`: Factory interface for creating hardware providers
-- `IManagerFactory`: Factory interface for creating managers
+### Fatal state (H-01)
 
-### Provider Interfaces (Hardware Abstraction)
-- `IGpioProvider`: Hardware GPIO abstraction
-- `IDisplayProvider`: LVGL display abstraction
-- `IDeviceProvider`: Hardware device driver abstraction
+If `Begin()` fails, `EnterFatalState()` shows a minimal LVGL fault screen (`System fault F<code>`) when the display came up. `Tick()` then does nothing but wait and restart after 10 s. A counter in RTC memory stops the restarts after 3 consecutive failed starts; a power cycle resets it.
 
-### Component Interfaces
-- `IPanel`: Screen implementation interface
-- `IActionService`: Universal button function interface
-- `IComponent`: UI element rendering interface
-- `ISensor`: Data acquisition interface
-- `IHandler`: Unified interrupt processing interface
+## Input and display decisions (lib/core)
 
-## Service Architecture
+- `DebouncedInput` is a stable-for-N-ms filter. `InputSampler` holds one per line (vehicle lines 30 ms, button 20/50/100 ms from settings) and a `ButtonFsm`.
+- `ButtonFsm` turns the debounced level into `Short` (release after at least 50 ms and before the long-press time) or `Long` (fires while held, once, at the long-press time).
+- The debug error line (GPIO 34) has no pull; it counts as an edge after 3 consecutive high samples, and a line already high at boot is not an edge.
+- `ResolveDisplay(inputs, errors_active)` returns the override that should be shown: errors, then key present, key not present, lock, otherwise none.
+- `EffectiveTheme(request, inputs)` returns Error while the error panel is requested, otherwise Night when the lights line is on and Day when it is off. No state, no saved preference (Q-05).
 
-### Multi-Factory Architecture Design
+## Screens
 
-The system uses a multi-factory architecture with 4 specialized factories:
+`ScreenManager` owns six long-lived panels: `SplashPanel`, `OemOilPanel`, `KeyPanel`, `LockPanel`, `ErrorPanel`, `ConfigPanel` (`PanelId`: Splash, Oil, Config, Error, Key, Lock).
 
-#### Core Dependency Factories (Provider → Manager Pattern):
-The primary architectural pattern involves two interdependent factories:
+- `Panel` base: `Enter(theme)` creates the screen, calls `Build()` and loads it; `Exit()` deletes the screen and everything on it. Only `Exit()` deletes LVGL objects. Panels own no `lv_timer`; time-based work lives in `Update(now)`.
+- Swap order: the next panel is entered (loading its screen) before the previous one is exited, so the active screen is never the one being deleted.
+- A panel's `OnButton()` returns a `NavIntent` (`None`, `OpenConfig`, `ExitConfig`, `ClearErrors`). `ScreenManager` applies it on the next `Apply()`.
+- `Apply()` compares `ResolveDisplay()` with what is shown and performs at most one transition: an override load, or restoration (the override still active, else the user panel, no splash).
+- The splash reports `Finished()`; overrides wait for it (Q-06). Config is modal over the user panel, so Exit and restoration both return to the user panel.
+- While the error panel is shown, key and lock changes are tracked and acted on when it is left.
+- A key state change reloads the key panel in place (recolour). The theme is applied every pass.
 
-1. **ProviderFactory** (implements IProviderFactory):
-   - Creates hardware abstraction providers
-   - Manages DeviceProvider, GpioProvider, DisplayProvider
-   - Ensures proper initialization order (Device → GPIO → Display)
-   - Handles hardware-specific setup and configuration
+Widgets (`Gauge`, `IconView`, `MenuWheel`, `ErrorView`) hold non-owning `lv_obj_t` pointers valid from `Build()` until `Exit()`. Animations use an object of the panel's tree as their var, so LVGL removes them when the tree is deleted. `Theme` holds the three palettes (Day, Night, Error) and the shared `lv_style_t` objects.
 
-2. **ManagerFactory** (implements IManagerFactory):
-   - Accepts IProviderFactory for provider creation
-   - Creates all manager instances with dependency injection
-   - Coordinates manager initialization order
-   - Enables testability through provider factory injection
+## Sensing
 
-#### UI Creation Factories (Singleton Pattern):
-Two additional singleton factories handle UI component creation:
+`OilPressureSensor` and `OilTemperatureSensor` each wrap a `core::AnalogChannel`:
 
-3. **PanelFactory** (implements IPanelFactory):
-   - Creates panel instances on demand
-   - Singleton pattern for global access from managers
-   - Registered panel types created dynamically
+1. `BoardIo::AnalogReadMilliVolts()` (eFuse-calibrated).
+2. Window average over the sample period (per-sensor setting), then an IIR filter.
+3. Plausibility limits on the window mean; outside them one `SensorImplausible` warning per episode, and the last good value is held.
+4. Transfer function (`LinearTransfer` for pressure, a `TableTransfer` built from the NTC datasheet for temperature), then calibration offset and scale in engineering units (bar, °C).
 
-4. **ComponentFactory** (implements IComponentFactory):
-   - Creates UI components for panels
-   - Singleton pattern for global access from panels
-   - Provides typed component creation methods
+The sender data is in `bosch_0261230482.h`, the board's divider and pull-up in `analog_front_end.h` (circuit in [hardware.md](hardware.md)). The oil panel maps bar × 10 and °C onto the gauge scales (0 to 60 and 0 to 120) with a clamp. The unit settings are not used by the sensors (Q-03).
 
-### Dependency Injection Flow
-```cpp
+## Settings
 
-### Factory Usage Patterns
-```cpp
-// Core Dependency Pattern (Provider → Manager)
-auto providerFactory = std::make_unique<ProviderFactory>();
-auto managerFactory = std::make_unique<ManagerFactory>(std::move(providerFactory));
+- `Settings` is one typed struct with defaults. `setting_options` lists the allowed values per field; anything else is invalid on load and replaced by the default (`[T] Invalid stored setting replaced by default`).
+- `SettingsStore` reads and writes through `KeyValueStore`, keeping the existing NVS layout: namespace `cfg_<section>` (15 characters at most), the original key names and types. `cfg_meta/schema` records the migration level. Migration 1 resets the previously dead settings (Q-15, Q-16).
+- `SettingsService` (app) owns the store and the current `Settings`, saves on change and exposes a `Revision()`; `App` applies a revision change to the backlight, the button debounce and the oil panel.
+- `SETTINGS_MENU` is a static `constexpr` table of sections and fields. `MenuNavigator` (pure) holds the menu position; `ConfigPanel` only draws it. See [config.md](config.md).
 
-// ManagerFactory internally uses providerFactory to create providers
-auto interruptManager = managerFactory->CreateInterruptManager(nullptr); // Gets GPIO from factory
-auto panelManager = managerFactory->CreatePanelManager(nullptr, nullptr, ...); // Gets providers from factory
+## Errors
 
-// UI Singleton Pattern (Independent Factories)
-auto& panelFactory = PanelFactory::Instance();
-auto& componentFactory = ComponentFactory::Instance();
-auto panel = panelFactory.CreatePanel("OilPanel", dependencies...);
-auto component = componentFactory.CreateGaugeComponent(styleService);
+`core::ErrorLog` is a bounded list (10 entries) of `ErrorInfo`: level (`Warning`, `Error`, `Critical`), `Fault` code, source (string literal), message (127 characters), timestamp and `acknowledged`.
 
-// Test usage with mock factories
-auto mockProviderFactory = std::make_unique<MockProviderFactory>();
-auto managerFactory = std::make_unique<ManagerFactory>(std::move(mockProviderFactory));
-```
+- Time is passed in, so the log has no clock.
+- When full, the least important entry (lowest severity, then oldest) is dropped, the new one included. A warning is rejected by a log full of errors.
+- Warnings expire after 10 s (`Expire(now)` runs every pass). `DismissAt()` removes a warning or error and only marks a critical error acknowledged; it stays until `Clear()`.
+- `Revision()` changes with the contents, so `ErrorView` redraws only when needed.
+- Any entry makes `ResolveDisplay()` ask for the error panel (after the splash). Short press views and removes the current entry; the last one clears the log and restores. Long press clears all.
+- Reporters: `ReportError(log, level, source, message)` for unclassified faults (logs `[T] Error reported: <LEVEL>`), and `ErrorLog::Report()` with a `Fault` code (`NvsWriteFailed`, `SensorImplausible`, `UnexpectedReset`, `DebugTest`).
+- Do not wrap `setup()` or `loop()` in try/catch: Arduino's crash reporting over serial depends on it. The task watchdog covers a hung `Tick()`.
 
-## Implementation Constraints
+## Logging and the test contract
 
-### ESP32-Specific
-- **Memory**: ~250KB available RAM after OTA partitioning
-- **Single-Core**: LVGL operations cannot be interrupted
-- **Resource Cleanup**: Proper GPIO interrupt detachment required
+- `log_e/w/i/d/v` are the Arduino core's, controlled by `CORE_DEBUG_LEVEL`.
+- `log_t(fmt, ...)` prints `[T] <message>` regardless of `CORE_DEBUG_LEVEL`. It exists only with `TEST_LOGS` (the `test-wokwi*` and `debug-local` envs) and is `((void)0)` otherwise. It suppresses an immediate repeat of the same line.
+- Every `[T]` format is an `inline constexpr char` in `include/utilities/test_events.h` and `log_t` takes only one of them. The Wokwi scenarios wait for these lines, so they are an interface: change a string and its scenario in the same commit.
+- `tools/check_test_events.py` (CI `lint` job) fails if a scenario waits for a string no constant can print, if `log_t` gets a literal or unknown constant, or if a constant is unused.
+- No hot-path `log_v`. Debug builds log the heap budget at boot and every 60 s, and the worst `Tick()` once it passes 20 ms.
+- Boot also logs `Clarity <version> (<type> build)`; the version is generated from `git describe` by `tools/version.py` and shown under About in Config.
 
-### Architecture Constraints
-- **Single Ownership**: Each GPIO has exactly one sensor instance
-- **Display-Only Panels**: Key/Lock panels cannot create sensors
-- **Change Detection**: BaseSensor pattern mandatory
-- **Static Callbacks**: Required for memory safety
+## Memory and build
 
-## Coding Standards
-
-The project follows Google C++ Style Guide with project-specific preferences:
-
-### Naming Conventions
-- **Classes**: PascalCase (e.g., `PanelManager`)
-- **Functions**: PascalCase (e.g., `SetTheme()`)
-- **Variables**: snake_case with trailing underscore for members (e.g., `panel_manager_`)
-- **Constants**: ALL_CAPS (e.g., `DAY`, `NIGHT`)
-- **Files**: snake_case (e.g., `panel_manager.cpp`)
-- **Interfaces**: Prefixed with `I` (e.g., `IPanel`)
-
-## System Capabilities
-
-**Core Features**:
-- Sophisticated interrupt architecture with Trigger/Action separation
-- Complete sensor ownership model prevents resource conflicts
-- Multi-factory architecture with specialized concerns
-- Core dependency pattern: Provider → Manager factory chain
-- Hardware abstraction via ProviderFactory
-- Business logic management via ManagerFactory with provider injection
-- UI creation via singleton PanelFactory and ComponentFactory
-- All core panels implemented and functional
-- Memory-safe static callback system
-- Priority-based override logic for complex scenarios
-- Smart restoration with last user panel tracking
-- Memory-optimized design for ESP32 constraints
-- Advanced error handling with view-once system and dynamic error addition
-- Trigger system enhancements for error panel compatibility
-- Extended sensor support architecture
+LVGL uses the C heap (`LV_STDLIB_CLIB`); there is no fixed pool. Only the widgets, fonts and features in use are enabled in `include/lv_conf.h`. Icons are `LV_COLOR_FORMAT_A8`, generated by `tools/convert_icons.py` from `tools/icons/*.png` into `src/icons/*.c`. `partitions.csv` is NVS plus a single factory app partition (no OTA, Q-13). Size reference: [baseline/size.md](baseline/size.md). Toolchain and library pins: Q-11 in [decisions.md](decisions.md).
