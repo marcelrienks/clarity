@@ -11,6 +11,9 @@
 #include <string>
 #include <vector>
 
+namespace clarity
+{
+
 /**
  * @class ConfigPanel
  * @brief The Config menu: renders the SettingsMenu table and writes the chosen values (A-07, Q-14)
@@ -86,3 +89,5 @@ class ConfigPanel : public Panel
     size_t selected_ = 0;
     bool about_ = false; ///< The read-only About list is showing
 };
+
+} // namespace clarity

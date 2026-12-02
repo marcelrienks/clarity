@@ -2,6 +2,9 @@
 
 #include "ui/theme.h"
 
+namespace clarity
+{
+
 void IconView::Build(lv_obj_t *parent, const lv_image_dsc_t *source, lv_align_t align, int32_t x_offset,
                      int32_t y_offset)
 {
@@ -28,3 +31,5 @@ void IconView::SetColor(lv_color_t colour)
     lv_obj_set_style_image_recolor(image_, colour, MAIN_DEFAULT);
     lv_obj_set_style_image_recolor_opa(image_, LV_OPA_COVER, MAIN_DEFAULT);
 }
+
+} // namespace clarity

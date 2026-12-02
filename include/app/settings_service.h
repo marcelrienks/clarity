@@ -7,6 +7,9 @@
 #include "clarity/core/settings_store.h"
 #include "hal/nvs_store.h"
 
+namespace clarity
+{
+
 /**
  * @class SettingsService
  * @brief Owns the typed Settings: loads them from NVS and hands them out by value (A-07, D-05)
@@ -50,3 +53,5 @@ class SettingsService
     clarity::core::Settings settings_{};
     uint32_t revision_ = 0;
 };
+
+} // namespace clarity

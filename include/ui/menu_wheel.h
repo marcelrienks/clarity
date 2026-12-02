@@ -9,6 +9,9 @@
 
 #include "ui/theme.h"
 
+namespace clarity
+{
+
 /**
  * @class MenuWheel
  * @brief The Config menu's 5-row fading list on a round screen (A-09)
@@ -53,3 +56,5 @@ class MenuWheel
     std::vector<std::string> items_;
     std::size_t index_ = 0;
 };
+
+} // namespace clarity

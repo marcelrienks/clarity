@@ -5,6 +5,9 @@
 #include "ui/icon_view.h"
 #include "ui/panel.h"
 
+namespace clarity
+{
+
 /**
  * @class LockPanel
  * @brief Lock status panel: a centred lock icon in the engaged colour
@@ -26,3 +29,5 @@ class LockPanel : public Panel
   private:
     IconView icon_;
 };
+
+} // namespace clarity

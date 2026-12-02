@@ -12,6 +12,9 @@
 #include <cstddef>
 #include <lvgl.h>
 
+namespace clarity
+{
+
 /**
  * @class DisplayDriver
  * @brief LovyanGFX GC9A01 driver plus the LVGL display, its draw buffers and the backlight (A-06)
@@ -25,13 +28,11 @@
 class DisplayDriver : public lgfx::LGFX_Device
 {
   public:
-    // ========== Constructors and Destructor ==========
     DisplayDriver();
     DisplayDriver(const DisplayDriver &) = delete;
     DisplayDriver &operator=(const DisplayDriver &) = delete;
     ~DisplayDriver() override;
 
-    // ========== Public Interface Methods ==========
     /// Initialises the panel, LVGL and the draw buffers. Returns false (and leaves LVGL without a display) if the
     /// buffers cannot be allocated.
     bool Begin();
@@ -42,10 +43,8 @@ class DisplayDriver : public lgfx::LGFX_Device
     void SetBrightness(uint8_t percent);
 
   private:
-    // ========== Static Methods ==========
     static void DisplayFlushCallback(lv_display_t *display, const lv_area_t *area, unsigned char *data);
 
-    // ========== Private Data Members ==========
     lv_obj_t *screen_{};
 
     lgfx::Panel_GC9A01 panel_instance_; // Waveshare Round 1.28inch LCD Display Module
@@ -59,3 +58,5 @@ class DisplayDriver : public lgfx::LGFX_Device
                                            clarity::hal::board::BYTES_PER_PIXEL;
     uint8_t *buffers_[2]{};
 };
+
+} // namespace clarity

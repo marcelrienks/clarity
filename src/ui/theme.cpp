@@ -2,6 +2,9 @@
 
 #include "utilities/logging.h"
 
+namespace clarity
+{
+
 namespace
 {
 using clarity::core::ThemeId;
@@ -188,3 +191,5 @@ void Theme::SetStyles(const Palette &palette)
     lv_style_set_line_color(&gauge_items_style_, palette.gaugeTicks);
     lv_style_set_line_color(&gauge_danger_section_style_, palette.gaugeDanger);
 }
+
+} // namespace clarity

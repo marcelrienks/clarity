@@ -4,6 +4,9 @@
 
 #include "definitions/constants.h"
 
+namespace clarity
+{
+
 namespace
 {
 constexpr int SCREEN_SIZE = 240;
@@ -12,8 +15,6 @@ constexpr int MENU_HEIGHT = 180;
 constexpr int ROW_HEIGHT = 24;
 constexpr int FIRST_ROW_Y = -60;
 } // namespace
-
-// ========== Public Interface Methods ==========
 
 void MenuWheel::Build(lv_obj_t *parent, const Palette &palette)
 {
@@ -109,8 +110,6 @@ void MenuWheel::Restyle(const Palette &palette)
     Redraw();
 }
 
-// ========== Private Methods ==========
-
 /// Rows further from the centre are darker, smaller, fainter and pulled in towards it; the centre row is
 /// highlighted. Rows past the end of a short list are hidden
 void MenuWheel::Redraw()
@@ -194,3 +193,5 @@ lv_color_t MenuWheel::RowColour(int distance) const
                          static_cast<uint8_t>(static_cast<float>(base.green) * intensity),
                          static_cast<uint8_t>(static_cast<float>(base.blue) * intensity));
 }
+
+} // namespace clarity

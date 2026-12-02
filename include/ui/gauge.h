@@ -7,6 +7,9 @@
 #include "clarity/core/gauge_motion.h"
 #include "ui/theme.h"
 
+namespace clarity
+{
+
 /**
  * @struct GaugeSpec
  * @brief Everything that tells one gauge from another (A-09), so one class draws both
@@ -107,3 +110,5 @@ class Gauge
     lv_obj_t *pivot_ = nullptr;
     lv_obj_t *pivot_highlight_ = nullptr;
 };
+
+} // namespace clarity

@@ -13,13 +13,17 @@
 #include "panels/oem_oil_panel.h"
 #include "panels/splash_panel.h"
 
+namespace clarity
+{
+
 class SettingsService;
-namespace clarity::hal
+class Panel;
+class Theme;
+
+namespace hal
 {
 class BoardIo;
 }
-class Panel;
-class Theme;
 
 /**
  * @class ScreenManager
@@ -122,3 +126,5 @@ class ScreenManager
     clarity::core::KeyState key_state_ = clarity::core::KeyState::Inactive; ///< What the key panel shows
     bool applied_lights_ = false; ///< Lights state the theme was last set for (Day at start)
 };
+
+} // namespace clarity

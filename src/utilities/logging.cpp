@@ -4,38 +4,20 @@
 
 #ifdef TEST_LOGS
 
-// ========== Static Variables ==========
-
-// Static variables to track duplicate messages
 static char last_message[256] = {0};
 static int duplicate_count = 0;
 static bool suppressing = false;
 
-// ========== Public Interface Methods ==========
-
-/**
- * @brief Test logging function with duplicate suppression
- *
- * This function tracks duplicate messages and suppresses excessive repetition:
- * - Suppresses duplicate messages until every 25th occurrence
- * - Shows count on every 25th duplicate
- * - Resets when a new message is encountered
- *
- * @param format Printf-style format string
- * @param ... Variable arguments for the format string
- */
+/// Prints a `[T]` line and suppresses back-to-back repeats (see logging.h)
 void log_t_impl(const char *format, ...)
 {
-    // Buffer for the formatted message
     char current_message[256];
 
-    // Format the message
     va_list args;
     va_start(args, format);
     vsnprintf(current_message, sizeof(current_message), format, args);
     va_end(args);
 
-    // Check if this is a duplicate of the last message
     if (strcmp(current_message, last_message) == 0)
     {
         duplicate_count++;

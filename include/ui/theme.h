@@ -6,6 +6,9 @@
 
 #include "clarity/core/types.h"
 
+namespace clarity
+{
+
 inline constexpr lv_style_selector_t MAIN_DEFAULT = static_cast<lv_style_selector_t>(LV_PART_MAIN) | LV_STATE_DEFAULT;
 inline constexpr lv_style_selector_t ITEMS_DEFAULT = static_cast<lv_style_selector_t>(LV_PART_ITEMS) | LV_STATE_DEFAULT;
 inline constexpr lv_style_selector_t INDICATOR_DEFAULT =
@@ -161,3 +164,5 @@ class Theme
     lv_style_t gauge_items_style_{};          ///< Gauge minor ticks
     lv_style_t gauge_danger_section_style_{}; ///< Gauge danger zone
 };
+
+} // namespace clarity

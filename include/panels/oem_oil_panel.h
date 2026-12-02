@@ -13,6 +13,9 @@
 #include "ui/gauge.h"
 #include "ui/panel.h"
 
+namespace clarity
+{
+
 /**
  * @class OemOilPanel
  * @brief Main oil monitoring dashboard: a pressure gauge and a temperature gauge
@@ -61,3 +64,5 @@ class OemOilPanel : public Panel
 
     clarity::core::ThemeId last_theme_ = clarity::core::ThemeId::Day; ///< Theme the gauges were coloured for
 };
+
+} // namespace clarity

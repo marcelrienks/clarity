@@ -4,6 +4,9 @@
 
 #include "utilities/logging.h"
 
+namespace clarity
+{
+
 void LockPanel::Build(lv_obj_t *screen, Theme &theme)
 {
     icon_.Build(screen, &lock_alt_solid);
@@ -20,3 +23,5 @@ clarity::core::NavIntent LockPanel::OnButton(clarity::core::ButtonEvent event)
     log_i("LockPanel long press - loading config panel");
     return clarity::core::NavIntent::OpenConfig;
 }
+
+} // namespace clarity

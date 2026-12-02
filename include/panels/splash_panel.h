@@ -6,6 +6,9 @@
 #include "definitions/constants.h"
 #include "ui/panel.h"
 
+namespace clarity
+{
+
 /**
  * @class SplashPanel
  * @brief Startup splash screen with animated Clarity branding
@@ -67,3 +70,5 @@ class SplashPanel : public Panel
     bool interrupted_ = false;
 #endif
 };
+
+} // namespace clarity

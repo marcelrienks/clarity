@@ -12,7 +12,7 @@ std::optional<clarity::App> app;
 void setup()
 {
     log_i("Starting Clarity application...");
-    log_i("Clarity %s (%s build)", build_info::VERSION, build_info::TYPE);
+    log_i("Clarity %s (%s build)", clarity::build_info::VERSION, clarity::build_info::TYPE);
     app.emplace();
     if (!app->Begin())
     {

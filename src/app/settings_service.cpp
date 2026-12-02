@@ -3,6 +3,9 @@
 #include "utilities/error_report.h"
 #include "utilities/logging.h"
 
+namespace clarity
+{
+
 void SettingsService::Begin()
 {
     const clarity::hal::NvsInitResult nvs = clarity::hal::NvsStore::Begin();
@@ -60,3 +63,5 @@ void SettingsService::LoadAndReport([[maybe_unused]] const char *what)
           static_cast<unsigned>(settings_.temperature.deadbandPct),
           static_cast<unsigned>(settings_.temperature.sampleMs));
 }
+
+} // namespace clarity

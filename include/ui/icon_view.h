@@ -2,6 +2,9 @@
 
 #include <lvgl.h>
 
+namespace clarity
+{
+
 /**
  * @class IconView
  * @brief One recoloured icon (A-09): the Key and Lock panels' only widget
@@ -24,3 +27,5 @@ class IconView
   private:
     lv_obj_t *image_ = nullptr;
 };
+
+} // namespace clarity

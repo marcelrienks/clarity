@@ -440,7 +440,11 @@ Goal: correct measurement, replacing placeholder transfer functions. Needs hardw
   - [x] Verified: all seven firmware envs build; `release` flash 707,451 B, unchanged. Not run: Wokwi (no `log_t` string changed; Wokwi builds use `CORE_DEBUG_LEVEL=0`, so the line is not visible there and the "no monotonic decline" assertion is not covered).
 - [x] **9.7 Rename build envs (optional, §7.1).** If done, update `wokwi*.toml`, the test script and `.vscode/tasks.json` in the same change.
   - [x] Decided not to rename: keep `release`, `debug-upload`, `debug-local` and the four `test-wokwi*` envs. §7.1 marks the rename optional and not free. Env names are referenced by `ci.yml`, `wokwi*.toml`, the test script, `.vscode/tasks.json`, `tools/run_clang_tidy.sh`, `CLAUDE.md`, the README and several docs. The Wokwi suite could not be re-run to verify a rename (monthly CI quota). No file changed besides this note.
-- [ ] **9.8 Comments and style sweep (C-01, C-07, C-08).** Remove stale and history comments and commented-out code; apply naming; add the `clarity::` namespace.
+- [x] **9.8 Comments and style sweep (C-01, C-07, C-08).** Remove stale and history comments and commented-out code; apply naming; add the `clarity::` namespace.
+  - [x] All firmware code under `src/` and `include/` is now in `namespace clarity` (41 files wrapped; `main.cpp` and `log_t`/`log_t_impl` stay global, the latter because it is a macro-backed logging hook). `build_info::` is now `clarity::build_info::`.
+  - [x] Removed `// ====` banner separators, the verbose `logging.h` and `logging.cpp` essays and the stale "legacy IPanel" note in `panel.h`. The history, missing-document and commented-out-code items from C-08 had already gone with the earlier phases.
+  - [x] Verified: all seven firmware envs build; `release` flash 707,483 B (was 707,451); `check_layering.sh` and `check_test_events.py` pass. No `[T]` string changed, so Wokwi was not run. Not run: clang-format and clang-tidy (not installed here), so run `tools/check_format.sh` and `tools/run_clang_tidy.sh` before the PR is marked ready.
+  - [x] Left as is: `(D-xx)`/`(A-xx)` ID tags in comments (they point at `restructure.md`; revisit when 9.9 decides what happens to that file), and the `static constexpr` to `inline constexpr` change, which C-01 marks low value.
 - [ ] **9.9 Documentation (§10, X-01 to X-11).**
   - [ ] New `architecture.md` replacing `context.md`, `patterns.md`, `interrupts.md`, `sensor.md` and `diagrams/*`.
   - [ ] Fold `requirements.md` into a short behavioural spec.

@@ -3,6 +3,9 @@
 #include "clarity/core/error_log.h"
 #include "hal/board_io.h"
 
+namespace clarity
+{
+
 /**
  * @namespace test_inject
  * @brief Test-only error injection for Wokwi runs of builds without CLARITY_DEBUG
@@ -35,3 +38,5 @@ inline void Poll()
 }
 #endif
 } // namespace test_inject
+
+} // namespace clarity

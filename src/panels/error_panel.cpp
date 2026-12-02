@@ -2,6 +2,9 @@
 
 #include "utilities/logging.h"
 
+namespace clarity
+{
+
 ErrorPanel::ErrorPanel(clarity::core::ErrorLog &log) : log_(log)
 {
 }
@@ -95,3 +98,5 @@ clarity::core::NavIntent ErrorPanel::HandleLongPress()
     // The screen manager restores: it shows a key or lock override that is still active, otherwise the user panel
     return clarity::core::NavIntent::ClearErrors;
 }
+
+} // namespace clarity

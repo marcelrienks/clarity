@@ -5,6 +5,9 @@
 #include "ui/icon_view.h"
 #include "ui/panel.h"
 
+namespace clarity
+{
+
 /**
  * @class KeyPanel
  * @brief Key status panel: a centred key icon, green while the key is present, red while it is not
@@ -34,3 +37,5 @@ class KeyPanel : public Panel
     Theme *theme_ = nullptr; ///< Valid between Build() and OnExit()
     clarity::core::KeyState state_ = clarity::core::KeyState::Inactive;
 };
+
+} // namespace clarity

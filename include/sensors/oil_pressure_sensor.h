@@ -8,6 +8,9 @@
 #include "hal/board.h"
 #include "hal/board_io.h"
 
+namespace clarity
+{
+
 /**
  * @class OilPressureSensor
  * @brief Oil pressure in bar (float), from the sender on the pressure pin
@@ -59,3 +62,5 @@ class OilPressureSensor
     bool fault_reported_ = false;     ///< One warning per implausible episode; re-armed by a plausible window
     int32_t last_tenths_ = INT32_MIN; ///< Last logged value in 0.1 bar, for the [T] line
 };
+
+} // namespace clarity

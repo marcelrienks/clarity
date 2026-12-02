@@ -2,9 +2,10 @@
 #include <esp32-hal-log.h>
 #include <esp_heap_caps.h>
 
-using namespace clarity::hal;
+namespace clarity
+{
 
-// ========== Constructors and Destructor ==========
+using namespace hal;
 
 /**
  * @brief Configure hardware components for ESP32 + GC9A01 display
@@ -78,8 +79,6 @@ DisplayDriver::DisplayDriver()
     // Link panel to LovyanGFX device
     setPanel(&panel_instance_);
 }
-
-// ========== Public Interface Methods ==========
 
 /**
  * @brief Initialize display hardware and LVGL graphics subsystem
@@ -186,8 +185,6 @@ bool DisplayDriver::IsReady() const
     return screen_ != nullptr;
 }
 
-// ========== Static Methods ==========
-
 /**
  * @brief LVGL display flush callback for rendering pixels to GC9A01 hardware
  * @details Handles byte swapping, SPI transaction management, and DMA transfer
@@ -216,3 +213,5 @@ void DisplayDriver::DisplayFlushCallback(lv_display_t *display, const lv_area_t 
     // Signal LVGL that flush operation is complete
     lv_display_flush_ready(display);
 }
+
+} // namespace clarity

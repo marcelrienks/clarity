@@ -5,6 +5,9 @@
 #include <algorithm>
 #include <esp32-hal-log.h>
 
+namespace clarity
+{
+
 void SplashPanel::Build(lv_obj_t *screen, Theme &theme)
 {
     phase_ = Phase::FadeIn;
@@ -85,8 +88,6 @@ void SplashPanel::Update(uint32_t now)
     }
 }
 
-// ========== Configuration Methods ==========
-
 /**
  * @brief Calculates the fade time from the splash duration setting
  * @return Animation duration in milliseconds for fade-in and fade-out
@@ -149,3 +150,5 @@ clarity::core::NavIntent SplashPanel::OnButton(clarity::core::ButtonEvent event)
     }
     return clarity::core::NavIntent::None;
 }
+
+} // namespace clarity

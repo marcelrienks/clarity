@@ -8,6 +8,9 @@
 #include "ui/theme.h"
 #include "utilities/logging.h"
 
+namespace clarity
+{
+
 namespace
 {
 using clarity::core::DisplayRequest;
@@ -385,3 +388,5 @@ Panel &ScreenManager::PanelFor(PanelId panel)
     }
     return oil_;
 }
+
+} // namespace clarity

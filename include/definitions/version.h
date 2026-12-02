@@ -1,5 +1,8 @@
 #pragma once
 
+namespace clarity
+{
+
 /// Build identification (B-06, H-10). CLARITY_VERSION comes from `git describe` via tools/version.py
 #ifndef CLARITY_VERSION
 #define CLARITY_VERSION "unknown"
@@ -17,3 +20,5 @@ static constexpr const char *TYPE = "debug";
 static constexpr const char *TYPE = "release";
 #endif
 } // namespace build_info
+
+} // namespace clarity

@@ -9,6 +9,9 @@
 #include "hal/board.h"
 #include "hal/board_io.h"
 
+namespace clarity
+{
+
 /**
  * @class OilTemperatureSensor
  * @brief Oil temperature in degrees Celsius (float), from the sender on the temperature pin
@@ -66,3 +69,5 @@ class OilTemperatureSensor
     bool fault_reported_ = false;     ///< One warning per implausible episode; re-armed by a plausible window
     int32_t last_degrees_ = INT32_MIN; ///< Last logged value in whole degrees, for the [T] line
 };
+
+} // namespace clarity

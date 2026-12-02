@@ -5,6 +5,9 @@
 #include "hal/board.h"
 #include "utilities/logging.h"
 
+namespace clarity
+{
+
 void Inputs::Begin(uint32_t now)
 {
     gpio_.PinMode(clarity::hal::board::PIN_KEY_PRESENT, INPUT_PULLDOWN);
@@ -42,3 +45,5 @@ clarity::core::RawInputs Inputs::Read()
 #endif
     return raw;
 }
+
+} // namespace clarity

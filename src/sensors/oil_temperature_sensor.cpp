@@ -4,6 +4,9 @@
 
 #include "utilities/logging.h"
 
+namespace clarity
+{
+
 OilTemperatureSensor::OilTemperatureSensor(clarity::hal::BoardIo &board_io, clarity::core::ErrorLog &errors, uint32_t sample_ms)
     : board_io_(board_io), errors_(errors), channel_(SENDER, sample_ms, LIMITS)
 {
@@ -51,3 +54,5 @@ void OilTemperatureSensor::SetCalibration(float offset, float scale)
 {
     channel_.SetCalibration({offset, scale});
 }
+
+} // namespace clarity

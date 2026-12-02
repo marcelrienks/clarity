@@ -4,6 +4,9 @@
 
 #include "utilities/logging.h"
 
+namespace clarity
+{
+
 void KeyPanel::SetState(clarity::core::KeyState state)
 {
     state_ = state;
@@ -50,3 +53,5 @@ clarity::core::NavIntent KeyPanel::OnButton(clarity::core::ButtonEvent event)
     log_i("KeyPanel long press - loading config panel");
     return clarity::core::NavIntent::OpenConfig;
 }
+
+} // namespace clarity

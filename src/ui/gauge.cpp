@@ -8,6 +8,9 @@
 #include "definitions/constants.h"
 #include "ui/gauge_specs.h"
 
+namespace clarity
+{
+
 // The two specs keep the behaviour of the old pressure and temperature components
 static_assert(PRESSURE_GAUGE.InDanger(5) && !PRESSURE_GAUGE.InDanger(6), "pressure: danger at 0.5 bar and below");
 static_assert(TEMPERATURE_GAUGE.InDanger(100) && !TEMPERATURE_GAUGE.InDanger(99), "temperature: danger from 100");
@@ -27,8 +30,6 @@ int32_t SectionLength(int32_t section, int32_t full)
     return section == 0 ? full : (section == 1 ? (full * 2) / 3 : full / 3);
 }
 } // namespace
-
-// ========== Public Interface Methods ==========
 
 Gauge::Gauge(const GaugeSpec &spec, int32_t deadband_percent)
     : spec_(spec), motion_(spec.min, spec.max, clarity::core::DeadbandUnits(spec.min, spec.max, deadband_percent))
@@ -107,8 +108,6 @@ bool Gauge::Animating() const
     return scale_ && lv_anim_get(scale_, AnimExec) != nullptr;
 }
 
-// ========== Animation Callbacks ==========
-
 void Gauge::AnimExec(void *var, int32_t value)
 {
     auto *gauge = static_cast<Gauge *>(lv_obj_get_user_data(static_cast<lv_obj_t *>(var)));
@@ -126,8 +125,6 @@ void Gauge::AnimDone(lv_anim_t *animation)
         gauge->motion_.Settled(animation->current_value);
     }
 }
-
-// ========== Private Methods ==========
 
 void Gauge::CreateScale(lv_obj_t *parent, Theme &theme)
 {
@@ -316,3 +313,5 @@ void Gauge::MoveNeedle(int32_t value)
         lv_scale_set_line_needle_value(scale_, highlight_[i], SectionLength(i, NEEDLE_LENGTH) - 2, position);
     }
 }
+
+} // namespace clarity

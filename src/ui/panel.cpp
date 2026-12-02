@@ -1,5 +1,8 @@
 #include "ui/panel.h"
 
+namespace clarity
+{
+
 void Panel::Enter(Theme &theme)
 {
     if (screen_)
@@ -26,3 +29,5 @@ void Panel::Exit()
     screen_ = nullptr;
     lv_obj_delete(screen);
 }
+
+} // namespace clarity

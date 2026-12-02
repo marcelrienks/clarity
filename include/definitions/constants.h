@@ -11,9 +11,8 @@
 #include <cstddef>
 #include <cstdint>
 
-/*============================================================================*/
-/*                           CONSTANT NAMESPACES                             */
-/*============================================================================*/
+namespace clarity
+{
 
 /**
  * @brief Panel names used throughout the system
@@ -28,10 +27,6 @@ static constexpr const char *LOCK = "LockPanel";
 static constexpr const char *SPLASH = "SplashPanel";
 } // namespace panel_names
 
-/*============================================================================*/
-/*                            DATA CONSTANTS                                 */
-/*============================================================================*/
-
 namespace data_constants
 {
 namespace error_info
@@ -39,10 +34,6 @@ namespace error_info
 static constexpr size_t MAX_MESSAGE_LENGTH = 128;
 }
 } // namespace data_constants
-
-/*============================================================================*/
-/*                              UI CONSTANTS                                 */
-/*============================================================================*/
 
 namespace ui_constants
 {
@@ -53,7 +44,6 @@ static constexpr const char *GAUGE_HIGH_LABEL = "H";
 
 namespace ui_strings
 {
-// ========== Config Panel Action Types ==========
 namespace action_types
 {
 static constexpr const char *ENTER_SECTION = "enter_section";
@@ -67,7 +57,6 @@ static constexpr const char *PANEL_LOAD = "panel_load";
 static constexpr const char *SUBMENU = "submenu";
 } // namespace action_types
 
-// ========== Button Action Strings ==========
 namespace button_action_strings
 {
 static constexpr const char *SHORT_PRESS = "SHORT_PRESS";
@@ -77,7 +66,6 @@ static constexpr const char *SHORT = "SHORT";
 static constexpr const char *LONG = "LONG";
 } // namespace button_action_strings
 
-// ========== Menu Labels ==========
 namespace menu_labels
 {
 static constexpr const char *EXIT = "Exit";
@@ -86,13 +74,11 @@ static constexpr const char *CONFIGURATION = "Configuration";
 static constexpr const char *ABOUT = "About";
 } // namespace menu_labels
 
-// ========== Default Hint Text ==========
 namespace hint_text
 {
 static constexpr const char *SHORT_LONG_PRESS = "Short: Next | Long: Select";
 }
 
-// ========== Config Component UI Text ==========
 namespace config_ui
 {
 static constexpr const char *CURRENT_LABEL_PREFIX = "Current: ";
@@ -103,7 +89,6 @@ static constexpr const char *ACTION_TYPE_NONE = "none";
 static constexpr const char *EMPTY_PARAM = "";
 } // namespace config_ui
 
-// ========== Error Component UI Text ==========
 namespace error_ui
 {
 static constexpr const char *SINGLE_ERROR_COUNT = "1/1";
@@ -120,10 +105,6 @@ static constexpr const char *LEVEL_WARNING = "WARN";
 static constexpr const char *LEVEL_UNKNOWN = "UNKN";
 } // namespace error_ui
 } // namespace ui_strings
-
-/*============================================================================*/
-/*                       CONFIGURATION CONSTANTS                             */
-/*============================================================================*/
 
 namespace config_constants
 {
@@ -151,10 +132,6 @@ static constexpr const char *DEFAULT_TEMPERATURE_UNIT = "C";
 } // namespace defaults
 } // namespace config_constants
 
-/*============================================================================*/
-/*                            TIMING CONSTANTS                               */
-/*============================================================================*/
-
 namespace timing_constants
 {
 // Splash panel specific
@@ -164,10 +141,6 @@ static constexpr uint32_t DISPLAY_TIME_MS = 500;
 static constexpr uint32_t DELAY_TIME_MS = 200;
 } // namespace splash
 } // namespace timing_constants
-
-/*============================================================================*/
-/*                            SENSOR CONSTANTS                               */
-/*============================================================================*/
 
 namespace sensor_constants
 {
@@ -182,3 +155,5 @@ static constexpr int32_t TEMPERATURE_DISPLAY_SCALE_MAX = 120; // Temperature gau
 static constexpr int32_t TEMPERATURE_MIN_CELSIUS = 0;   // 0°C minimum
 static constexpr int32_t TEMPERATURE_MAX_CELSIUS = 120; // 120°C maximum for oil temp
 } // namespace sensor_constants
+
+} // namespace clarity

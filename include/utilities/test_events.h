@@ -1,5 +1,8 @@
 #pragma once
 
+namespace clarity
+{
+
 /**
  * @file test_events.h
  * @brief Every [T] string the Wokwi scenarios can depend on, defined once.
@@ -65,3 +68,5 @@ inline constexpr char KEY_PRESENT_ACTIVATE_LOADING_KEY_PANEL[] = "KeyPresentActi
 inline constexpr char KEY_NOT_PRESENT_ACTIVATE_LOADING_KEY_PANEL[] = "KeyNotPresentActivate() - Loading KEY panel";
 
 } // namespace test_events
+
+} // namespace clarity

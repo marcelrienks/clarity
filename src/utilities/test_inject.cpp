@@ -9,6 +9,9 @@
     #include "utilities/error_report.h"
     #include "utilities/logging.h"
 
+namespace clarity
+{
+
 namespace
 {
 clarity::hal::BoardIo *gpio = nullptr;
@@ -41,5 +44,7 @@ void test_inject::Poll()
     }
     previous_state = state;
 }
+
+} // namespace clarity
 
 #endif // CLARITY_TEST_INJECT_ERROR

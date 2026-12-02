@@ -4,6 +4,9 @@
 #include "ui/theme.h"
 #include "utilities/logging.h"
 
+namespace clarity
+{
+
 using clarity::core::MenuLevel;
 using clarity::core::SettingField;
 using clarity::core::SettingSection;
@@ -82,8 +85,6 @@ const SettingField &ConfigPanel::CurrentField() const
 {
     return CurrentSection().fields[nav_.Item()];
 }
-
-// ========== Button handling ==========
 
 clarity::core::NavIntent ConfigPanel::OnButton(clarity::core::ButtonEvent event)
 {
@@ -212,8 +213,6 @@ void ConfigPanel::Write(const SettingField &field, size_t option)
     settings_.Update(updated);
 }
 
-// ========== Menu levels ==========
-
 /// The sections, in the table's (sorted) order, then Exit
 void ConfigPanel::ShowMainMenu()
 {
@@ -275,3 +274,5 @@ void ConfigPanel::ShowAboutMenu()
 
     ShowMenu(ui_strings::menu_labels::ABOUT);
 }
+
+} // namespace clarity

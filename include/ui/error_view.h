@@ -8,6 +8,9 @@
 #include "clarity/core/error_log.h"
 #include "ui/theme.h"
 
+namespace clarity
+{
+
 /**
  * @class ErrorView
  * @brief Draws one ErrorLog entry on a round screen (A-09): level, source, message, count and the key hint
@@ -46,3 +49,5 @@ class ErrorView
     std::size_t index_ = 0;
     clarity::core::ErrorLevel level_shown_ = clarity::core::ErrorLevel::Warning;
 };
+
+} // namespace clarity

@@ -4,6 +4,9 @@
 #include "ui/gauge_specs.h"
 #include "utilities/logging.h"
 
+namespace clarity
+{
+
 OemOilPanel::OemOilPanel(clarity::hal::BoardIo &gpio, clarity::core::ErrorLog &errors)
     : pressure_sensor_(gpio, errors), temperature_sensor_(gpio, errors), pressure_gauge_(PRESSURE_GAUGE),
       temperature_gauge_(TEMPERATURE_GAUGE)
@@ -75,8 +78,6 @@ clarity::core::NavIntent OemOilPanel::OnButton(clarity::core::ButtonEvent event)
     return clarity::core::NavIntent::OpenConfig;
 }
 
-// ========== Readings ==========
-
 /// Bar to the gauge scale: 0.1 bar steps, held inside 0 to 6.0 bar (Q-01)
 float OemOilPanel::PressureScaleValue(float bar)
 {
@@ -93,8 +94,6 @@ float OemOilPanel::TemperatureScaleValue(float celsius)
     const float hi = static_cast<float>(sensor_constants::TEMPERATURE_DISPLAY_SCALE_MAX);
     return celsius < lo ? lo : (celsius > hi ? hi : celsius);
 }
-
-// ========== Settings ==========
 
 void OemOilPanel::ApplySettings(const clarity::core::Settings &settings)
 {
@@ -130,3 +129,5 @@ void OemOilPanel::ApplySensorSettings()
     log_t(test_events::SENSOR_SETTINGS_UPDATED_PRESSURE_MS_TEMP_MS, clarity::core::ToString(p.unit), p.sampleMs,
           clarity::core::ToString(t.unit), t.sampleMs);
 }
+
+} // namespace clarity

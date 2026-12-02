@@ -4,6 +4,9 @@
 
 #include "definitions/constants.h"
 
+namespace clarity
+{
+
 namespace
 {
 constexpr int SCREEN_SIZE = 240;
@@ -22,8 +25,6 @@ const char *LevelText(clarity::core::ErrorLevel level)
     return ui_strings::error_ui::LEVEL_UNKNOWN;
 }
 } // namespace
-
-// ========== Public Interface Methods ==========
 
 void ErrorView::Build(lv_obj_t *parent, const Palette &palette)
 {
@@ -122,11 +123,11 @@ void ErrorView::Restyle(const Palette &palette)
     }
 }
 
-// ========== Private Methods ==========
-
 void ErrorView::Colour(clarity::core::ErrorLevel level)
 {
     const lv_color_t colour = palette_->ErrorColor(level);
     lv_obj_set_style_text_color(level_, colour, 0);
     lv_obj_set_style_border_color(container_, colour, 0);
 }
+
+} // namespace clarity

@@ -6,6 +6,9 @@
 #include "definitions/constants.h"
 #include "hal/board_io.h"
 
+namespace clarity
+{
+
 /**
  * @class Inputs
  * @brief Reads the input pins once per loop pass and feeds clarity::core::InputSampler (A-03)
@@ -66,3 +69,5 @@ class Inputs
     clarity::hal::BoardIo &gpio_;
     clarity::core::InputSampler sampler_;
 };
+
+} // namespace clarity

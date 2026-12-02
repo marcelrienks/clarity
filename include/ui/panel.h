@@ -7,6 +7,9 @@
 #include "clarity/core/types.h"
 #include "ui/theme.h"
 
+namespace clarity
+{
+
 /**
  * @class Panel
  * @brief Base for every screen panel (A-05): one LVGL tree per panel, created on Enter() and deleted on Exit()
@@ -25,7 +28,7 @@
  *    panel or widget object, so LVGL removes them when Exit() deletes the tree.
  * 4. Panels own no lv_timer. Time-based behaviour lives in Update(now).
  *
- * Splash, Key and Lock use this base; Oil, Error and Config are still legacy IPanel panels (rest of 5.5).
+ * Every panel derives from this base.
  */
 class Panel
 {
@@ -76,3 +79,5 @@ class Panel
     /// The root of the panel's LVGL tree and its only owner; nullptr while the panel is not entered
     lv_obj_t *screen_ = nullptr;
 };
+
+} // namespace clarity

@@ -9,6 +9,9 @@
 #include "ui/error_view.h"
 #include "ui/panel.h"
 
+namespace clarity
+{
+
 /**
  * @class ErrorPanel
  * @brief Shows the pending errors one at a time, most severe first
@@ -46,3 +49,5 @@ class ErrorPanel : public Panel
     clarity::core::ErrorLog &log_;
     ErrorView view_;
 };
+
+} // namespace clarity

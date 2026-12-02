@@ -2,6 +2,9 @@
 
 #include <cstdint>
 
+namespace clarity
+{
+
 /**
  * @file unit_converter.h
  * @brief Utility class for converting between different units of measurement
@@ -14,7 +17,6 @@
 namespace unit_converter
 {
 
-// ========== Pressure Conversions ==========
 // Base unit: Bar
 
 /**
@@ -57,7 +59,6 @@ constexpr float KpaToBar(float kpa)
     return kpa / 100.0f;
 }
 
-// ========== Temperature Conversions ==========
 // Base unit: Celsius
 
 /**
@@ -79,8 +80,6 @@ constexpr float FahrenheitToCelsius(float fahrenheit)
 {
     return (fahrenheit - 32.0f) * 5.0f / 9.0f;
 }
-
-// ========== Integer Conversion Helpers ==========
 
 /**
  * @brief Convert pressure from Bar to PSI (integer)
@@ -113,3 +112,5 @@ inline int32_t CelsiusToFahrenheitInt(int32_t celsius)
 }
 
 } // namespace unit_converter
+
+} // namespace clarity

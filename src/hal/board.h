@@ -14,11 +14,9 @@
 /// ADC range (0 to 4095).
 namespace clarity::hal::board
 {
-// ========== Analog inputs (ADC) ==========
 constexpr int PIN_OIL_PRESSURE = 36;    ///< oil pressure sender
 constexpr int PIN_OIL_TEMPERATURE = 39; ///< oil temperature sender
 
-// ========== Digital inputs ==========
 constexpr int PIN_KEY_PRESENT = 25;     ///< key present
 constexpr int PIN_KEY_NOT_PRESENT = 26; ///< key not present
 constexpr int PIN_LOCK = 27;            ///< lock state
@@ -26,11 +24,9 @@ constexpr int PIN_LIGHTS = 33;          ///< vehicle lights
 constexpr int PIN_INPUT_BUTTON = 32;    ///< the single navigation button
 constexpr int PIN_DEBUG_ERROR = 34;     ///< debug error trigger (development only)
 
-// ========== ADC ==========
 constexpr int ADC_RESOLUTION_BITS = 12; ///< 0 to 4095
 constexpr int ADC_ATTENUATION_DB = 3;   ///< Arduino ADC_11db (enum value 3), about 0 to 3.3 V full scale
 
-// ========== Display geometry ==========
 constexpr int SCREEN_WIDTH = 240;
 constexpr int SCREEN_HEIGHT = 240;
 constexpr int SCREEN_OFFSET_X = 0;
@@ -42,7 +38,6 @@ constexpr int BYTES_PER_PIXEL = 2; ///< RGB565
 /// always run at (restructure.md Q-15), so wiring the setting changes nothing on a default device.
 constexpr int BACKLIGHT_FULL_PWM = 100;
 
-// ========== Display SPI bus ==========
 constexpr spi_host_device_t SPI_HOST_ID = SPI2_HOST;
 constexpr int PIN_SCLK = 18;
 constexpr int PIN_MOSI = 23;
