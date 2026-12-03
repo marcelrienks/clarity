@@ -11,17 +11,16 @@ namespace clarity
 
 /**
  * @class Inputs
- * @brief Reads the input pins once per loop pass and feeds clarity::core::InputSampler (A-03)
+ * @brief Reads the input pins once per loop pass and feeds clarity::core::InputSampler
  *
  * @details Nothing here uses interrupts or reports events itself: the loop calls Sample() once,
  * then reads Vehicle(), Button() and DebugErrorEdge(). Begin() seeds every input from its first
  * raw read, so a key or lock that is active at boot is seen at once and the "no splash" decision
- * (restructure.md 2.1) can use it. The debug error line (GPIO 34) is read only with CLARITY_DEBUG;
+ * can use it. The debug error line (GPIO 34) is read only with CLARITY_DEBUG;
  * it has no internal pull (see InputSampler for the stability rule).
  *
- * Registers the Button configuration section (debounce and long press times); the loop reads the long
- * press time every pass and passes it to SetButtonThresholds(). The debounce comes from the typed settings
- * (SetButtonDebounce()).
+ * The long press time is passed to SetButtonThresholds() every pass by the loop. The debounce comes from the typed
+ * settings (SetButtonDebounce()).
  */
 class Inputs
 {

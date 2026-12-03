@@ -25,4 +25,12 @@ inline constexpr float TEMPERATURE_PULLUP_SUPPLY_MV = 3300.f;
 inline constexpr LinearTransfer PRESSURE_TRANSFER{bosch_0261230482::PRESSURE_MV_LOW * PRESSURE_DIVIDER_RATIO,
                                                   bosch_0261230482::PRESSURE_MV_HIGH * PRESSURE_DIVIDER_RATIO, 0.f,
                                                   bosch_0261230482::PRESSURE_BAR_MAX};
+
+/// Plausibility limits in millivolts at the pin (Q-18). The ESP32 ADC at 11 dB saturates near 3100 mV, so an upper
+/// limit of 3200 mV could never be exceeded and an open NTC (pin pulled to 3300 mV) or a pressure sender stuck at
+/// 5 V (3333 mV at the pin) would read as plausible. The upper limits sit between the highest legitimate reading
+/// and saturation: 3050 mV is above the pressure full-scale point (3000 mV) and the NTC at -40 C (about 2990 mV).
+/// Below the lower limit is a short; the pressure sender never goes under 0.5 V (333 mV at the pin).
+inline constexpr PlausibleRange PRESSURE_LIMITS{150, 3050};
+inline constexpr PlausibleRange TEMPERATURE_LIMITS{20, 3050};
 } // namespace clarity::core::front_end

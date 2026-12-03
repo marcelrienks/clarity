@@ -15,8 +15,8 @@ steps:
       part-id: trigger_btn4  # GPIO 33 - Lights
       control: pressed
       value: 1
-  - wait-serial: '[T] LightsOnActivate() - Setting NIGHT theme'
-  - wait-serial: '[T] StyleManager: Theme applied: Night'
+  - wait-serial: '[T] Lights: on'
+  - wait-serial: '[T] Theme applied: Night'
   - delay: 300ms
 
   # Step 15: Open Config with the lights on
@@ -25,9 +25,9 @@ steps:
       control: pressed
       value: 1
   # Long press fires while held, so wait before releasing
-  - wait-serial: '[T] Long press triggered during hold'
+  - wait-serial: '[T] Button: long'
   - wait-serial: '[T] Panel transition requested: ConfigPanel'
-  - wait-serial: '[T] ConfigPanel loaded successfully'
+  - wait-serial: '[T] Panel loaded: ConfigPanel'
   - set-control:
       part-id: btn1
       control: pressed
@@ -40,8 +40,8 @@ steps:
       part-id: trigger_btn4
       control: pressed
       value: 0
-  - wait-serial: '[T] LightsOffActivate() - Setting DAY theme'
-  - wait-serial: '[T] StyleManager: Theme applied: Day'
+  - wait-serial: '[T] Lights: off'
+  - wait-serial: '[T] Theme applied: Day'
   - delay: 300ms
 
   # Step 17: Lights on again gives Night, with no saved preference involved
@@ -49,8 +49,8 @@ steps:
       part-id: trigger_btn4
       control: pressed
       value: 1
-  - wait-serial: '[T] LightsOnActivate() - Setting NIGHT theme'
-  - wait-serial: '[T] StyleManager: Theme applied: Night'
+  - wait-serial: '[T] Lights: on'
+  - wait-serial: '[T] Theme applied: Night'
   - delay: 300ms
 
   # Step 18: Display section holds no theme item
@@ -71,7 +71,7 @@ steps:
       control: pressed
       value: 1
   # Long press fires while held, so wait before releasing
-  - wait-serial: '[T] Long press triggered during hold'
+  - wait-serial: '[T] Button: long'
   - wait-serial: '[T] ConfigPanel: Section Display menu loaded'
   - set-control:
       part-id: btn1
@@ -84,7 +84,7 @@ steps:
       control: pressed
       value: 1
   # Long press fires while held, so wait before releasing
-  - wait-serial: '[T] Long press triggered during hold'
+  - wait-serial: '[T] Button: long'
   - wait-serial: '[T] ConfigPanel: Options menu for Brightness loaded'
   - set-control:
       part-id: btn1

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test event check (restructure.md 2.9, A-11): every '[T] ...' string a Wokwi scenario waits for must be printable
+"""Test event check: every '[T] ...' string a Wokwi scenario waits for must be printable
 by a constant in include/utilities/test_events.h, and log_t() may only be called with such a constant.
 
 A wait-serial string matches a test event format when the format, with each printf conversion standing for any text, can

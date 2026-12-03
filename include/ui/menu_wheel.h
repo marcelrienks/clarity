@@ -14,7 +14,7 @@ namespace clarity
 
 /**
  * @class MenuWheel
- * @brief The Config menu's 5-row fading list on a round screen (A-09)
+ * @brief The Config menu's 5-row fading list on a round screen
  *
  * @details Replaces the drawing half of `ConfigComponent`. It shows a title, five rows centred on the selected
  * item (wrapping around the list; rows further from the centre are smaller, fainter and darker) and a hint. It

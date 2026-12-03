@@ -4,7 +4,7 @@
 
 #include <driver/spi_common.h>
 
-/// Single source of truth for the board: pins, SPI bus and display geometry (A-06, D-16).
+/// Single source of truth for the board: pins, SPI bus and display geometry.
 /// Target: NodeMCU-32S (ESP32-WROOM-32) with a 1.28" round GC9A01 240x240 display.
 ///
 /// Everything is `constexpr` in a namespace, so nothing here can collide with Arduino names such as
@@ -35,7 +35,7 @@ constexpr bool SCREEN_RGB_ORDER = false;
 constexpr int BYTES_PER_PIXEL = 2; ///< RGB565
 
 /// Backlight PWM value (0 to 255) that the brightness setting calls 100 %. It is the level the device has
-/// always run at (restructure.md Q-15), so wiring the setting changes nothing on a default device.
+/// always run at (Q-15), so wiring the setting changes nothing on a default device.
 constexpr int BACKLIGHT_FULL_PWM = 100;
 
 constexpr spi_host_device_t SPI_HOST_ID = SPI2_HOST;

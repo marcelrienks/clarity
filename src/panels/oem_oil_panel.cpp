@@ -7,9 +7,7 @@
 namespace clarity
 {
 
-OemOilPanel::OemOilPanel(clarity::hal::BoardIo &gpio, clarity::core::ErrorLog &errors)
-    : pressure_sensor_(gpio, errors), temperature_sensor_(gpio, errors), pressure_gauge_(PRESSURE_GAUGE),
-      temperature_gauge_(TEMPERATURE_GAUGE)
+OemOilPanel::OemOilPanel() : pressure_gauge_(PRESSURE_GAUGE), temperature_gauge_(TEMPERATURE_GAUGE)
 {
 }
 
@@ -18,7 +16,7 @@ void OemOilPanel::Build(lv_obj_t *screen, Theme &theme)
     theme_ = &theme;
 
     settings_dirty_ = true;
-    ApplySensorSettings();
+    ApplyGaugeSettings();
 
     pressure_gauge_.Build(screen, theme);
     temperature_gauge_.Build(screen, theme);
@@ -33,7 +31,7 @@ void OemOilPanel::OnExit()
     theme_ = nullptr;
 }
 
-void OemOilPanel::Update(uint32_t now)
+void OemOilPanel::Update(uint32_t /*now*/)
 {
     if (!screen_)
     {
@@ -49,20 +47,16 @@ void OemOilPanel::Update(uint32_t now)
         temperature_gauge_.Restyle(theme_->Colors());
     }
 
-    ApplySensorSettings();
-
-    // The channels average samples over their window, so both sensors are sampled on every pass
-    pressure_sensor_.Update(now);
+    ApplyGaugeSettings();
 
     // A gauge that is still animating ignores readings, so only hand it a value when it is idle
-    if (!pressure_gauge_.Animating() && pressure_sensor_.HasValue())
+    if (!pressure_gauge_.Animating() && readings_.has_pressure)
     {
-        pressure_gauge_.AnimateTo(PressureScaleValue(pressure_sensor_.Bar()));
+        pressure_gauge_.AnimateTo(PressureScaleValue(readings_.pressure_bar));
     }
-    temperature_sensor_.Update(now);
-    if (!temperature_gauge_.Animating() && temperature_sensor_.HasValue())
+    if (!temperature_gauge_.Animating() && readings_.has_temperature)
     {
-        temperature_gauge_.AnimateTo(TemperatureScaleValue(temperature_sensor_.Celsius()));
+        temperature_gauge_.AnimateTo(TemperatureScaleValue(readings_.temperature_c));
     }
 }
 
@@ -105,9 +99,9 @@ void OemOilPanel::ApplySettings(const clarity::core::Settings &settings)
     settings_dirty_ = true;
 }
 
-/// Hands the settings to the sensors and gauges when they changed (D-05a to e): per-sensor unit, sample rate,
-/// offset and scale, and the gauge dead-band
-void OemOilPanel::ApplySensorSettings()
+/// Hands the gauge dead-band to the gauges when the settings changed. Sample rate, offset and scale go to
+/// OilSensors
+void OemOilPanel::ApplyGaugeSettings()
 {
     if (!settings_dirty_)
     {
@@ -115,19 +109,8 @@ void OemOilPanel::ApplySensorSettings()
     }
     settings_dirty_ = false;
 
-    const auto &p = settings_.pressure;
-    const auto &t = settings_.temperature;
-
-    pressure_sensor_.SetUpdateRate(p.sampleMs);
-    pressure_sensor_.SetCalibration(p.offset, p.scale);
-    pressure_gauge_.SetDeadbandPercent(p.deadbandPct);
-
-    temperature_sensor_.SetUpdateRate(t.sampleMs);
-    temperature_sensor_.SetCalibration(t.offset, t.scale);
-    temperature_gauge_.SetDeadbandPercent(t.deadbandPct);
-
-    log_t(test_events::SENSOR_SETTINGS_UPDATED_PRESSURE_MS_TEMP_MS, clarity::core::ToString(p.unit), p.sampleMs,
-          clarity::core::ToString(t.unit), t.sampleMs);
+    pressure_gauge_.SetDeadbandPercent(settings_.pressure.deadband_pct);
+    temperature_gauge_.SetDeadbandPercent(settings_.temperature.deadband_pct);
 }
 
 } // namespace clarity

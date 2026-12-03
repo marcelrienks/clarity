@@ -6,24 +6,24 @@
 
 namespace clarity::core
 {
-/// One row of a section menu: a setting with a fixed list of choices (Q-14, A-07).
+/// One row of a section menu: a setting with a fixed list of choices (Q-14).
 /// Choices are addressed by index into the typed list in `setting_options`, so a value outside the list
 /// (for example `PanelId::Error` as the default panel) cannot be offered or stored.
 struct SettingField
 {
     const char *label;
-    size_t optionCount;
-    const char *const *optionLabels; ///< `optionCount` display strings, same order as the option list
-    bool toggle;                     ///< true/false setting: the panel flips it instead of opening a list
-    size_t (*get)(const Settings &); ///< index of the current value, or `optionCount` if it is not in the list
-    bool (*set)(Settings &, size_t); ///< false (and no change) when the index is out of range
+    size_t option_count;
+    const char *const *option_labels; ///< `option_count` display strings, same order as the option list
+    bool toggle;                      ///< true/false setting: the panel flips it instead of opening a list
+    size_t (*get)(const Settings &);  ///< index of the current value, or `option_count` if it is not in the list
+    bool (*set)(Settings &, size_t);  ///< false (and no change) when the index is out of range
 };
 
 struct SettingSection
 {
     const char *title;
     const SettingField *fields;
-    size_t fieldCount;
+    size_t field_count;
 };
 
 namespace settings_menu_detail
@@ -109,21 +109,21 @@ template <typename Binding> struct Field
         }                                                                                                              \
     }
 
-CLARITY_BINDING(DebounceB, debounceMs, DEBOUNCE_MS);
-CLARITY_BINDING(LongPressB, longPressMs, LONG_PRESS_MS);
-CLARITY_BINDING(BrightnessB, brightnessPct, BRIGHTNESS_PCT);
+CLARITY_BINDING(DebounceB, debounce_ms, DEBOUNCE_MS);
+CLARITY_BINDING(LongPressB, long_press_ms, LONG_PRESS_MS);
+CLARITY_BINDING(BrightnessB, brightness_pct, BRIGHTNESS_PCT);
 CLARITY_BINDING(PressUnitB, pressure.unit, PRESSURE_UNITS);
-CLARITY_BINDING(PressRateB, pressure.sampleMs, SAMPLE_MS);
+CLARITY_BINDING(PressRateB, pressure.sample_ms, SAMPLE_MS);
 CLARITY_BINDING(PressOffsetB, pressure.offset, OFFSETS);
 CLARITY_BINDING(PressScaleB, pressure.scale, SCALES);
-CLARITY_BINDING(PressDeadbandB, pressure.deadbandPct, DEADBAND_PCT);
+CLARITY_BINDING(PressDeadbandB, pressure.deadband_pct, DEADBAND_PCT);
 CLARITY_BINDING(TempUnitB, temperature.unit, TEMPERATURE_UNITS);
-CLARITY_BINDING(TempRateB, temperature.sampleMs, SAMPLE_MS);
+CLARITY_BINDING(TempRateB, temperature.sample_ms, SAMPLE_MS);
 CLARITY_BINDING(TempOffsetB, temperature.offset, OFFSETS);
 CLARITY_BINDING(TempScaleB, temperature.scale, SCALES);
-CLARITY_BINDING(TempDeadbandB, temperature.deadbandPct, DEADBAND_PCT);
-CLARITY_BINDING(SplashMsB, splashMs, SPLASH_MS);
-CLARITY_BINDING(DefaultPanelB, defaultPanel, DEFAULT_PANELS);
+CLARITY_BINDING(TempDeadbandB, temperature.deadband_pct, DEADBAND_PCT);
+CLARITY_BINDING(SplashMsB, splash_ms, SPLASH_MS);
+CLARITY_BINDING(DefaultPanelB, default_panel, DEFAULT_PANELS);
 #undef CLARITY_BINDING
 
 /// Show Splash is a bool: index 0 = true, 1 = false
@@ -131,7 +131,7 @@ struct ShowSplashB
 {
     static size_t Get(const Settings &s) noexcept
     {
-        return s.showSplash ? 0 : 1;
+        return s.show_splash ? 0 : 1;
     }
     static bool Set(Settings &s, size_t i) noexcept
     {
@@ -139,7 +139,7 @@ struct ShowSplashB
         {
             return false;
         }
-        s.showSplash = (i == 0);
+        s.show_splash = (i == 0);
         return true;
     }
 };
@@ -181,7 +181,7 @@ inline constexpr SettingField SYSTEM_FIELDS[] = {
     }
 
 /// The Config menu (Q-14). Sections are sorted by title, as today. There is no `system.update_rate` (Q-16) and
-/// no way to choose `DiagnosticPanel` (D-07). Section titles are the existing display names (constants.h).
+/// no way to choose `DiagnosticPanel`. Section titles are the existing display names (constants.h).
 inline constexpr SettingSection SETTINGS_MENU[] = {
     CLARITY_SECTION("Button", BUTTON_FIELDS),           CLARITY_SECTION("Display", DISPLAY_FIELDS),
     CLARITY_SECTION("Oil Press.", OIL_PRESSURE_FIELDS), CLARITY_SECTION("Oil Temp.", OIL_TEMPERATURE_FIELDS),

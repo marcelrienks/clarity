@@ -1,10 +1,17 @@
 name: CI
 
+# A pull request runs once, through pull_request. push covers main and tags only, so a branch with an open pull
+# request is not built twice
 on:
   push:
+    branches: [main]
+    tags: ['*']
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -22,9 +29,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
@@ -34,7 +41,7 @@ jobs:
       - name: Formatting
         run: tools/check_format.sh
 
-      - name: Layering (lib/core has no platform includes)
+      - name: Layering (core has no platform includes, UI does not reach hal)
         run: tools/check_layering.sh
 
       - name: Test events (every scenario wait-serial has a log_t)
@@ -45,14 +52,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
       - name: Cache PlatformIO
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.platformio
           key: pio-${{ runner.os }}-${{ env.PLATFORMIO_VERSION }}-${{ hashFiles('platformio.ini') }}
@@ -76,14 +83,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
       - name: Cache PlatformIO
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.platformio
           key: pio-${{ runner.os }}-${{ env.PLATFORMIO_VERSION }}-${{ hashFiles('platformio.ini') }}
@@ -105,14 +112,14 @@ jobs:
       matrix:
         env: [release, debug-upload, debug-local, test-wokwi, test-wokwi-release, test-wokwi-splash, test-wokwi-failinit]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
       - name: Cache PlatformIO
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.platformio
           key: pio-${{ runner.os }}-${{ env.PLATFORMIO_VERSION }}-${{ hashFiles('platformio.ini') }}
@@ -136,7 +143,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload firmware
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: firmware-${{ matrix.env }}
           path: |
@@ -146,7 +153,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # One full run costs about 9 Wokwi CI minutes (8 scenario parts), so it runs on
+  # One full run costs about 11 Wokwi CI minutes (9 scenario parts), so it runs on
   # pull requests only, never on drafts or forks (no access to the token there).
   wokwi:
     name: Wokwi scenario
@@ -161,7 +168,7 @@ jobs:
     env:
       WOKWI_CLI_TOKEN: ${{ secrets.WOKWI_CLI_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Check token
         run: |
@@ -171,25 +178,25 @@ jobs:
           fi
 
       - name: Download test-wokwi firmware
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: firmware-test-wokwi
           path: .pio/build/test-wokwi
 
       - name: Download test-wokwi-release firmware
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: firmware-test-wokwi-release
           path: .pio/build/test-wokwi-release
 
       - name: Download test-wokwi-splash firmware
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: firmware-test-wokwi-splash
           path: .pio/build/test-wokwi-splash
 
       - name: Download test-wokwi-failinit firmware
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: firmware-test-wokwi-failinit
           path: .pio/build/test-wokwi-failinit

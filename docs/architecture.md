@@ -19,6 +19,7 @@ flowchart TB
     subgraph app["src/app (composition root)"]
         App
         Inputs
+        OilSensors["OilSensors (OilPressureSensor, OilTemperatureSensor)"]
         SettingsService
     end
     subgraph ui["src/ui, src/panels (LVGL)"]
@@ -34,13 +35,17 @@ flowchart TB
     subgraph core["lib/core (pure C++, host-tested)"]
         InputSampler["InputSampler, DebouncedInput, ButtonFsm"]
         DisplayPolicy["ResolveDisplay, EffectiveTheme"]
-        AnalogChannel["AnalogChannel, transfers"]
+        AnalogChannel["AnalogChannel, transfers, front end limits"]
+        BootGuard["BootGuard"]
+        Navigator["Navigator (panel decisions)"]
         Settings["Settings, SettingsStore, SettingsMenu, MenuNavigator"]
         ErrorLog
         KeyValueStore
     end
     App --> ui
     App --> hal
+    OilSensors --> BoardIo
+    App -- "OilReadings (by value)" --> ScreenManager
     App --> core
     ui --> core
     hal --> core
@@ -51,10 +56,10 @@ flowchart TB
 |---|---|---|---|
 | core | `lib/core` | C++ standard library | Arduino, LVGL, FreeRTOS, ESP-IDF |
 | hal | `src/hal` | core, Arduino, IDF, LovyanGFX | LVGL (except `DisplayDriver`), ui |
-| ui | `src/ui`, `src/panels`, `src/sensors` | core, LVGL | hal pins, Arduino I/O |
-| app | `src/app`, `src/main.cpp` | everything | |
+| ui | `src/ui`, `src/panels` | core, LVGL | hal, Arduino |
+| app | `src/app` (including `Inputs`, `SettingsService` and the oil sensors), `src/main.cpp` | everything | |
 
-`tools/check_layering.sh` fails CI if `lib/core` includes a platform header. Everything in `src` and `include` is in `namespace clarity`; `lib/core` is `clarity::core`.
+`tools/check_layering.sh` fails CI if `lib/core` includes a platform header, if `src/ui` or `src/panels` (and their headers) include a `hal/` header or `Arduino.h`, or if `src/hal` includes a `ui/` or `panels/` header. Everything in `src` and `include` is in `namespace clarity`; `lib/core` is `clarity::core`.
 
 Headers: `lib/core/include/clarity/core/`, and `include/` for firmware code (`include/panels`, `include/ui`, `include/app`, `include/utilities`, `include/definitions`). `lib/core` is compiled for both the firmware and the `native` test environment.
 
@@ -62,9 +67,9 @@ Headers: `lib/core/include/clarity/core/`, and `include/` for firmware code (`in
 
 `main.cpp` constructs `std::optional<clarity::App>` in `setup()`, calls `Begin()` and on failure `EnterFatalState()`; `loop()` calls `Tick()`.
 
-Construction order in `App`: `ErrorLog`, `BoardIo`, `DisplayDriver`, `SettingsService`, `Inputs`, `Theme`, `ScreenManager`. Constructors only wire references. `Begin()` does the work, LVGL first:
+Construction order in `App`: `ErrorLog`, `BoardIo`, `DisplayDriver`, `SettingsService`, `Inputs`, `OilSensors`, `Theme`, `ScreenManager`. Constructors only wire references. `Begin()` does the work, LVGL first:
 
-1. Log the reset reason; count unexpected resets (panic, watchdog) in RTC memory (H-03); enable the loop watchdog (H-02).
+1. Log the reset reason; `BootGuard::OnBoot()` counts unexpected resets (panic, watchdog) in RTC memory (H-03, Q-19); enable the loop watchdog (H-02).
 2. `DisplayDriver::Begin()` (`lv_init`, panel, buffers). Failure is fatal.
 3. `BoardIo::Begin()` (ADC resolution and attenuation).
 4. `SettingsService::Begin()`: NVS, load, migrate.
@@ -78,6 +83,7 @@ One `Tick()`:
 sequenceDiagram
     participant L as loop
     participant I as Inputs
+    participant O as OilSensors
     participant S as ScreenManager
     participant P as Panel
     participant E as ErrorLog
@@ -86,19 +92,29 @@ sequenceDiagram
     S->>P: OnButton(event)
     P-->>S: NavIntent (kept)
     L->>E: Expire(now)
+    L->>O: Update(now)
     L->>S: Apply(vehicle, errors active)
     Note over S: at most one transition, then theme
-    L->>S: Update(now)
+    L->>O: Readings()
+    L->>S: Update(now, readings)
     S->>P: Update(now)
     L->>L: lv_timer_handler() (the only call)
     L->>L: delay(1..10 ms)
 ```
 
-The debug error button, injected test errors and settings changes (a revision counter on `SettingsService`) are handled in the same pass, before `Apply()`.
+The debug error button, injected test errors, the oil sensors and settings changes (a revision counter on `SettingsService`) are handled in the same pass, before `Apply()`, so a sensor warning is seen in the pass that raises it.
 
 ### Fatal state (H-01)
 
-If `Begin()` fails, `EnterFatalState()` shows a minimal LVGL fault screen (`System fault F<code>`) when the display came up. `Tick()` then does nothing but wait and restart after 10 s. A counter in RTC memory stops the restarts after 3 consecutive failed starts; a power cycle resets it.
+If `Begin()` fails, `EnterFatalState()` shows a minimal LVGL fault screen (`System fault F<code>`) when the display came up. `Tick()` then does nothing but wait and restart after 10 s.
+
+`core::BootGuard` (state in RTC memory, which survives every reset except a power cycle) counts consecutive failed starts (Q-19). A start fails when init fails, or when a panic or watchdog reset happens before the device has run for 30 s. The count returns to zero once `Tick()` sees 30 s of uptime, so a crash after a long good run is not counted. At 3 failed starts the restarts stop and the device stays on the fault screen until power is cycled. A power-on reset clears the state explicitly.
+
+| Code | Meaning |
+|---|---|
+| F01 | Display init failed |
+| F02 | Init failure forced by the test build |
+| F03 | Crash loop: 3 panic or watchdog resets in a row before 30 s of uptime |
 
 ## Input and display decisions (lib/core)
 
@@ -114,8 +130,9 @@ If `Begin()` fails, `EnterFatalState()` shows a minimal LVGL fault screen (`Syst
 
 - `Panel` base: `Enter(theme)` creates the screen, calls `Build()` and loads it; `Exit()` deletes the screen and everything on it. Only `Exit()` deletes LVGL objects. Panels own no `lv_timer`; time-based work lives in `Update(now)`.
 - Swap order: the next panel is entered (loading its screen) before the previous one is exited, so the active screen is never the one being deleted.
-- A panel's `OnButton()` returns a `NavIntent` (`None`, `OpenConfig`, `ExitConfig`, `ClearErrors`). `ScreenManager` applies it on the next `Apply()`.
-- `Apply()` compares `ResolveDisplay()` with what is shown and performs at most one transition: an override load, or restoration (the override still active, else the user panel, no splash).
+- The decisions are in `core::Navigator` (`lib/core`, tested in `test_navigator`), the shell is `ScreenManager`. `Navigator::Step(vehicle, errors_active, splash_finished)` returns a `NavStep`: the events it decided in order (each log line, theme change and requested transition) and at most one panel to load. `ScreenManager` logs the events as the `[T]` lines, applies the theme and performs the load. No LVGL and no logging in the navigator.
+- A panel's `OnButton()` returns a `NavIntent` (`None`, `OpenConfig`, `ExitConfig`, `ClearErrors`), which `ScreenManager` hands to `Navigator::OnIntent()`; the navigator acts on it in the next `Step()`.
+- `Step()` compares `ResolveDisplay()` with what is shown and plans at most one transition: an override load, or restoration (the override still active, else the user panel, no splash). A later request in the same pass replaces an earlier one (splash target, then the intent, then the key and lock lines, then errors).
 - The splash reports `Finished()`; overrides wait for it (Q-06). Config is modal over the user panel, so Exit and restoration both return to the user panel.
 - While the error panel is shown, key and lock changes are tracked and acted on when it is left.
 - A key state change reloads the key panel in place (recolour). The theme is applied every pass.
@@ -124,11 +141,11 @@ Widgets (`Gauge`, `IconView`, `MenuWheel`, `ErrorView`) hold non-owning `lv_obj_
 
 ## Sensing
 
-`OilPressureSensor` and `OilTemperatureSensor` each wrap a `core::AnalogChannel`:
+`OilSensors` (app) owns `OilPressureSensor` and `OilTemperatureSensor` and samples both on every `Tick()`, whichever panel is shown (Q-21): a sensor warning can therefore raise the error panel over Key, Lock or Config, and the filters stay current. `OilSensors::Readings()` returns a plain `core::OilReadings`, which `ScreenManager::Update()` hands to the oil panel by value; the panel does the scale mapping and the gauge dead-band only. `OilSensors::ApplySettings()` passes each sensor's sample period, offset and scale. Each sensor wraps a `core::AnalogChannel`:
 
 1. `BoardIo::AnalogReadMilliVolts()` (eFuse-calibrated).
 2. Window average over the sample period (per-sensor setting), then an IIR filter.
-3. Plausibility limits on the window mean; outside them one `SensorImplausible` warning per episode, and the last good value is held.
+3. Plausibility limits on the window mean (`PRESSURE_LIMITS`, `TEMPERATURE_LIMITS` in `analog_front_end.h`); outside them one `SensorImplausible` warning per episode, and the last good value is held. The upper limit is 3050 mV, under the ADC saturation near 3100 mV, so an open NTC (3300 mV) or a pressure sender stuck at 5 V (3333 mV) reads as saturated and is rejected (Q-18).
 4. Transfer function (`LinearTransfer` for pressure, a `TableTransfer` built from the NTC datasheet for temperature), then calibration offset and scale in engineering units (bar, °C).
 
 The sender data is in `bosch_0261230482.h`, the board's divider and pull-up in `analog_front_end.h` (circuit in [hardware.md](hardware.md)). The oil panel maps bar × 10 and °C onto the gauge scales (0 to 60 and 0 to 120) with a clamp. The unit settings are not used by the sensors (Q-03).
@@ -137,8 +154,9 @@ The sender data is in `bosch_0261230482.h`, the board's divider and pull-up in `
 
 - `Settings` is one typed struct with defaults. `setting_options` lists the allowed values per field; anything else is invalid on load and replaced by the default (`[T] Invalid stored setting replaced by default`).
 - `SettingsStore` reads and writes through `KeyValueStore`, keeping the existing NVS layout: namespace `cfg_<section>` (15 characters at most), the original key names and types. `cfg_meta/schema` records the migration level. Migration 1 resets the previously dead settings (Q-15, Q-16).
+- `SettingsStore::Save()` writes only the fields that differ from what the store holds (what `Load()` returned or the last successful save), so the Config menu's save after each choice costs one NVS write instead of one per setting. A field whose write failed is written again by the next save; the schema marker is written only until it is recorded. (The IDF NVS source is not part of the toolchain package here, so whether it skips an unchanged value itself was not confirmed; the store does not rely on it.)
 - `SettingsService` (app) owns the store and the current `Settings`, saves on change and exposes a `Revision()`; `App` applies a revision change to the backlight, the button debounce and the oil panel.
-- `SETTINGS_MENU` is a static `constexpr` table of sections and fields. `MenuNavigator` (pure) holds the menu position; `ConfigPanel` only draws it. See [config.md](config.md).
+- `SETTINGS_MENU` is a static `constexpr` table of sections and fields. `core::ConfigMenu` (pure, host-tested) holds the menu state: the level (`MenuNavigator`), the rows of each level, the highlighted row and what a long press does (`MenuAction`); `ConfigPanel` only draws it, logs the `[T]` lines and writes the value the action asks for. See [config.md](config.md).
 
 ## Errors
 
@@ -149,13 +167,14 @@ The sender data is in `bosch_0261230482.h`, the board's divider and pull-up in `
 - Warnings expire after 10 s (`Expire(now)` runs every pass). `DismissAt()` removes a warning or error and only marks a critical error acknowledged; it stays until `Clear()`.
 - `Revision()` changes with the contents, so `ErrorView` redraws only when needed.
 - Any entry makes `ResolveDisplay()` ask for the error panel (after the splash). Short press views and removes the current entry; the last one clears the log and restores. Long press clears all.
-- Reporters: `ReportError(log, level, source, message)` for unclassified faults (logs `[T] Error reported: <LEVEL>`), and `ErrorLog::Report()` with a `Fault` code (`NvsWriteFailed`, `SensorImplausible`, `UnexpectedReset`, `DebugTest`).
+- Reporters: `ReportError(log, level, source, message)` for unclassified faults (logs `[T] Error reported: <LEVEL>`), and `ErrorLog::Report()` with a `Fault` code (`NvsWriteFailed`, `NvsUnavailable`, `SensorImplausible`, `UnexpectedReset`, `DebugTest`).
 - Do not wrap `setup()` or `loop()` in try/catch: Arduino's crash reporting over serial depends on it. The task watchdog covers a hung `Tick()`.
 
 ## Logging and the test contract
 
 - `log_e/w/i/d/v` are the Arduino core's, controlled by `CORE_DEBUG_LEVEL`.
 - `log_t(fmt, ...)` prints `[T] <message>` regardless of `CORE_DEBUG_LEVEL`. It exists only with `TEST_LOGS` (the `test-wokwi*` and `debug-local` envs) and is `((void)0)` otherwise. It suppresses an immediate repeat of the same line.
+- `[T]` lines are short events, one per happening, in the form `Area: what happened` (`Button: long`, `Override: key present`, `Override cleared: lock`, `Restore: OemOilPanel`, `Panel loaded: KeyPanel`, `Lights: on`, `Theme applied: Night`). A line that is only a step of another one is not printed. The constants in `test_events.h` are named after their text. A line repeated back to back is suppressed by `log_t`, so a scenario must not wait for the same line twice in a row without something else printed between.
 - Every `[T]` format is an `inline constexpr char` in `include/utilities/test_events.h` and `log_t` takes only one of them. The Wokwi scenarios wait for these lines, so they are an interface: change a string and its scenario in the same commit.
 - `tools/check_test_events.py` (CI `lint` job) fails if a scenario waits for a string no constant can print, if `log_t` gets a literal or unknown constant, or if a constant is unused.
 - No hot-path `log_v`. Debug builds log the heap budget at boot and every 60 s, and the worst `Tick()` once it passes 20 ms.

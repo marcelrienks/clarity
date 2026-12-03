@@ -1,4 +1,4 @@
-# Checks follow docs/restructure.md section 7.6. Third-party code (include/icons, lv_conf.h) is
+# Checks follow docs/standards.md. Third-party code (include/icons, lv_conf.h) is
 # excluded by HeaderFilterRegex and by not passing those files to the tool.
 Checks: >
   -*,
@@ -33,7 +33,7 @@ Checks: >
 #  - bugprone-throwing-static-initialization, performance-enum-size, readability-redundant-lambda-parameter-list,
 #    readability-redundant-nested-if: newer than the clang-tidy that pio check ships, or style-only noise
 
-HeaderFilterRegex: '^(src|lib/core|include/(components|definitions|factories|handlers|hardware|interfaces|managers|panels|providers|sensors|utilities))/|^include/main\.h'
+HeaderFilterRegex: '^(src|lib/core|include/(app|definitions|panels|ui|utilities))/'
 
 # Naming encodes docs/standards.md: PascalCase types and functions, snake_case variables and
 # parameters, snake_case members with a trailing underscore, UPPER_CASE constants.
@@ -47,6 +47,7 @@ CheckOptions:
   - { key: readability-identifier-naming.MethodCase,              value: CamelCase }
   - { key: readability-identifier-naming.VariableCase,            value: lower_case }
   - { key: readability-identifier-naming.ParameterCase,           value: lower_case }
+  - { key: readability-identifier-naming.PublicMemberCase,        value: lower_case }
   - { key: readability-identifier-naming.PrivateMemberCase,       value: lower_case }
   - { key: readability-identifier-naming.PrivateMemberSuffix,     value: _ }
   - { key: readability-identifier-naming.ProtectedMemberCase,     value: lower_case }

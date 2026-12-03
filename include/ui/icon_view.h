@@ -7,7 +7,7 @@ namespace clarity
 
 /**
  * @class IconView
- * @brief One recoloured icon (A-09): the Key and Lock panels' only widget
+ * @brief One recoloured icon: the Key and Lock panels' only widget
  *
  * @details Replaces `KeyComponent` and `LockComponent`. The panel picks the icon and the colour (the key state
  * and the palette are the panel's business), so the view logs nothing and holds no theme.

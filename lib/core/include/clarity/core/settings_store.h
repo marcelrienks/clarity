@@ -10,7 +10,7 @@
 
 namespace clarity::core
 {
-/// NVS layout of the settings (restructure.md 2.5). Existing devices hold values under these exact
+/// NVS layout of the settings. Existing devices hold values under these exact
 /// namespaces, keys and types, so they must not change.
 namespace settings_keys
 {
@@ -29,11 +29,12 @@ inline constexpr const char *BRIGHTNESS = "brightness";       ///< int
 inline constexpr const char *UNIT = "unit";                   ///< string
 inline constexpr const char *OFFSET = "offset";               ///< float
 inline constexpr const char *SCALE = "scale";                 ///< float
-inline constexpr const char *DEADBAND = "deadband";           ///< int (D-05e: short key, the old dotted key never fit)
-inline constexpr const char *DEBOUNCE = "debounce_ms";        ///< int
-inline constexpr const char *LONG_PRESS = "long_press_ms";    ///< int
-inline constexpr const char *DURATION = "duration";           ///< string, e.g. "1500"
-inline constexpr const char *SCHEMA = "schema";               ///< int, in META
+inline constexpr const char *DEADBAND =
+    "deadband"; ///< int (short key: the old dotted key never fit the 15 character limit)
+inline constexpr const char *DEBOUNCE = "debounce_ms";     ///< int
+inline constexpr const char *LONG_PRESS = "long_press_ms"; ///< int
+inline constexpr const char *DURATION = "duration";        ///< string, e.g. "1500"
+inline constexpr const char *SCHEMA = "schema";            ///< int, in META
 
 /// Stored panel names: the legacy class names
 inline constexpr const char *PANEL_OIL = "OemOilPanel";
@@ -58,9 +59,9 @@ static_assert(FitsKeyLimit(settings_keys::DEFAULT_PANEL) && FitsKeyLimit(setting
 /// What Load() did, so the caller can report it
 struct SettingsLoadReport
 {
-    bool migrated = false;    ///< migration 1 ran
-    uint8_t rewritten = 0;    ///< invalid stored values replaced by defaults
-    bool writeFailed = false; ///< a migration or rewrite write failed (retried on the next boot)
+    bool migrated = false;     ///< migration 1 ran
+    uint8_t rewritten = 0;     ///< invalid stored values replaced by defaults
+    bool write_failed = false; ///< a migration or rewrite write failed (retried on the next boot)
 };
 
 /// Loads and saves Settings through a KeyValueStore. No heap allocation, no callbacks.
@@ -87,25 +88,25 @@ class SettingsStore
             char buf[24];
             if (kv_.GetString(SYSTEM, DEFAULT_PANEL, buf, sizeof(buf)))
             {
-                PanelId p = s.defaultPanel;
+                PanelId p = s.default_panel;
                 if (ParsePanel(buf, p))
                 {
-                    s.defaultPanel = p;
+                    s.default_panel = p;
                 }
                 else
                 {
-                    Rewrite(r, kv_.PutString(SYSTEM, DEFAULT_PANEL, PanelName(s.defaultPanel)));
+                    Rewrite(r, kv_.PutString(SYSTEM, DEFAULT_PANEL, PanelName(s.default_panel)));
                 }
             }
         }
-        LoadBool(SYSTEM, SHOW_SPLASH, s.showSplash);
-        LoadChoice(STYLE, BRIGHTNESS, s.brightnessPct, setting_options::BRIGHTNESS_PCT, r);
+        LoadBool(SYSTEM, SHOW_SPLASH, s.show_splash);
+        LoadChoice(STYLE, BRIGHTNESS, s.brightness_pct, setting_options::BRIGHTNESS_PCT, r);
 
         LoadSensor(PRESSURE, s.pressure, r);
         LoadSensor(TEMPERATURE, s.temperature, r);
 
-        LoadChoice(BUTTON, DEBOUNCE, s.debounceMs, setting_options::DEBOUNCE_MS, r);
-        LoadChoice(BUTTON, LONG_PRESS, s.longPressMs, setting_options::LONG_PRESS_MS, r);
+        LoadChoice(BUTTON, DEBOUNCE, s.debounce_ms, setting_options::DEBOUNCE_MS, r);
+        LoadChoice(BUTTON, LONG_PRESS, s.long_press_ms, setting_options::LONG_PRESS_MS, r);
 
         // splash: stored as a string
         {
@@ -116,11 +117,11 @@ class SettingsStore
                 if (ParseUint(buf, ms) && ms <= UINT16_MAX &&
                     IsOneOf(static_cast<uint16_t>(ms), setting_options::SPLASH_MS))
                 {
-                    s.splashMs = static_cast<uint16_t>(ms);
+                    s.splash_ms = static_cast<uint16_t>(ms);
                 }
                 else
                 {
-                    Rewrite(r, PutDuration(s.splashMs));
+                    Rewrite(r, PutDuration(s.splash_ms));
                 }
             }
         }
@@ -129,24 +130,49 @@ class SettingsStore
         {
             *report = r;
         }
+        saved_ = s;
+        has_saved_ = true;
         return s;
     }
 
-    /// Writes every setting and the schema marker. False when any write failed (the rest are still attempted).
+    /// Writes the settings that differ from what the store holds (what Load() returned or the last successful
+    /// Save()), and the schema marker when it is not recorded yet. Before the first Load() every setting is
+    /// written. A value whose write failed is written again by the next Save(). False when any write failed
+    /// (the rest are still attempted).
+    ///
+    /// Writing only the changes saves flash wear and write time: the Config menu saves after every choice, and
+    /// the NVS layer would otherwise be asked to rewrite all fields each time.
     bool Save(const Settings &s)
     {
         using namespace settings_keys;
         bool ok = true;
-        ok &= kv_.PutString(SYSTEM, DEFAULT_PANEL, PanelName(s.defaultPanel));
-        ok &= kv_.PutBool(SYSTEM, SHOW_SPLASH, s.showSplash);
-        ok &= kv_.PutInt32(STYLE, BRIGHTNESS, s.brightnessPct);
-        ok &= SaveSensor(PRESSURE, s.pressure);
-        ok &= SaveSensor(TEMPERATURE, s.temperature);
-        ok &= kv_.PutInt32(BUTTON, DEBOUNCE, s.debounceMs);
-        ok &= kv_.PutInt32(BUTTON, LONG_PRESS, s.longPressMs);
-        ok &= PutDuration(s.splashMs);
+        ok &= SaveField(saved_.default_panel, s.default_panel,
+                        [&] { return kv_.PutString(SYSTEM, DEFAULT_PANEL, PanelName(s.default_panel)); });
+        ok &= SaveField(saved_.show_splash, s.show_splash,
+                        [&] { return kv_.PutBool(SYSTEM, SHOW_SPLASH, s.show_splash); });
+        ok &= SaveField(saved_.brightness_pct, s.brightness_pct,
+                        [&] { return kv_.PutInt32(STYLE, BRIGHTNESS, s.brightness_pct); });
+        ok &= SaveSensor(PRESSURE, saved_.pressure, s.pressure);
+        ok &= SaveSensor(TEMPERATURE, saved_.temperature, s.temperature);
+        ok &=
+            SaveField(saved_.debounce_ms, s.debounce_ms, [&] { return kv_.PutInt32(BUTTON, DEBOUNCE, s.debounce_ms); });
+        ok &= SaveField(saved_.long_press_ms, s.long_press_ms,
+                        [&] { return kv_.PutInt32(BUTTON, LONG_PRESS, s.long_press_ms); });
+        ok &= SaveField(saved_.splash_ms, s.splash_ms, [&] { return PutDuration(s.splash_ms); });
         // Saved values are in the current layout: record it, or the next Load would migrate (and drop) them
-        ok &= kv_.PutInt32(META, SCHEMA, CURRENT_SCHEMA);
+        if (!schema_recorded_)
+        {
+            if (kv_.PutInt32(META, SCHEMA, CURRENT_SCHEMA))
+            {
+                schema_recorded_ = true;
+            }
+            else
+            {
+                ok = false;
+            }
+        }
+        // Without a Load() before, saved_ is only trusted once every field was written
+        has_saved_ |= ok;
         return ok;
     }
 
@@ -161,6 +187,7 @@ class SettingsStore
         int32_t schema = 0;
         if (kv_.GetInt32(META, SCHEMA, schema) && schema >= CURRENT_SCHEMA)
         {
+            schema_recorded_ = true;
             return;
         }
         bool ok = true;
@@ -178,8 +205,9 @@ class SettingsStore
         {
             ok = kv_.PutInt32(META, SCHEMA, CURRENT_SCHEMA);
         }
+        schema_recorded_ = ok;
         r.migrated = ok;
-        r.writeFailed |= !ok;
+        r.write_failed |= !ok;
     }
 
     /// Removes a key; a key that was never there counts as success
@@ -196,7 +224,7 @@ class SettingsStore
     static void Rewrite(SettingsLoadReport &r, bool ok)
     {
         ++r.rewritten;
-        r.writeFailed |= !ok;
+        r.write_failed |= !ok;
     }
 
     void LoadBool(const char *ns, const char *key, bool &field)
@@ -260,21 +288,38 @@ class SettingsStore
                 Rewrite(r, kv_.PutString(ns, UNIT, UnitName(s.unit)));
             }
         }
-        LoadChoice(ns, UPDATE_RATE, s.sampleMs, setting_options::SAMPLE_MS, r);
+        LoadChoice(ns, UPDATE_RATE, s.sample_ms, setting_options::SAMPLE_MS, r);
         LoadFloat(ns, OFFSET, s.offset, setting_options::OFFSETS, r);
         LoadFloat(ns, SCALE, s.scale, setting_options::SCALES, r);
-        LoadChoice(ns, DEADBAND, s.deadbandPct, setting_options::DEADBAND_PCT, r);
+        LoadChoice(ns, DEADBAND, s.deadband_pct, setting_options::DEADBAND_PCT, r);
     }
 
-    template <typename UnitT> bool SaveSensor(const char *ns, const SensorSettings<UnitT> &s)
+    /// Writes one field when it differs from what the store holds; the saved copy follows only a successful write,
+    /// so a failed one is tried again by the next Save()
+    template <typename T, typename PutFn> bool SaveField(T &saved, const T &value, PutFn put)
+    {
+        if (has_saved_ && saved == value)
+        {
+            return true;
+        }
+        if (!put())
+        {
+            return false;
+        }
+        saved = value;
+        return true;
+    }
+
+    template <typename UnitT>
+    bool SaveSensor(const char *ns, SensorSettings<UnitT> &saved, const SensorSettings<UnitT> &s)
     {
         using namespace settings_keys;
         bool ok = true;
-        ok &= kv_.PutString(ns, UNIT, UnitName(s.unit));
-        ok &= kv_.PutInt32(ns, UPDATE_RATE, s.sampleMs);
-        ok &= kv_.PutFloat(ns, OFFSET, s.offset);
-        ok &= kv_.PutFloat(ns, SCALE, s.scale);
-        ok &= kv_.PutInt32(ns, DEADBAND, s.deadbandPct);
+        ok &= SaveField(saved.unit, s.unit, [&] { return kv_.PutString(ns, UNIT, UnitName(s.unit)); });
+        ok &= SaveField(saved.sample_ms, s.sample_ms, [&] { return kv_.PutInt32(ns, UPDATE_RATE, s.sample_ms); });
+        ok &= SaveField(saved.offset, s.offset, [&] { return kv_.PutFloat(ns, OFFSET, s.offset); });
+        ok &= SaveField(saved.scale, s.scale, [&] { return kv_.PutFloat(ns, SCALE, s.scale); });
+        ok &= SaveField(saved.deadband_pct, s.deadband_pct, [&] { return kv_.PutInt32(ns, DEADBAND, s.deadband_pct); });
         return ok;
     }
 
@@ -305,7 +350,7 @@ class SettingsStore
         return p == PanelId::Config ? settings_keys::PANEL_CONFIG : settings_keys::PANEL_OIL;
     }
 
-    /// Only the offered panels parse; the legacy DiagnosticPanel is rejected (D-07)
+    /// Only the offered panels parse; the legacy DiagnosticPanel is rejected
     static bool ParsePanel(const char *s, PanelId &out) noexcept
     {
         if (std::strcmp(s, settings_keys::PANEL_OIL) == 0)
@@ -358,5 +403,8 @@ class SettingsStore
     }
 
     KeyValueStore &kv_;
+    Settings saved_{};             ///< What the store holds, per field; valid once has_saved_ is set
+    bool has_saved_ = false;       ///< Load() or Save() has run, so saved_ is known
+    bool schema_recorded_ = false; ///< The schema marker is in the store
 };
 } // namespace clarity::core

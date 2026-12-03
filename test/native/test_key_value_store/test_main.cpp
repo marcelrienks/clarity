@@ -18,7 +18,7 @@ static_assert(FitsKeyLimit("cfg_system"), "short key fits");
 static_assert(FitsKeyLimit("cfg_button_sens"), "15 characters fit");
 static_assert(!FitsKeyLimit("cfg_button_sensor"), "16 characters do not fit");
 static_assert(!FitsKeyLimit(""), "empty does not fit");
-static_assert(!FitsKeyLimit("oil_pressure_component.deadband_percent"), "the dotted D-05e key does not fit");
+static_assert(!FitsKeyLimit("oil_pressure_component.deadband_percent"), "the old dotted deadband key does not fit");
 
 // ---- key limit helper ----
 
@@ -181,7 +181,7 @@ void test_null_output_buffer_fails()
     TEST_ASSERT_FALSE(s.GetString("ns", "k", nullptr, 8));
 }
 
-// ---- NVS key limit (D-05e) ----
+// ---- NVS key limit ----
 
 void test_key_over_limit_is_refused_on_write_and_read()
 {

@@ -33,13 +33,13 @@ void KeyPanel::ApplyColor()
     // Inactive is treated as not present
     if (state_ == clarity::core::KeyState::Present)
     {
-        icon_.SetColor(theme_->Colors().keyPresent);
-        log_t(test_events::KEY_ICON_COLOR_SET_TO_GREEN);
+        icon_.SetColor(theme_->Colors().key_present);
+        log_t(test_events::KEY_ICON_GREEN);
     }
     else
     {
-        icon_.SetColor(theme_->Colors().keyNotPresent);
-        log_t(test_events::KEY_ICON_COLOR_SET_TO_RED);
+        icon_.SetColor(theme_->Colors().key_not_present);
+        log_t(test_events::KEY_ICON_RED);
     }
 }
 

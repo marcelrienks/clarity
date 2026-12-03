@@ -11,7 +11,7 @@ namespace clarity
  * @brief Test-only error injection for Wokwi runs of builds without CLARITY_DEBUG
  *
  * @details The debug error trigger (GPIO 34) only exists under CLARITY_DEBUG, but
- * some defects (D-03) only show in builds without it. With CLARITY_TEST_INJECT_ERROR
+ * some defects only show in builds without it. With CLARITY_TEST_INJECT_ERROR
  * defined, a rising edge on GPIO 34 reports one ERROR into the ErrorLog, the same
  * path a real fault takes. Without the flag both functions compile to nothing.
  *

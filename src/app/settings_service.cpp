@@ -14,8 +14,15 @@ void SettingsService::Begin()
         clarity::ReportError(errors_, clarity::core::ErrorLevel::Warning, "Settings",
                              "Storage was erased - settings reset to defaults");
     }
+    // Q-20: init (or the recovery erase) failed, so the device runs on defaults and cannot save. Say so now, not at the
+    // first failed save
+    if (nvs.error != ESP_OK)
+    {
+        clarity::ReportError(errors_, clarity::core::ErrorLevel::Warning, clarity::core::Fault::NvsUnavailable,
+                             "Settings", "Storage unavailable - using default settings, changes are not saved");
+    }
 #ifdef CLARITY_TEST_SEED_INVALID_PANEL
-    // Test only: store a removed panel name as the default panel (D-07)
+    // Test only: store a removed panel name as the default panel
     store_.PutString(clarity::core::settings_keys::SYSTEM, clarity::core::settings_keys::DEFAULT_PANEL,
                      "DiagnosticPanel");
 #endif
@@ -53,15 +60,15 @@ void SettingsService::LoadAndReport([[maybe_unused]] const char *what)
         log_w("Settings: %u invalid stored value(s) replaced by defaults", static_cast<unsigned>(report.rewritten));
         log_t(test_events::INVALID_STORED_SETTING_REPLACED_BY_DEFAULT);
     }
-    if (report.writeFailed)
+    if (report.write_failed)
     {
         log_w("Settings: a write failed, it is retried on the next boot");
     }
     log_i("Settings %s: brightness=%u debounce=%ums pressure=%u/%ums temperature=%u/%ums", what,
-          static_cast<unsigned>(settings_.brightnessPct), static_cast<unsigned>(settings_.debounceMs),
-          static_cast<unsigned>(settings_.pressure.deadbandPct), static_cast<unsigned>(settings_.pressure.sampleMs),
-          static_cast<unsigned>(settings_.temperature.deadbandPct),
-          static_cast<unsigned>(settings_.temperature.sampleMs));
+          static_cast<unsigned>(settings_.brightness_pct), static_cast<unsigned>(settings_.debounce_ms),
+          static_cast<unsigned>(settings_.pressure.deadband_pct), static_cast<unsigned>(settings_.pressure.sample_ms),
+          static_cast<unsigned>(settings_.temperature.deadband_pct),
+          static_cast<unsigned>(settings_.temperature.sample_ms));
 }
 
 } // namespace clarity

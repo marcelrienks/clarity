@@ -23,7 +23,7 @@ void SplashPanel::Build(lv_obj_t *screen, Theme &theme)
     lv_obj_align(label_, LV_ALIGN_CENTER, 0, 0);
     lv_obj_set_style_text_font(label_, &lv_font_montserrat_20, 0);
 
-    // Only the label fades, not the screen (A-05): a screen fade redraws the whole display every frame, which
+    // Only the label fades, not the screen: a screen fade redraws the whole display every frame, which
     // made fade frames so slow that a short press during the fade was not sampled
     FadeLabel(LV_OPA_TRANSP, LV_OPA_COVER);
 }
@@ -49,7 +49,7 @@ void SplashPanel::Update(uint32_t now)
     const uint32_t elapsed = now - phase_start_ms_; // unsigned: correct across the millis() wrap
 
 #ifdef CLARITY_TEST_SPLASH_INTERRUPT
-    // Test only (D-02): finish early, so the screen manager exits this panel while its fade-in is running
+    // Test only: finish early, so the screen manager exits this panel while its fade-in is running
     if (!interrupted_ && elapsed >= static_cast<uint32_t>(fade_ms_ / 2) && phase_ == Phase::FadeIn)
     {
         interrupted_ = true;
@@ -139,7 +139,7 @@ clarity::core::NavIntent SplashPanel::OnButton(clarity::core::ButtonEvent event)
 {
     if (event == clarity::core::ButtonEvent::Short)
     {
-        log_t(test_events::SPLASHPANEL_SHORT_PRESS_SKIPPING_TO_TARGET_PANEL);
+        log_t(test_events::SPLASH_SKIPPED);
         phase_ = Phase::Done;
         return clarity::core::NavIntent::None;
     }

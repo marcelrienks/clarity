@@ -45,7 +45,7 @@ If key or lock is already active at power-on, that panel shows directly, with no
 
 ## 6. Failed start
 
-If the display or another required step fails at boot, the screen shows `System fault F01` (display) and the device restarts after 10 s. After 3 failed starts in a row it stays on the fault screen until power is cycled.
+If the display or another required step fails at boot, the screen shows `System fault F01` (display) and the device restarts after 10 s. After 3 failed starts in a row it stays on the fault screen until power is cycled. The same happens after 3 panic or watchdog resets in a row before the device has run for 30 s (`F03`); a crash after 30 s of running does not count.
 
 ## 7. Unexpected reset
 

@@ -12,9 +12,9 @@ namespace clarity
 
 /**
  * @class SettingsService
- * @brief Owns the typed Settings: loads them from NVS and hands them out by value (A-07, D-05)
+ * @brief Owns the typed Settings: loads them from NVS and hands them out by value
  *
- * @details Begin() initialises NVS (H-05), runs the settings migration and loads. Consumers take a copy of
+ * @details Begin() initialises NVS, runs the settings migration and loads. Consumers take a copy of
  * Get() and compare Revision() to notice a change; nothing calls back. The Config panel edits the Settings
  * through Update(), which saves them and bumps the revision.
  */

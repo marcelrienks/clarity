@@ -68,6 +68,7 @@ void test_nav_intent_names()
 void test_fault_names()
 {
     TEST_ASSERT_EQUAL_STRING("NvsWriteFailed", ToString(Fault::NvsWriteFailed));
+    TEST_ASSERT_EQUAL_STRING("NvsUnavailable", ToString(Fault::NvsUnavailable));
     TEST_ASSERT_EQUAL_STRING("SensorImplausible", ToString(Fault::SensorImplausible));
     TEST_ASSERT_EQUAL_STRING("DebugTest", ToString(Fault::DebugTest));
     TEST_ASSERT_EQUAL_STRING("UnexpectedReset", ToString(Fault::UnexpectedReset));

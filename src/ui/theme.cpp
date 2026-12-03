@@ -13,31 +13,31 @@ using clarity::core::ThemeId;
 constexpr Palette DAY_PALETTE{
     .background = ColorHex(0x121212),
     .text = ColorHex(0xEEEEEE),
-    .gaugeNormal = ColorHex(0xEEEEEE),
-    .gaugeDanger = ColorHex(0xB00020),
-    .gaugeTicks = ColorHex(0xF0F0E8),
-    .needleNormal = ColorHex(0xFFFFFF),
-    .needleDanger = ColorHex(0xDC143C),
-    .needleHighlight = ColorHex(0xFFFFFF),
-    .pivotCenter = ColorHex(0x505050),
-    .pivotEdge = ColorHex(0x2A2A2A),
-    .pivotBorder = ColorHex(0x1A1A1A),
-    .pivotShadow = ColorHex(0x000000),
-    .pivotHighlight = ColorHex(0x707070),
-    .pivotVisible = true,
-    .keyPresent = ColorHex(0x006400),
-    .keyNotPresent = ColorHex(0xDC143C),
-    .lockEngaged = ColorHex(0xDC143C),
-    .menuBackground = ColorHex(0x121212), // The screen background
-    .menuTitle = ColorHex(0xCCCCCC),
-    .menuHint = ColorHex(0x888888),
-    .menuItem = ColorHex(0xEEEEEE),
-    .menuSelectedItem = ColorHex(0xFFFFFF),
-    .menuSelectedBackground = ColorHex(0x555555),
-    .menuSelectedBorder = ColorHex(0x888888),
-    .errorCritical = ColorHex(0xFF0000),
-    .errorError = ColorHex(0xFFFF00),
-    .errorWarning = ColorHex(0xFFFFFF),
+    .gauge_normal = ColorHex(0xEEEEEE),
+    .gauge_danger = ColorHex(0xB00020),
+    .gauge_ticks = ColorHex(0xF0F0E8),
+    .needle_normal = ColorHex(0xFFFFFF),
+    .needle_danger = ColorHex(0xDC143C),
+    .needle_highlight = ColorHex(0xFFFFFF),
+    .pivot_center = ColorHex(0x505050),
+    .pivot_edge = ColorHex(0x2A2A2A),
+    .pivot_border = ColorHex(0x1A1A1A),
+    .pivot_shadow = ColorHex(0x000000),
+    .pivot_highlight = ColorHex(0x707070),
+    .pivot_visible = true,
+    .key_present = ColorHex(0x006400),
+    .key_not_present = ColorHex(0xDC143C),
+    .lock_engaged = ColorHex(0xDC143C),
+    .menu_background = ColorHex(0x121212), // The screen background
+    .menu_title = ColorHex(0xCCCCCC),
+    .menu_hint = ColorHex(0x888888),
+    .menu_item = ColorHex(0xEEEEEE),
+    .menu_selected_item = ColorHex(0xFFFFFF),
+    .menu_selected_background = ColorHex(0x555555),
+    .menu_selected_border = ColorHex(0x888888),
+    .error_critical = ColorHex(0xFF0000),
+    .error_error = ColorHex(0xFFFF00),
+    .error_warning = ColorHex(0xFFFFFF),
 };
 
 // Night: black background with red accents to match the dash lighting. The danger colour is the normal one,
@@ -45,31 +45,31 @@ constexpr Palette DAY_PALETTE{
 constexpr Palette NIGHT_PALETTE{
     .background = ColorHex(0x000000),
     .text = ColorHex(0xB00020),
-    .gaugeNormal = ColorHex(0xB00020),
-    .gaugeDanger = ColorHex(0xB00020),
-    .gaugeTicks = ColorHex(0xB00020),
-    .needleNormal = ColorHex(0xFFFFFF),
-    .needleDanger = ColorHex(0xDC143C),
-    .needleHighlight = ColorHex(0xFFFFFF),
-    .pivotCenter = ColorHex(0x505050),
-    .pivotEdge = ColorHex(0x2A2A2A),
-    .pivotBorder = ColorHex(0x1A1A1A),
-    .pivotShadow = ColorHex(0x000000),
-    .pivotHighlight = ColorHex(0x707070),
-    .pivotVisible = false,
-    .keyPresent = ColorHex(0x006400),
-    .keyNotPresent = ColorHex(0xDC143C),
-    .lockEngaged = ColorHex(0xDC143C),
-    .menuBackground = ColorHex(0x1A0000),
-    .menuTitle = ColorHex(0xFF6666),
-    .menuHint = ColorHex(0x993333),
-    .menuItem = ColorHex(0xB00020),
-    .menuSelectedItem = ColorHex(0xFF0000),
-    .menuSelectedBackground = ColorHex(0x4D1F1F),
-    .menuSelectedBorder = ColorHex(0x993333),
-    .errorCritical = ColorHex(0xFF0000),
-    .errorError = ColorHex(0xFFFF00),
-    .errorWarning = ColorHex(0xFFFFFF),
+    .gauge_normal = ColorHex(0xB00020),
+    .gauge_danger = ColorHex(0xB00020),
+    .gauge_ticks = ColorHex(0xB00020),
+    .needle_normal = ColorHex(0xFFFFFF),
+    .needle_danger = ColorHex(0xDC143C),
+    .needle_highlight = ColorHex(0xFFFFFF),
+    .pivot_center = ColorHex(0x505050),
+    .pivot_edge = ColorHex(0x2A2A2A),
+    .pivot_border = ColorHex(0x1A1A1A),
+    .pivot_shadow = ColorHex(0x000000),
+    .pivot_highlight = ColorHex(0x707070),
+    .pivot_visible = false,
+    .key_present = ColorHex(0x006400),
+    .key_not_present = ColorHex(0xDC143C),
+    .lock_engaged = ColorHex(0xDC143C),
+    .menu_background = ColorHex(0x1A0000),
+    .menu_title = ColorHex(0xFF6666),
+    .menu_hint = ColorHex(0x993333),
+    .menu_item = ColorHex(0xB00020),
+    .menu_selected_item = ColorHex(0xFF0000),
+    .menu_selected_background = ColorHex(0x4D1F1F),
+    .menu_selected_border = ColorHex(0x993333),
+    .error_critical = ColorHex(0xFF0000),
+    .error_error = ColorHex(0xFFFF00),
+    .error_warning = ColorHex(0xFFFFFF),
 };
 
 // Error: high contrast while the error panel is shown. The gauge, key and menu roles are never on screen with
@@ -77,31 +77,31 @@ constexpr Palette NIGHT_PALETTE{
 constexpr Palette ERROR_PALETTE{
     .background = ColorHex(0x000000),
     .text = ColorHex(0xFFFFFF),
-    .gaugeNormal = ColorHex(0xFFFFFF),
-    .gaugeDanger = ColorHex(0xFF0000),
-    .gaugeTicks = ColorHex(0xFFFFFF),
-    .needleNormal = ColorHex(0xFFFFFF),
-    .needleDanger = ColorHex(0xFF0000),
-    .needleHighlight = ColorHex(0xFFFFFF),
-    .pivotCenter = ColorHex(0x505050),
-    .pivotEdge = ColorHex(0x2A2A2A),
-    .pivotBorder = ColorHex(0x1A1A1A),
-    .pivotShadow = ColorHex(0x000000),
-    .pivotHighlight = ColorHex(0x707070),
-    .pivotVisible = true,
-    .keyPresent = ColorHex(0xFFFFFF),
-    .keyNotPresent = ColorHex(0xFFFFFF),
-    .lockEngaged = ColorHex(0xFF0000),
-    .menuBackground = ColorHex(0x000000), // The screen background
-    .menuTitle = ColorHex(0xCCCCCC),
-    .menuHint = ColorHex(0x888888),
-    .menuItem = ColorHex(0xEEEEEE),
-    .menuSelectedItem = ColorHex(0xFFFFFF),
-    .menuSelectedBackground = ColorHex(0x555555),
-    .menuSelectedBorder = ColorHex(0x888888),
-    .errorCritical = ColorHex(0xFF0000),
-    .errorError = ColorHex(0xFFFF00),
-    .errorWarning = ColorHex(0xFFFFFF),
+    .gauge_normal = ColorHex(0xFFFFFF),
+    .gauge_danger = ColorHex(0xFF0000),
+    .gauge_ticks = ColorHex(0xFFFFFF),
+    .needle_normal = ColorHex(0xFFFFFF),
+    .needle_danger = ColorHex(0xFF0000),
+    .needle_highlight = ColorHex(0xFFFFFF),
+    .pivot_center = ColorHex(0x505050),
+    .pivot_edge = ColorHex(0x2A2A2A),
+    .pivot_border = ColorHex(0x1A1A1A),
+    .pivot_shadow = ColorHex(0x000000),
+    .pivot_highlight = ColorHex(0x707070),
+    .pivot_visible = true,
+    .key_present = ColorHex(0xFFFFFF),
+    .key_not_present = ColorHex(0xFFFFFF),
+    .lock_engaged = ColorHex(0xFF0000),
+    .menu_background = ColorHex(0x000000), // The screen background
+    .menu_title = ColorHex(0xCCCCCC),
+    .menu_hint = ColorHex(0x888888),
+    .menu_item = ColorHex(0xEEEEEE),
+    .menu_selected_item = ColorHex(0xFFFFFF),
+    .menu_selected_background = ColorHex(0x555555),
+    .menu_selected_border = ColorHex(0x888888),
+    .error_critical = ColorHex(0xFF0000),
+    .error_error = ColorHex(0xFFFF00),
+    .error_warning = ColorHex(0xFFFFFF),
 };
 
 } // namespace
@@ -160,9 +160,8 @@ void Theme::Init()
 
     initialized_ = true;
     active_ = ThemeId::Day;
-    log_t(test_events::SETTHEME_CALLED);
     SetStyles(DAY_PALETTE);
-    log_t(test_events::STYLEMANAGER_THEME_APPLIED, clarity::core::ToString(active_));
+    log_t(test_events::THEME_APPLIED, clarity::core::ToString(active_));
 }
 
 bool Theme::Apply(ThemeId id)
@@ -172,11 +171,9 @@ bool Theme::Apply(ThemeId id)
         return false;
     }
 
-    // The [T] strings are the ones StyleManager::SetTheme() printed (the scenario waits for them)
-    log_t(test_events::SETTHEME_CALLED);
     active_ = id;
     SetStyles(PaletteFor(id));
-    log_t(test_events::STYLEMANAGER_THEME_APPLIED, clarity::core::ToString(id));
+    log_t(test_events::THEME_APPLIED, clarity::core::ToString(id));
 
     // Refresh every object that uses a shared style, on every screen
     lv_obj_report_style_change(nullptr);
@@ -187,9 +184,9 @@ void Theme::SetStyles(const Palette &palette)
 {
     lv_style_set_bg_color(&background_style_, palette.background);
     lv_style_set_text_color(&text_style_, palette.text);
-    lv_style_set_line_color(&gauge_indicator_style_, palette.gaugeTicks);
-    lv_style_set_line_color(&gauge_items_style_, palette.gaugeTicks);
-    lv_style_set_line_color(&gauge_danger_section_style_, palette.gaugeDanger);
+    lv_style_set_line_color(&gauge_indicator_style_, palette.gauge_ticks);
+    lv_style_set_line_color(&gauge_items_style_, palette.gauge_ticks);
+    lv_style_set_line_color(&gauge_danger_section_style_, palette.gauge_danger);
 }
 
 } // namespace clarity

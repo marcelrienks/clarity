@@ -30,9 +30,9 @@ class OilPressureSensor
     static constexpr clarity::core::LinearTransfer SENDER = clarity::core::front_end::PRESSURE_TRANSFER;
 
     /// Raw input limits in millivolts at the pin. A window mean outside them is an open or shorted sender and
-    /// raises one SensorImplausible warning. Below 150 mV is a short (the sender never goes under 0.5 V), above 3200 mV
-    /// an open or over-range signal.
-    static constexpr clarity::core::PlausibleRange LIMITS{150, 3200};
+    /// raises one SensorImplausible warning. Below 150 mV is a short (the sender never goes under 0.5 V), above
+    /// 3050 mV (below ADC saturation, Q-18) an open, stuck-high or over-range signal.
+    static constexpr clarity::core::PlausibleRange LIMITS = clarity::core::front_end::PRESSURE_LIMITS;
 
     OilPressureSensor(clarity::hal::BoardIo &board_io, clarity::core::ErrorLog &errors, uint32_t sample_ms = 500);
 

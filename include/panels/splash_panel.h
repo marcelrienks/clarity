@@ -13,7 +13,7 @@ namespace clarity
  * @class SplashPanel
  * @brief Startup splash screen with animated Clarity branding
  *
- * @details A long-lived Panel (A-05) driven by Update(now), with no lv_timer (rule 4). The phases are
+ * @details A long-lived Panel driven by Update(now), with no lv_timer (rule 4). The phases are
  * FadeIn → Hold (500 ms) → FadeOut → blank pause (200 ms) → Done. Each fade takes (duration - 500 ms) / 2, so
  * 500 ms at the default 1500 ms duration. Only the label fades, so each frame redraws the label area, not the
  * whole screen. A short press skips to Done (Q-08), a long press opens Config. The screen manager loads the

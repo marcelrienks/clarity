@@ -16,9 +16,9 @@ namespace clarity
  * @class ErrorPanel
  * @brief Shows the pending errors one at a time, most severe first
  *
- * @details A long-lived Panel (A-05) over one ErrorView. It reads the application's ErrorLog directly (no copy):
+ * @details A long-lived Panel over one ErrorView. It reads the application's ErrorLog directly (no copy):
  * Update() picks the most severe entry that has not been viewed and the view redraws only when the log's
- * revision or that entry changed (D-19).
+ * revision or that entry changed.
  *
  * A short press views the shown error and moves on: warnings and errors leave the log, a critical error is
  * marked acknowledged and stays until the log is cleared (ErrorLog::DismissAt). Viewing the last one clears the

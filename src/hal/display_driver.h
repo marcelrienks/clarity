@@ -17,13 +17,13 @@ namespace clarity
 
 /**
  * @class DisplayDriver
- * @brief LovyanGFX GC9A01 driver plus the LVGL display, its draw buffers and the backlight (A-06)
+ * @brief LovyanGFX GC9A01 driver plus the LVGL display, its draw buffers and the backlight
  *
  * @hardware_target ESP32-WROOM-32 (NodeMCU-32S), 1.28" round GC9A01 240x240 display on SPI2_HOST
  * @buffer_strategy Two partial-render buffers of BUFFER_LINE_COUNT lines each, allocated in `Begin()` with
- * `heap_caps_malloc(MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL)` (D-18)
+ * `heap_caps_malloc(MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL)`
  * @memory_usage 2 * 240 * 60 * 2 bytes = 57,600 bytes
- * @thread_safety Single task: everything runs on the Arduino loop task (C-09)
+ * @thread_safety Single task: everything runs on the Arduino loop task
  */
 class DisplayDriver : public lgfx::LGFX_Device
 {
@@ -39,7 +39,7 @@ class DisplayDriver : public lgfx::LGFX_Device
     lv_obj_t *GetScreen() const;
     bool IsReady() const;
 
-    /// Sets the backlight from the brightness setting (0 to 100 %, D-05a); 100 % is BACKLIGHT_FULL_PWM
+    /// Sets the backlight from the brightness setting (0 to 100 %); 100 % is BACKLIGHT_FULL_PWM
     void SetBrightness(uint8_t percent);
 
   private:

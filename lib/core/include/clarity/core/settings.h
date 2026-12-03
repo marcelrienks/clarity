@@ -8,7 +8,7 @@
 
 namespace clarity::core
 {
-/// Allowed values per setting (restructure.md 2.5, Q-04, Q-15). Values outside these lists are invalid.
+/// Allowed values per setting (Q-04, Q-15). Values outside these lists are invalid.
 namespace setting_options
 {
 inline constexpr PanelId DEFAULT_PANELS[] = {PanelId::Oil, PanelId::Config};
@@ -28,15 +28,15 @@ inline constexpr uint16_t SPLASH_MS[] = {1500, 1750, 2000, 2500};
 template <typename UnitT> struct SensorSettings
 {
     UnitT unit{};
-    uint16_t sampleMs = 500;
+    uint16_t sample_ms = 500;
     float offset = 0.0f;
     float scale = 1.0f;
-    uint8_t deadbandPct = 3;
+    uint8_t deadband_pct = 3;
 
     constexpr bool operator==(const SensorSettings &o) const noexcept
     {
-        return unit == o.unit && sampleMs == o.sampleMs && offset == o.offset && scale == o.scale &&
-               deadbandPct == o.deadbandPct;
+        return unit == o.unit && sample_ms == o.sample_ms && offset == o.offset && scale == o.scale &&
+               deadband_pct == o.deadband_pct;
     }
     constexpr bool operator!=(const SensorSettings &o) const noexcept
     {
@@ -48,20 +48,20 @@ template <typename UnitT> struct SensorSettings
 /// `system.update_rate` is gone (Q-16): each sensor has its own sample rate.
 struct Settings
 {
-    PanelId defaultPanel = PanelId::Oil;
-    bool showSplash = true;
-    uint8_t brightnessPct = 100; ///< Q-15: 100, the level the device always ran at
+    PanelId default_panel = PanelId::Oil;
+    bool show_splash = true;
+    uint8_t brightness_pct = 100; ///< Q-15: 100, the level the device always ran at
     SensorSettings<PressureUnit> pressure{};
     SensorSettings<TemperatureUnit> temperature{};
-    uint16_t debounceMs = 50; ///< Q-04: contact debounce
-    uint16_t longPressMs = 1500;
-    uint16_t splashMs = 1500;
+    uint16_t debounce_ms = 50; ///< Q-04: contact debounce
+    uint16_t long_press_ms = 1500;
+    uint16_t splash_ms = 1500;
 
     constexpr bool operator==(const Settings &o) const noexcept
     {
-        return defaultPanel == o.defaultPanel && showSplash == o.showSplash && brightnessPct == o.brightnessPct &&
-               pressure == o.pressure && temperature == o.temperature && debounceMs == o.debounceMs &&
-               longPressMs == o.longPressMs && splashMs == o.splashMs;
+        return default_panel == o.default_panel && show_splash == o.show_splash && brightness_pct == o.brightness_pct &&
+               pressure == o.pressure && temperature == o.temperature && debounce_ms == o.debounce_ms &&
+               long_press_ms == o.long_press_ms && splash_ms == o.splash_ms;
     }
     constexpr bool operator!=(const Settings &o) const noexcept
     {

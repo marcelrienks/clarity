@@ -6,9 +6,9 @@ steps:
   # must restart after 10 s (H-01). The failed-start counter lives in RTC memory: the same
   # message again proves the device restarted instead of crashing or hanging, and the third
   # consecutive failure must stay in the fatal state (boot-loop guard) instead of restarting.
-  - wait-serial: '[T] Test: forcing service initialization failure'
-  - wait-serial: '[T] Service initialization failed - restarting'
-  - wait-serial: '[T] Test: forcing service initialization failure'
-  - wait-serial: '[T] Service initialization failed - restarting'
-  - wait-serial: '[T] Test: forcing service initialization failure'
-  - wait-serial: '[T] Boot loop guard - staying in fatal state'
+  - wait-serial: '[T] Test: forced init failure'
+  - wait-serial: '[T] Fatal: restarting'
+  - wait-serial: '[T] Test: forced init failure'
+  - wait-serial: '[T] Fatal: restarting'
+  - wait-serial: '[T] Test: forced init failure'
+  - wait-serial: '[T] Fatal: staying on the fault screen'

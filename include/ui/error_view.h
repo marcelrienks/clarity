@@ -13,10 +13,10 @@ namespace clarity
 
 /**
  * @class ErrorView
- * @brief Draws one ErrorLog entry on a round screen (A-09): level, source, message, count and the key hint
+ * @brief Draws one ErrorLog entry on a round screen: level, source, message, count and the key hint
  *
  * @details Show() reads the entry straight from the log and redraws only when the log's revision or the index
- * differs from the last draw (D-19), so calling it every loop pass costs two comparisons. It keeps no copy of the
+ * differs from the last draw, so calling it every loop pass costs two comparisons. It keeps no copy of the
  * log and does no sorting: the index is the position in the log's own order, which the error panel chooses.
  */
 class ErrorView

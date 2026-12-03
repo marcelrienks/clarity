@@ -13,7 +13,7 @@
 namespace clarity::core
 {
 /// Heap-backed KeyValueStore for host tests. Mimics the NVS rules that matter to callers:
-/// namespaces and keys over 15 characters are refused (D-05e), values are typed, and a Put of
+/// namespaces and keys over 15 characters are refused, values are typed, and a Put of
 /// another type replaces the old entry. SetFailWrites() simulates a failing flash.
 class InMemoryKeyValueStore final : public KeyValueStore
 {

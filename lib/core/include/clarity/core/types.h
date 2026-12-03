@@ -47,7 +47,7 @@ enum class ButtonEvent : uint8_t
     Long
 };
 
-/// What a panel asks the screen manager to do after a button event, applied on its next Apply() (A-05)
+/// What a panel asks the screen manager to do after a button event, applied on its next Apply()
 enum class NavIntent : uint8_t
 {
     None,
@@ -60,10 +60,22 @@ enum class NavIntent : uint8_t
 enum class Fault : uint16_t
 {
     NvsWriteFailed,
+    NvsUnavailable, ///< nvs_flash_init() failed (or its recovery erase did): settings run on defaults and are not saved
+                    ///< (Q-20)
     SensorImplausible,
     DebugTest,
-    UnexpectedReset, ///< The previous run ended in a panic or a watchdog reset (H-03)
+    UnexpectedReset, ///< The previous run ended in a panic or a watchdog reset
     Unclassified     ///< Reported through ReportError(), which names no fault
+};
+
+/// Latest oil readings in base units (bar, degrees Celsius), as the app hands them to the panels. A reading is
+/// valid once its sensor has produced a plausible window; until then the flag is false and the value is 0.
+struct OilReadings
+{
+    bool has_pressure = false;
+    float pressure_bar = 0.f;
+    bool has_temperature = false;
+    float temperature_c = 0.f;
 };
 
 constexpr const char *ToString(PanelId id)
@@ -164,6 +176,8 @@ constexpr const char *ToString(Fault fault)
     {
         case Fault::NvsWriteFailed:
             return "NvsWriteFailed";
+        case Fault::NvsUnavailable:
+            return "NvsUnavailable";
         case Fault::SensorImplausible:
             return "SensorImplausible";
         case Fault::DebugTest:

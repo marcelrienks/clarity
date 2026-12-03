@@ -17,12 +17,12 @@ struct NvsInitResult
 /// so the store holds no state and nothing stays open between calls.
 ///
 /// Entry types match what the legacy storage wrote: int as i32, bool as u8, float as a 4 byte
-/// blob, string as str. A read of another type than was written fails (H-05).
+/// blob, string as str. A read of another type than was written fails.
 class NvsStore final : public core::KeyValueStore
 {
   public:
     /// Initialises the NVS partition. Erases it only on ESP_ERR_NVS_NO_FREE_PAGES or
-    /// ESP_ERR_NVS_NEW_VERSION_FOUND, and logs loudly when it does (H-05). Call once, before any other
+    /// ESP_ERR_NVS_NEW_VERSION_FOUND, and logs loudly when it does. Call once, before any other
     /// NvsStore call. On failure the store still works but every read fails and every write returns false.
     static NvsInitResult Begin();
 

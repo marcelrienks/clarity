@@ -5,7 +5,7 @@ Four layers, from fast to slow:
 | Layer | Command | What it checks | In CI |
 |---|---|---|---|
 | Static | `tools/check_format.sh`, `tools/check_layering.sh`, `tools/check_test_events.py`, `pio check -e release`, `tools/run_clang_tidy.sh` | Formatting, layering, the `[T]` contract, cppcheck, clang-tidy | `lint`, `check` |
-| Host unit tests | `pio test -e native` | `lib/core` logic on the host (Unity) | `native-test` |
+| Host unit tests | `pio test -e native` | `lib/core` logic on the host (Unity), under ASan and UBSan | `native-test` |
 | Build | `pio run -e <env>` for every env | Every `#ifdef` variant compiles | `build` matrix |
 | Simulation | `bash test/wokwi/wokwi_test_automation.sh [part...]` | The firmware end to end in the Wokwi ESP32 simulator | `wokwi` (non-draft PRs) |
 
@@ -13,18 +13,18 @@ Four layers, from fast to slow:
 
 ## Host tests (`test/native/`)
 
-One folder per area, each with its own `test_main`: `analog_channel`, `button_fsm`, `debounced_input`, `display_policy`, `error_log`, `gauge_motion`, `input_sampler`, `key_value_store`, `menu_navigator`, `settings_menu`, `settings_store`, `types`, `units`, plus a smoke test. Run one with `pio test -e native -f native/test_error_log`. They need no hardware and no LVGL. Code that touches `BoardIo`, LVGL or NVS (sensors, panels, `NvsStore`) is covered by Wokwi, not host tests.
+One folder per area, each with its own `test_main`: `analog_channel`, `boot_guard`, `button_fsm`, `config_menu`, `debounced_input`, `display_policy`, `error_log`, `gauge_motion`, `input_sampler`, `key_value_store`, `menu_navigator`, `navigator`, `settings_menu`, `settings_store`, `types`, `units`, plus a smoke test. Run one with `pio test -e native -f native/test_error_log`. They need no hardware and no LVGL. The `native` env builds them with AddressSanitizer and UndefinedBehaviorSanitizer (`-fsanitize=address,undefined -fno-sanitize-recover=undefined`), so a memory error or undefined behaviour fails the test instead of passing silently. Code that touches `BoardIo`, LVGL or NVS (sensors, panels, `NvsStore`, the crash-loop restart itself) is covered by Wokwi or on hardware, not host tests.
 
 ## Static checks
 
 - `check_format.sh`: clang-format must not change any project source (`include/icons` and `lv_conf.h` are skipped).
-- `check_layering.sh`: `lib/core` must not include platform headers.
+- `check_layering.sh`: `lib/core` must not include platform headers; `src/ui` and `src/panels` must not include `hal/` or `Arduino.h`; `src/hal` must not include `ui/` or `panels/`.
 - `check_test_events.py`: every `wait-serial` string in a scenario must be printable by a constant in `test_events.h`; `log_t()` may only take such a constant; no constant may go unused. `--ignore <file>` leaves a source out.
 - `run_clang_tidy.sh [env...]` needs `clang-tidy` on `PATH`. It builds a clang-friendly compile database per env and fails on any finding. PlatformIO's own clang-tidy run is not used: it cannot parse the xtensa headers.
 
 ## Wokwi scenarios
 
-Wokwi cuts a session at 5 minutes of wall-clock time and the simulator is slow, so the scenario is split into 9 parts that each boot the firmware fresh. Each part takes 60 to 100 s; the full suite takes about 11 minutes and costs about 9 Wokwi CI minutes, so run only the part that covers a change.
+Wokwi cuts a session at 5 minutes of wall-clock time and the simulator is slow, so the scenario is split into 9 parts that each boot the firmware fresh. Each part takes 60 to 100 s; the full suite takes about 11 minutes and costs about 11 Wokwi CI minutes, so run only the part that covers a change.
 
 | Part | File (`test/wokwi/scenario_automated_*.yaml`) | Firmware env | Covers |
 |---|---|---|---|

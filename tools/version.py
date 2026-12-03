@@ -1,4 +1,4 @@
-"""PlatformIO pre-script: defines CLARITY_VERSION from `git describe` (B-06, H-10).
+"""PlatformIO pre-script: defines CLARITY_VERSION from `git describe`.
 
 Format: `git describe --tags --always --dirty`, for example `v2.0-5-gee8ed89-dirty`, or the bare short hash when
 there is no tag. Falls back to "unknown" outside a git checkout. CI can override it with -D CLARITY_VERSION=...

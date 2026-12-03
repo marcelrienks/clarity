@@ -1,4 +1,5 @@
 #include "app/app.h"
+#include "clarity/core/boot_guard.h"
 #include "utilities/error_report.h"
 #include "utilities/logging.h"
 #include "utilities/test_inject.h"
@@ -13,26 +14,27 @@ namespace clarity
 
 namespace
 {
-/// Fatal state (H-01): the fault screen stays up this long before the restart
+/// Fatal state: the fault screen stays up this long before the restart
 constexpr uint32_t FATAL_RESTART_DELAY_MS = 10000;
 
-/// Boot-loop guard: after this many consecutive failed starts the device stays on the fault screen
-constexpr uint32_t MAX_FATAL_RESTARTS = 3;
+/// Survives a software restart, panic and watchdog reset but not a power cycle. Counts consecutive failed starts:
+/// a failed init, or a panic or watchdog reset before 30 s of uptime (Q-19). At 3 the device stays on the fault screen
+RTC_NOINIT_ATTR core::BootGuard boot_guard;
 
-/// Survives a software restart (esp_restart, panic, watchdog) but not a power cycle, where the magic is wrong
-constexpr uint32_t FATAL_COUNTER_MAGIC = 0xC1A71F00;
-struct FatalCounter
+core::ResetClass ClassifyReset(esp_reset_reason_t reason)
 {
-    uint32_t magic;
-    uint32_t count;      ///< consecutive failed starts (H-01)
-    uint32_t unexpected; ///< panic and watchdog resets since power-on (H-03)
-};
-RTC_NOINIT_ATTR FatalCounter fatal_counter;
-
-/// H-03: a reset the firmware did not ask for
-bool IsUnexpectedReset(esp_reset_reason_t reason)
-{
-    return reason == ESP_RST_PANIC || reason == ESP_RST_INT_WDT || reason == ESP_RST_TASK_WDT || reason == ESP_RST_WDT;
+    switch (reason)
+    {
+        case ESP_RST_POWERON:
+            return core::ResetClass::PowerOn;
+        case ESP_RST_PANIC:
+        case ESP_RST_INT_WDT:
+        case ESP_RST_TASK_WDT:
+        case ESP_RST_WDT:
+            return core::ResetClass::Unexpected; // a reset the firmware did not ask for
+        default:
+            return core::ResetClass::Other;
+    }
 }
 
 [[maybe_unused]] const char *ResetReasonName(esp_reset_reason_t reason)
@@ -68,7 +70,7 @@ constexpr uint32_t LOOP_MIN_SLEEP_MS = 1;
 constexpr uint32_t LOOP_MAX_SLEEP_MS = 10;
 
 #ifdef CLARITY_DEBUG
-/// T-05: heap budget is logged at boot and at this interval in debug builds
+/// The heap budget is logged at boot and at this interval in debug builds
 constexpr uint32_t HEAP_LOG_INTERVAL_MS = 60000;
 
 /// Free heap, lowest free heap since boot and the largest allocatable block. LVGL allocates from the heap
@@ -81,7 +83,7 @@ void LogHeapBudget([[maybe_unused]] const char *when)
 #endif
 } // namespace
 
-App::App() : settings_(errors_), inputs_(io_), screens_(io_, errors_, theme_, settings_)
+App::App() : settings_(errors_), inputs_(io_), oil_sensors_(io_, errors_), screens_(errors_, theme_, settings_)
 {
 }
 
@@ -89,26 +91,24 @@ bool App::Begin()
 {
     [[maybe_unused]] const esp_reset_reason_t reason = esp_reset_reason();
     log_i("Reset reason: %s (%d)", ResetReasonName(reason), static_cast<int>(reason));
-    if (fatal_counter.magic != FATAL_COUNTER_MAGIC)
-    {
-        fatal_counter = {FATAL_COUNTER_MAGIC, 0, 0};
-    }
-    const bool unexpected_reset = IsUnexpectedReset(reason);
+    const core::ResetClass reset_class = ClassifyReset(reason);
+    const bool crash_loop = boot_guard.OnBoot(reset_class);
+    const bool unexpected_reset = reset_class == core::ResetClass::Unexpected;
     if (unexpected_reset)
     {
-        fatal_counter.unexpected++;
-        log_w("Unexpected reset: %s, %u since power-on", ResetReasonName(reason), (unsigned)fatal_counter.unexpected);
+        log_w("Unexpected reset: %s, %u since power-on, %u failed starts in a row", ResetReasonName(reason),
+              (unsigned)boot_guard.unexpected, (unsigned)boot_guard.failed_starts);
     }
 
-    // H-02: the loop task is subscribed to the task watchdog; the Arduino core resets it after every loop() pass,
+    // The loop task is subscribed to the task watchdog; the Arduino core resets it after every loop() pass,
     // so a Tick() that hangs ends in a task watchdog reset (5 s default timeout) instead of a frozen display
     enableLoopWDT();
 
     log_i("Starting Clarity service initialization...");
 
 #ifdef CLARITY_TEST_FAIL_INIT
-    // Test only (D-04): force the failed-init path
-    log_t(test_events::TEST_FORCING_SERVICE_INITIALIZATION_FAILURE);
+    // Test only: force the failed-init path
+    log_t(test_events::TEST_FORCED_INIT_FAILURE);
     fault_ = FaultCode::TestForced;
     return false;
 #endif
@@ -119,6 +119,14 @@ bool App::Begin()
         log_e("DisplayDriver initialization failed");
         ReportError(errors_, core::ErrorLevel::Critical, "App", "DisplayDriver initialization failed");
         fault_ = FaultCode::DisplayInit;
+        return false;
+    }
+
+    // Q-19: repeated panics or watchdog resets before the device has run for a while stop here, on the fault screen
+    if (crash_loop)
+    {
+        log_e("Crash loop: %u failed starts in a row", (unsigned)boot_guard.failed_starts);
+        fault_ = FaultCode::CrashLoop;
         return false;
     }
 
@@ -135,11 +143,11 @@ bool App::Begin()
     last_heap_log_ms_ = millis();
 #endif
 
-    // H-03: visible on the device as a warning (the error panel shows it) after a panic or watchdog reset
+    // Visible on the device as a warning (the error panel shows it) after a panic or watchdog reset
     if (unexpected_reset)
     {
         errors_.Report(millis(), core::ErrorLevel::Warning, core::Fault::UnexpectedReset, "Reset",
-                       "%s (%u since power-on)", ResetReasonName(reason), (unsigned)fatal_counter.unexpected);
+                       "%s (%u since power-on)", ResetReasonName(reason), (unsigned)boot_guard.unexpected);
     }
 
     // Starts on Day: the lights signal selects Night once it is sampled
@@ -154,27 +162,25 @@ bool App::Begin()
     inputs_.Begin(millis());
     screens_.Begin(inputs_.Vehicle());
 
-    // A start that got this far ends the boot-loop count
-    fatal_counter.count = 0;
-
+    // The failed-start count ends in Tick(), once the device has run for BootGuard::STABLE_UPTIME_MS (Q-19)
     log_i("Clarity application started successfully");
     return true;
 }
 
 void App::EnterFatalState()
 {
-    fatal_counter.count++;
-    const bool restart = fatal_counter.count < MAX_FATAL_RESTARTS;
-    log_e("Fatal fault F%02u (start %u of %u)", static_cast<unsigned>(fault_), (unsigned)fatal_counter.count,
-          (unsigned)MAX_FATAL_RESTARTS);
+    // A crash loop is already at the limit: it stays on the fault screen without counting the start again
+    const bool restart = fault_ != FaultCode::CrashLoop && boot_guard.OnInitFailure();
+    log_e("Fatal fault F%02u (failed start %u of %u)", static_cast<unsigned>(fault_),
+          (unsigned)boot_guard.failed_starts, (unsigned)core::BootGuard::MAX_FAILED_STARTS);
     // NOLINTNEXTLINE(bugprone-branch-clone): the log_t bodies differ in test builds, empty in release
     if (restart)
     {
-        log_t(test_events::SERVICE_INITIALIZATION_FAILED_RESTARTING);
+        log_t(test_events::FATAL_RESTARTING);
     }
     else
     {
-        log_t(test_events::BOOT_LOOP_GUARD_STAYING_IN_FATAL_STATE);
+        log_t(test_events::FATAL_STAYING);
     }
     ShowFaultScreen();
     fatal_ = true;
@@ -218,16 +224,27 @@ void App::Tick()
         return;
     }
 
+    if (boot_guard.OnTick(millis()))
+    {
+        log_i("Stable for %u s: failed-start count cleared", (unsigned)(core::BootGuard::STABLE_UPTIME_MS / 1000));
+    }
+
     UpdateButtonThresholds();
     inputs_.Sample(millis());
 
     // The button first, then the debug error line, then the vehicle lines and errors. Everything is acted on in
     // the pass it arrives (Q-07): the panel only returns an intent, applied by Apply() below
     const core::ButtonEvent button = inputs_.Button();
-    if (button == core::ButtonEvent::Long)
+    // NOLINTBEGIN(bugprone-branch-clone): the log_t bodies differ in test builds, empty in release
+    if (button == core::ButtonEvent::Short)
     {
-        log_t(test_events::LONG_PRESS_TRIGGERED_DURING_HOLD);
+        log_t(test_events::BUTTON_SHORT);
     }
+    else if (button == core::ButtonEvent::Long)
+    {
+        log_t(test_events::BUTTON_LONG);
+    }
+    // NOLINTEND(bugprone-branch-clone)
     screens_.OnButton(button);
 
     if (inputs_.DebugErrorEdge())
@@ -237,26 +254,27 @@ void App::Tick()
     test_inject::Poll();
 
     // The single transition point. Overrides, the error panel included, wait for the splash to finish (Q-06)
+    // Sensors are sampled whatever panel is shown (Q-21), before Apply(), so a sensor warning is seen in this pass
     errors_.Expire(millis());
+    oil_sensors_.Update(millis());
     screens_.Apply(inputs_.Vehicle(), errors_.HasActive());
     ApplySettingsOnChange();
 
     // Every pass: a panel that animates skips its own updates until the animation ends
-    screens_.Update(millis());
+    screens_.Update(millis(), oil_sensors_.Readings());
 
     // The only lv_timer_handler() call: it renders and runs LVGL timers, and returns the ms until the next is due
     const uint32_t idle_ms = lv_timer_handler();
 
 #ifdef CLARITY_DEBUG
-    // H-02: worst-case Tick() (work only, not the sleep below) must stay well under the 5 s watchdog timeout
-    static uint32_t worst_us = 0;
+    // Worst-case Tick() (work only, not the sleep below) must stay well under the 5 s watchdog timeout
     const uint32_t tick_us = micros() - tick_start_us;
-    if (tick_us > worst_us)
+    if (tick_us > worst_tick_us_)
     {
-        worst_us = tick_us;
-        if (worst_us >= 20000)
+        worst_tick_us_ = tick_us;
+        if (worst_tick_us_ >= 20000)
         {
-            log_i("Worst-case Tick: %u us", (unsigned)worst_us);
+            log_i("Worst-case Tick: %u us", (unsigned)worst_tick_us_);
         }
     }
 #endif
@@ -274,15 +292,16 @@ void App::Tick()
 void App::UpdateButtonThresholds()
 {
     inputs_.SetButtonThresholds(core::InputSampler::DEFAULT_MIN_SHORT_MS,
-                                static_cast<uint32_t>(settings_.Get().longPressMs));
+                                static_cast<uint32_t>(settings_.Get().long_press_ms));
 }
 
-/// Hands the current settings to their consumers: backlight, button debounce and the oil panel (D-05)
+/// Hands the current settings to their consumers: backlight, button debounce, the oil sensors and the oil panel
 void App::ApplySettings()
 {
     const core::Settings &settings = settings_.Get();
-    display_.SetBrightness(settings.brightnessPct);
-    inputs_.SetButtonDebounce(settings.debounceMs);
+    display_.SetBrightness(settings.brightness_pct);
+    inputs_.SetButtonDebounce(settings.debounce_ms);
+    oil_sensors_.ApplySettings(settings);
     screens_.ApplySettings(settings);
 }
 
@@ -292,7 +311,7 @@ void App::ApplySettingsOnChange()
     if (settings_.Revision() != applied_revision_)
     {
         applied_revision_ = settings_.Revision();
-        log_t(test_events::SETTINGS_CHANGED_APPLYING);
+        log_t(test_events::SETTINGS_APPLIED);
         ApplySettings();
     }
 }
@@ -301,8 +320,6 @@ void App::ApplySettingsOnChange()
 void App::ReportDebugErrors()
 {
 #ifdef CLARITY_DEBUG
-    log_t(test_events::ERRORACTIVATE_DEBUG_ERROR_BUTTON_PRESSED_GENERATING_TEST_ERR);
-
     // Three test errors with unique timestamps, as the old debug trigger generated
     const std::string stamp = std::to_string(millis());
     ReportError(errors_, core::ErrorLevel::Warning, "DebugTest",
@@ -312,7 +329,7 @@ void App::ReportDebugErrors()
     ReportError(errors_, core::ErrorLevel::Critical, "DebugTest",
                 ("Test critical error from debug error trigger @" + stamp).c_str());
 
-    log_t(test_events::DEBUG_ERRORS_GENERATED_1_WARNING_1_ERROR_1_CRITICAL_ERROR_PA);
+    log_t(test_events::TEST_DEBUG_ERRORS_REPORTED);
 #endif
 }
 

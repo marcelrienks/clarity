@@ -57,7 +57,7 @@ The ADC tolerates 3.3 V, so the board conditions both signals (constants in `lib
 | Pressure, GPIO 36 | Divider 10 kΩ (sender signal to pin) and 20 kΩ (pin to GND), ratio 2/3, then the RC filter | 0.5 to 4.5 V (0 to 10 bar) becomes 0.333 to 3.0 V |
 | Temperature, GPIO 39 | NTC to GND, 4.7 kΩ pull-up to the 3.3 V rail, then the RC filter | 2.99 V at -40 °C, 1.14 V at 20 °C, 0.04 V at 150 °C; never above 3.3 V, even with the sender unplugged |
 
-Notes: the pressure signal is ratiometric to the sender's 5 V supply, so a supply error shifts the reading by the same percentage. Bosch's optimum temperature pull-up is 4.6 kΩ; 4.7 kΩ is the nearest standard value and the 3.3 V supply keeps the pin in range. The firmware treats under 150 mV or over 3200 mV on pressure, and under 20 mV or over 3200 mV on temperature, as a short or open sender (`SensorImplausible`). If the circuit differs from this, change only the constants in `analog_front_end.h`.
+Notes: the pressure signal is ratiometric to the sender's 5 V supply, so a supply error shifts the reading by the same percentage. Bosch's optimum temperature pull-up is 4.6 kΩ; 4.7 kΩ is the nearest standard value and the 3.3 V supply keeps the pin in range. The firmware treats under 150 mV or over 3050 mV on pressure, and under 20 mV or over 3050 mV on temperature (the ESP32 ADC at 11 dB saturates near 3100 mV, so a higher limit could never trigger; Q-18), as a short or open sender (`SensorImplausible`). If the circuit differs from this, change only the constants in `analog_front_end.h`.
 
 ### Digital Sensors (GPIO)
 | Sensor           | ESP32 Pin | Mode        | Pull Config | Purpose                    |

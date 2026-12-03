@@ -5,7 +5,7 @@
 
 namespace
 {
-// Constructed in setup(): no static-init work and no heap. Everything runs on the Arduino loop task (C-09)
+// Constructed in setup(): no static-init work and no heap. Everything runs on the Arduino loop task
 std::optional<clarity::App> app;
 } // namespace
 

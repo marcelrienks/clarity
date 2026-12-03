@@ -23,7 +23,7 @@ struct RawInputs
 /// Debounces the vehicle lines and the button and turns the button into press events.
 /// Begin() seeds every input from its first read, so a line active at boot is seen at once.
 /// The debug line is not debounced by time: it counts as a rising edge after `debug_stable_samples`
-/// consecutive high samples (it floats without an external pull-down, H-09), and a line already high at
+/// consecutive high samples (it floats without an external pull-down), and a line already high at
 /// Begin() is not an edge.
 class InputSampler
 {

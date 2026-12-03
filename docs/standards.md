@@ -12,6 +12,7 @@ Naming follows the Google C++ Style Guide with one change: constants are `ALL_CA
 | Functions and methods | `PascalCase` | `Apply()`, `ResolveDisplay()` |
 | Locals and parameters | `lowercase_with_underscores` | `long_press_ms` |
 | Member variables | `lowercase_with_underscores_` | `applied_revision_` |
+| Public struct fields | `lowercase_with_underscores`, no trailing underscore | `brightness_pct`, `key_present` |
 | Constants (`constexpr`, `const`, static) | `ALL_CAPS_WITH_UNDERSCORES` | `LOOP_MAX_SLEEP_MS` |
 | Macros | `ALL_CAPS`, avoid; prefer `constexpr` | `CLARITY_DEBUG` |
 | Namespaces | `lowercase` | `clarity::core` |
@@ -23,7 +24,7 @@ Naming follows the Google C++ Style Guide with one change: constants are `ALL_CA
 
 ## Structure
 
-- `lib/core` is pure C++ with no Arduino, LVGL, FreeRTOS or IDF includes (`tools/check_layering.sh`). Put decisions there so they are host-testable.
+- `lib/core` is pure C++ with no Arduino, LVGL, FreeRTOS or IDF includes. `src/ui`, `src/panels` and their headers include no `hal/` header or `Arduino.h`, and `src/hal` includes no `ui/` or `panels/` header (`tools/check_layering.sh`, both rules). Put decisions there so they are host-testable.
 - Code in `src` and `include` is in `namespace clarity`; `lib/core` is `clarity::core`.
 - One owner per resource, dependencies passed by reference, no globals. See [architecture.md](architecture.md).
 - No heap allocation in the frame path. Build LVGL objects in `Panel::Build()`, delete them only in `Panel::Exit()`.

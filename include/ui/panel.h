@@ -12,7 +12,7 @@ namespace clarity
 
 /**
  * @class Panel
- * @brief Base for every screen panel (A-05): one LVGL tree per panel, created on Enter() and deleted on Exit()
+ * @brief Base for every screen panel: one LVGL tree per panel, created on Enter() and deleted on Exit()
  *
  * @details Panels are long-lived: the screen manager constructs each one once and only its LVGL tree is created
  * and destroyed. A panel never switches screens itself. OnButton() returns a NavIntent that the screen manager

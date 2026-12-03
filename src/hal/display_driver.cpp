@@ -106,7 +106,7 @@ bool DisplayDriver::Begin()
     // Set default brightness
     setBrightness(board::BACKLIGHT_FULL_PWM);
 
-    // Draw buffers: internal DMA-capable heap, width x lines x 2 bytes (D-18)
+    // Draw buffers: internal DMA-capable heap, width x lines x 2 bytes
     for (auto &buffer : buffers_)
     {
         buffer = static_cast<uint8_t *>(heap_caps_malloc(BUFFER_BYTES, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
@@ -141,7 +141,7 @@ bool DisplayDriver::Begin()
         });
 #endif
 
-    // LVGL reads its time from millis(), so no lv_tick_inc bookkeeping is needed (D-12)
+    // LVGL reads its time from millis(), so no lv_tick_inc bookkeeping is needed
     lv_tick_set_cb([]() -> uint32_t { return millis(); });
     log_i("Display configuration...");
 

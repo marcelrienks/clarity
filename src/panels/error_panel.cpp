@@ -63,7 +63,7 @@ clarity::core::NavIntent ErrorPanel::OnButton(clarity::core::ButtonEvent event)
 
 clarity::core::NavIntent ErrorPanel::HandleShortPress()
 {
-    log_t(test_events::ERRORPANEL_HANDLESHORTPRESS_MANUAL_CYCLING_TO_NEXT_ERROR);
+    log_t(test_events::ERRORPANEL_SHORT_PRESS, log_.Count());
 
     const std::size_t index = NextToView();
     if (index >= log_.Count())
@@ -71,9 +71,6 @@ clarity::core::NavIntent ErrorPanel::HandleShortPress()
         log_w("ErrorPanel::HandleShortPress() - No errors to cycle through");
         return clarity::core::NavIntent::ClearErrors;
     }
-
-    log_t(test_events::ERRORPANEL_HANDLESHORTPRESS_CURRENT_ERROR_INDEX, index, log_.Count());
-    log_t(test_events::ERRORPANEL_HANDLESHORTPRESS_ADVANCING_TO_NEXT_ERROR);
 
     log_i("Removing viewed error: %s - %s", log_.At(index).source, log_.At(index).message);
     log_.DismissAt(index);
@@ -91,7 +88,7 @@ clarity::core::NavIntent ErrorPanel::HandleShortPress()
 
 clarity::core::NavIntent ErrorPanel::HandleLongPress()
 {
-    log_t(test_events::ERRORPANEL_LONG_PRESS_CLEARING_ALL_ERRORS_AND_EXITING_PANEL);
+    log_t(test_events::ERRORPANEL_LONG_PRESS);
 
     log_.Clear();
 

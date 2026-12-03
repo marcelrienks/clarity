@@ -103,10 +103,10 @@ void MenuWheel::Restyle(const Palette &palette)
         return;
     }
 
-    lv_obj_set_style_bg_color(container_, palette.menuBackground, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(container_, palette.menu_background, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(container_, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_text_color(title_, palette.menuTitle, LV_PART_MAIN);
-    lv_obj_set_style_text_color(hint_, palette.menuHint, LV_PART_MAIN);
+    lv_obj_set_style_text_color(title_, palette.menu_title, LV_PART_MAIN);
+    lv_obj_set_style_text_color(hint_, palette.menu_hint, LV_PART_MAIN);
     Redraw();
 }
 
@@ -168,11 +168,11 @@ void MenuWheel::Redraw()
 
 void MenuWheel::StyleCenterRow(lv_obj_t *label)
 {
-    lv_obj_set_style_text_color(label, palette_->menuSelectedItem, LV_PART_MAIN);
+    lv_obj_set_style_text_color(label, palette_->menu_selected_item, LV_PART_MAIN);
     lv_obj_set_style_text_font(label, &lv_font_montserrat_20, LV_PART_MAIN);
     lv_obj_set_style_text_opa(label, LV_OPA_100, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(label, palette_->menuSelectedBackground, LV_PART_MAIN);
-    lv_obj_set_style_border_color(label, palette_->menuSelectedBorder, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(label, palette_->menu_selected_background, LV_PART_MAIN);
+    lv_obj_set_style_border_color(label, palette_->menu_selected_border, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(label, LV_OPA_70, LV_PART_MAIN);
     lv_obj_set_style_radius(label, 6, LV_PART_MAIN);
     lv_obj_set_style_pad_all(label, 6, LV_PART_MAIN);
@@ -188,7 +188,7 @@ lv_color_t MenuWheel::RowColour(int distance) const
         intensity = 0.2f;
     }
 
-    const lv_color_t base = palette_->menuItem;
+    const lv_color_t base = palette_->menu_item;
     return lv_color_make(static_cast<uint8_t>(static_cast<float>(base.red) * intensity),
                          static_cast<uint8_t>(static_cast<float>(base.green) * intensity),
                          static_cast<uint8_t>(static_cast<float>(base.blue) * intensity));

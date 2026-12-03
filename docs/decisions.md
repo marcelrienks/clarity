@@ -1,6 +1,6 @@
 # Decisions
 
-One line per resolved decision from [restructure.md](restructure.md) §12 (X-10).
+One line per resolved decision from [restructure.md](restructure.md) §12 (X-10), and the later ones (Q-18 onwards) from the architecture review.
 
 | ID | Decision | Date |
 |---|---|---|
@@ -21,6 +21,10 @@ One line per resolved decision from [restructure.md](restructure.md) §12 (X-10)
 | Q-03 | Keep the unit settings with no numeric readout and document that they have no visible effect yet (they are kept for a future readout). No UI or schema change. Docs note lands in 9.9. | 2026-11-30 |
 | Q-13 | No over-the-air update: one factory app partition plus NVS (details under "Q-13 and H-04" below). | 2026-12-01 |
 | Q-17 | The Bosch 0 261 230 482 is conditioned for the 3.3 V ADC as follows: pressure through a 10k/20k divider (ratio 2/3), temperature NTC pulled up with 4.7 kΩ to the 3.3 V rail. Sender curves come from the datasheets in `docs/datasheets/`: pressure 0.5 to 4.5 V = 0 to 10 bar, temperature the 20-point NTC table. The board is not built yet, so this is the design; the constants live in `analog_front_end.h`. | 2026-12-01 |
+| Q-18 | Both sensors use an upper plausibility limit of 3050 mV at the pin (`PRESSURE_LIMITS`, `TEMPERATURE_LIMITS` in `analog_front_end.h`), under the ESP32 ADC saturation near 3100 mV and over the highest legitimate readings (3000 mV pressure full scale, about 2990 mV NTC at -40 °C). No raw-count check: the limit does the same job without widening `BoardIo`. Revisit if bench readings (M-3, M-4) show a 50 mV margin is too tight. | 2026-12-02 |
+| Q-19 | The boot-loop guard (`core::BootGuard`) also covers crash loops: a panic or watchdog reset before 30 s of uptime counts as a failed start, and the count returns to zero only after 30 s of uptime (not at the end of `Begin()`). At 3 failed starts the device stays on the fault screen with `F03` (`FaultCode::CrashLoop`). A power-on reset clears the state explicitly. No new `[T]` line: the existing boot-loop line is printed when the device stays. Not covered by Wokwi (no crash injection); covered by `test_boot_guard`. | 2026-12-02 |
+| Q-20 | A failed `nvs_flash_init()` (or a failed recovery erase) raises one `Warning` with a new `Fault::NvsUnavailable` at boot, "Storage unavailable - using default settings, changes are not saved". A separate code from `NvsWriteFailed`, which stays for a failed save. | 2026-12-02 |
+| Q-21 | The oil sensors are sampled on every loop pass whatever panel is shown (`OilSensors` in `src/app`, readings handed to the oil panel by value). A sensor warning can therefore raise the error panel over Key, Lock or Config, and the `[T] Pressure reading` and `[T] Temperature reading` lines print on every panel, including during the splash (Wokwi part 1 updated). | 2026-12-02 |
 
 ## Q-11 toolchain findings (task 0.1)
 

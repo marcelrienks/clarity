@@ -1,8 +1,10 @@
 # Clarity: Production Restructure Plan
 
+> **Historical.** This is the specification of the restructure, which is complete. Items such as `A-05`, `D-02` or `H-01` refer to this document. Current behaviour is described in [requirements.md](requirements.md), [architecture.md](architecture.md) and [decisions.md](decisions.md); where they differ, those win.
+
 | | |
 |---|---|
-| **Status** | Proposal, not started |
+| **Status** | Complete (historical specification) |
 | **Date** | 2026-11-03 |
 | **Baseline** | `main` @ `b947e41` |
 | **Scope** | All firmware (`src/`, `include/`), build config, tests, CI and docs |

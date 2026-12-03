@@ -12,7 +12,7 @@ namespace clarity
  * @class KeyPanel
  * @brief Key status panel: a centred key icon, green while the key is present, red while it is not
  *
- * @details A long-lived Panel (A-05) with one IconView. The screen manager sets the key state before Enter() and
+ * @details A long-lived Panel with one IconView. The screen manager sets the key state before Enter() and
  * again when the key line changes while the panel is already shown, which recolours the icon in place.
  */
 class KeyPanel : public Panel

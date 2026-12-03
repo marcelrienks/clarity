@@ -417,13 +417,28 @@ void test_temperature_pin_never_exceeds_the_adc_ceiling()
 
 void test_temperature_limits_pass_every_datasheet_point_and_reject_open_and_short()
 {
-    // Limits used by OilTemperatureSensor: 20 to 3200 mV
+    const PlausibleRange lim = fe::TEMPERATURE_LIMITS;
     for (const auto &p : kBoschTemp)
     {
-        TEST_ASSERT_TRUE(p.mv >= 20.f && p.mv <= 3200.f);
+        TEST_ASSERT_TRUE(p.mv >= static_cast<float>(lim.mv_min) && p.mv <= static_cast<float>(lim.mv_max));
     }
-    TEST_ASSERT_TRUE(DividerMillivolts(0.f, fe::TEMPERATURE_PULLUP_OHM, fe::TEMPERATURE_PULLUP_SUPPLY_MV) < 20.f);
-    TEST_ASSERT_TRUE(DividerMillivolts(1.0e9f, fe::TEMPERATURE_PULLUP_OHM, fe::TEMPERATURE_PULLUP_SUPPLY_MV) > 3200.f);
+    TEST_ASSERT_TRUE(DividerMillivolts(0.f, fe::TEMPERATURE_PULLUP_OHM, fe::TEMPERATURE_PULLUP_SUPPLY_MV) <
+                     static_cast<float>(lim.mv_min));
+}
+
+void test_temperature_open_sender_is_implausible_below_adc_saturation()
+{
+    // An open NTC pulls the pin to 3300 mV, but the ADC at 11 dB saturates near 3100 mV; the limit must sit under that
+    // (Q-18)
+    TEST_ASSERT_TRUE(fe::TEMPERATURE_LIMITS.mv_max < 3100);
+    TEST_ASSERT_TRUE(static_cast<float>(fe::TEMPERATURE_LIMITS.mv_max) > kBoschTemp[kBoschTemp.size() - 1].mv);
+    const TableTransfer t{kBoschTemp.data(), kBoschTemp.size()};
+    AnalogChannel ch(t, 100, fe::TEMPERATURE_LIMITS);
+    ch.Sample(0, 3100); // saturated reading
+    ch.Sample(100, 3100);
+    TEST_ASSERT_TRUE(ch.Updated());
+    TEST_ASSERT_FALSE(ch.Plausible());
+    TEST_ASSERT_FALSE(ch.HasValue());
 }
 
 void test_pressure_divider_scales_5v_range_into_the_adc()
@@ -446,9 +461,27 @@ void test_pressure_matches_datasheet_points()
 
 void test_pressure_limits_accept_the_range_and_reject_short_and_open()
 {
-    // Limits used by OilPressureSensor: 150 to 3200 mV at the pin
-    TEST_ASSERT_TRUE(fe::PRESSURE_TRANSFER.mv_low >= 150.f);
-    TEST_ASSERT_TRUE(fe::PRESSURE_TRANSFER.mv_high <= 3200.f);
+    const PlausibleRange lim = fe::PRESSURE_LIMITS;
+    TEST_ASSERT_TRUE(fe::PRESSURE_TRANSFER.mv_low >= static_cast<float>(lim.mv_min));
+    TEST_ASSERT_TRUE(fe::PRESSURE_TRANSFER.mv_high <= static_cast<float>(lim.mv_max));
+}
+
+void test_pressure_stuck_high_is_implausible_below_adc_saturation()
+{
+    // A sender stuck at 5 V is 3333 mV at the pin and reads as saturation (about 3100 mV) (Q-18)
+    TEST_ASSERT_TRUE(fe::PRESSURE_LIMITS.mv_max < 3100);
+    AnalogChannel ch(fe::PRESSURE_TRANSFER, 100, fe::PRESSURE_LIMITS);
+    ch.Sample(0, 3100);
+    ch.Sample(100, 3100);
+    TEST_ASSERT_TRUE(ch.Updated());
+    TEST_ASSERT_FALSE(ch.Plausible());
+    TEST_ASSERT_FALSE(ch.HasValue());
+    // Full scale (4.5 V, 3000 mV at the pin) is still plausible
+    AnalogChannel full(fe::PRESSURE_TRANSFER, 100, fe::PRESSURE_LIMITS);
+    full.Sample(0, 3000);
+    full.Sample(100, 3000);
+    TEST_ASSERT_TRUE(full.Plausible());
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 10.f, full.Value());
 }
 
 int main(int, char **)
@@ -494,8 +527,10 @@ int main(int, char **)
     RUN_TEST(test_bosch_sender_midpoints_between_datasheet_points_are_within_one_degree);
     RUN_TEST(test_temperature_pin_never_exceeds_the_adc_ceiling);
     RUN_TEST(test_temperature_limits_pass_every_datasheet_point_and_reject_open_and_short);
+    RUN_TEST(test_temperature_open_sender_is_implausible_below_adc_saturation);
     RUN_TEST(test_pressure_divider_scales_5v_range_into_the_adc);
     RUN_TEST(test_pressure_matches_datasheet_points);
     RUN_TEST(test_pressure_limits_accept_the_range_and_reject_short_and_open);
+    RUN_TEST(test_pressure_stuck_high_is_implausible_below_adc_saturation);
     return UNITY_END();
 }

@@ -56,16 +56,16 @@ void test_fresh_device_loads_defaults_and_records_schema()
     const Settings s = store.Load(&r);
     const Settings d;
     TEST_ASSERT_TRUE(r.migrated);
-    TEST_ASSERT_FALSE(r.writeFailed);
+    TEST_ASSERT_FALSE(r.write_failed);
     TEST_ASSERT_EQUAL_UINT8(0, r.rewritten);
-    TEST_ASSERT_TRUE(s.defaultPanel == PanelId::Oil);
-    TEST_ASSERT_TRUE(s.showSplash);
-    TEST_ASSERT_EQUAL_UINT8(100, s.brightnessPct);
-    TEST_ASSERT_EQUAL_UINT16(50, s.debounceMs);
-    TEST_ASSERT_EQUAL_UINT16(1500, s.longPressMs);
-    TEST_ASSERT_EQUAL_UINT16(1500, s.splashMs);
-    TEST_ASSERT_EQUAL_UINT16(500, s.pressure.sampleMs);
-    TEST_ASSERT_EQUAL_UINT8(3, s.temperature.deadbandPct);
+    TEST_ASSERT_TRUE(s.default_panel == PanelId::Oil);
+    TEST_ASSERT_TRUE(s.show_splash);
+    TEST_ASSERT_EQUAL_UINT8(100, s.brightness_pct);
+    TEST_ASSERT_EQUAL_UINT16(50, s.debounce_ms);
+    TEST_ASSERT_EQUAL_UINT16(1500, s.long_press_ms);
+    TEST_ASSERT_EQUAL_UINT16(1500, s.splash_ms);
+    TEST_ASSERT_EQUAL_UINT16(500, s.pressure.sample_ms);
+    TEST_ASSERT_EQUAL_UINT8(3, s.temperature.deadband_pct);
     TEST_ASSERT_TRUE(d.pressure.unit == PressureUnit::Bar);
     int32_t schema = 0;
     TEST_ASSERT_TRUE(kv.GetInt32(META, SCHEMA, schema));
@@ -80,12 +80,12 @@ void test_legacy_device_live_settings_load_identically()
     FillLegacyDevice(kv);
     SettingsStore store(kv);
     const Settings s = store.Load();
-    TEST_ASSERT_TRUE(s.defaultPanel == PanelId::Config);
-    TEST_ASSERT_FALSE(s.showSplash);
+    TEST_ASSERT_TRUE(s.default_panel == PanelId::Config);
+    TEST_ASSERT_FALSE(s.show_splash);
     TEST_ASSERT_TRUE(s.pressure.unit == PressureUnit::Psi);
     TEST_ASSERT_TRUE(s.temperature.unit == TemperatureUnit::Fahrenheit);
-    TEST_ASSERT_EQUAL_UINT16(2000, s.longPressMs);
-    TEST_ASSERT_EQUAL_UINT16(2500, s.splashMs); // parsed from the stored string
+    TEST_ASSERT_EQUAL_UINT16(2000, s.long_press_ms);
+    TEST_ASSERT_EQUAL_UINT16(2500, s.splash_ms); // parsed from the stored string
 }
 
 void test_migration_1_resets_dead_settings_and_removes_system_rate()
@@ -94,12 +94,12 @@ void test_migration_1_resets_dead_settings_and_removes_system_rate()
     FillLegacyDevice(kv);
     SettingsStore store(kv);
     const Settings s = store.Load();
-    TEST_ASSERT_EQUAL_UINT8(100, s.brightnessPct);
-    TEST_ASSERT_EQUAL_UINT16(50, s.debounceMs);
-    TEST_ASSERT_EQUAL_UINT16(500, s.pressure.sampleMs);
+    TEST_ASSERT_EQUAL_UINT8(100, s.brightness_pct);
+    TEST_ASSERT_EQUAL_UINT16(50, s.debounce_ms);
+    TEST_ASSERT_EQUAL_UINT16(500, s.pressure.sample_ms);
     TEST_ASSERT_EQUAL_FLOAT(0.0f, s.pressure.offset);
     TEST_ASSERT_EQUAL_FLOAT(1.0f, s.pressure.scale);
-    TEST_ASSERT_EQUAL_UINT16(500, s.temperature.sampleMs);
+    TEST_ASSERT_EQUAL_UINT16(500, s.temperature.sample_ms);
     TEST_ASSERT_EQUAL_FLOAT(0.0f, s.temperature.offset);
     TEST_ASSERT_EQUAL_FLOAT(1.0f, s.temperature.scale);
     int32_t v;
@@ -118,16 +118,16 @@ void test_migration_runs_once_so_later_user_edits_survive()
     FillLegacyDevice(kv);
     SettingsStore store(kv);
     Settings s = store.Load();
-    s.brightnessPct = 40;
+    s.brightness_pct = 40;
     s.pressure.offset = 0.5f;
-    s.debounceMs = 100;
+    s.debounce_ms = 100;
     TEST_ASSERT_TRUE(store.Save(s));
     SettingsLoadReport r;
     const Settings again = store.Load(&r);
     TEST_ASSERT_FALSE(r.migrated);
-    TEST_ASSERT_EQUAL_UINT8(40, again.brightnessPct);
+    TEST_ASSERT_EQUAL_UINT8(40, again.brightness_pct);
     TEST_ASSERT_EQUAL_FLOAT(0.5f, again.pressure.offset);
-    TEST_ASSERT_EQUAL_UINT16(100, again.debounceMs);
+    TEST_ASSERT_EQUAL_UINT16(100, again.debounce_ms);
 }
 
 void test_failed_migration_does_not_record_schema_and_retries()
@@ -139,13 +139,13 @@ void test_failed_migration_does_not_record_schema_and_retries()
     SettingsLoadReport r;
     store.Load(&r);
     TEST_ASSERT_FALSE(r.migrated);
-    TEST_ASSERT_TRUE(r.writeFailed);
+    TEST_ASSERT_TRUE(r.write_failed);
     int32_t schema;
     TEST_ASSERT_FALSE(kv.GetInt32(META, SCHEMA, schema));
     kv.SetFailWrites(false);
     store.Load(&r);
     TEST_ASSERT_TRUE(r.migrated);
-    TEST_ASSERT_FALSE(r.writeFailed);
+    TEST_ASSERT_FALSE(r.write_failed);
 }
 
 // ---- validation ----
@@ -154,7 +154,7 @@ void test_invalid_values_fall_back_and_are_rewritten()
 {
     InMemoryKeyValueStore kv;
     MarkMigrated(kv);
-    kv.PutString("cfg_system", "default_panel", "DiagnosticPanel"); // D-07
+    kv.PutString("cfg_system", "default_panel", "DiagnosticPanel"); // a removed panel name
     kv.PutInt32("cfg_style_manag", "brightness", 55);               // not on the 10 step list
     kv.PutString("cfg_oil_pressur", "unit", "Furlongs");
     kv.PutInt32("cfg_oil_pressur", "update_rate", 123);
@@ -166,15 +166,15 @@ void test_invalid_values_fall_back_and_are_rewritten()
     SettingsLoadReport r;
     const Settings s = store.Load(&r);
     TEST_ASSERT_EQUAL_UINT8(7, r.rewritten);
-    TEST_ASSERT_FALSE(r.writeFailed);
-    TEST_ASSERT_TRUE(s.defaultPanel == PanelId::Oil);
-    TEST_ASSERT_EQUAL_UINT8(100, s.brightnessPct);
+    TEST_ASSERT_FALSE(r.write_failed);
+    TEST_ASSERT_TRUE(s.default_panel == PanelId::Oil);
+    TEST_ASSERT_EQUAL_UINT8(100, s.brightness_pct);
     TEST_ASSERT_TRUE(s.pressure.unit == PressureUnit::Bar);
-    TEST_ASSERT_EQUAL_UINT16(500, s.pressure.sampleMs);
+    TEST_ASSERT_EQUAL_UINT16(500, s.pressure.sample_ms);
     TEST_ASSERT_EQUAL_FLOAT(0.0f, s.pressure.offset);
-    TEST_ASSERT_EQUAL_UINT8(3, s.pressure.deadbandPct);
-    TEST_ASSERT_EQUAL_UINT16(50, s.debounceMs);
-    TEST_ASSERT_EQUAL_UINT16(1500, s.splashMs);
+    TEST_ASSERT_EQUAL_UINT8(3, s.pressure.deadband_pct);
+    TEST_ASSERT_EQUAL_UINT16(50, s.debounce_ms);
+    TEST_ASSERT_EQUAL_UINT16(1500, s.splash_ms);
     // rewritten: a second load finds nothing to fix
     store.Load(&r);
     TEST_ASSERT_EQUAL_UINT8(0, r.rewritten);
@@ -195,7 +195,7 @@ void test_splash_duration_string_must_be_a_whole_number()
         kv.PutString("cfg_splash_pane", "duration", b);
         SettingsStore store(kv);
         SettingsLoadReport r;
-        TEST_ASSERT_EQUAL_UINT16_MESSAGE(1500, store.Load(&r).splashMs, b);
+        TEST_ASSERT_EQUAL_UINT16_MESSAGE(1500, store.Load(&r).splash_ms, b);
         TEST_ASSERT_EQUAL_UINT8_MESSAGE(1, r.rewritten, b);
     }
 }
@@ -208,8 +208,8 @@ void test_wrong_stored_type_loads_default()
     kv.PutInt32("cfg_system", "show_splash", 0);         // bool expected
     SettingsStore store(kv);
     const Settings s = store.Load();
-    TEST_ASSERT_EQUAL_UINT8(100, s.brightnessPct);
-    TEST_ASSERT_TRUE(s.showSplash);
+    TEST_ASSERT_EQUAL_UINT8(100, s.brightness_pct);
+    TEST_ASSERT_TRUE(s.show_splash);
 }
 
 // ---- save ----
@@ -219,37 +219,37 @@ void test_save_load_round_trip_uses_legacy_names_and_types()
     InMemoryKeyValueStore kv;
     SettingsStore store(kv);
     Settings s;
-    s.defaultPanel = PanelId::Config;
-    s.showSplash = false;
-    s.brightnessPct = 30;
+    s.default_panel = PanelId::Config;
+    s.show_splash = false;
+    s.brightness_pct = 30;
     s.pressure = {PressureUnit::Kpa, 1000, -0.5f, 1.1f, 5};
     s.temperature = {TemperatureUnit::Fahrenheit, 250, 2.0f, 0.9f, 1};
-    s.debounceMs = 20;
-    s.longPressMs = 3000;
-    s.splashMs = 1750;
+    s.debounce_ms = 20;
+    s.long_press_ms = 3000;
+    s.splash_ms = 1750;
     TEST_ASSERT_TRUE(store.Save(s));
     const Settings l = store.Load();
-    TEST_ASSERT_TRUE(l.defaultPanel == PanelId::Config);
-    TEST_ASSERT_FALSE(l.showSplash);
-    TEST_ASSERT_EQUAL_UINT8(30, l.brightnessPct);
+    TEST_ASSERT_TRUE(l.default_panel == PanelId::Config);
+    TEST_ASSERT_FALSE(l.show_splash);
+    TEST_ASSERT_EQUAL_UINT8(30, l.brightness_pct);
     TEST_ASSERT_TRUE(l.pressure.unit == PressureUnit::Kpa);
-    TEST_ASSERT_EQUAL_UINT16(1000, l.pressure.sampleMs);
+    TEST_ASSERT_EQUAL_UINT16(1000, l.pressure.sample_ms);
     TEST_ASSERT_EQUAL_FLOAT(-0.5f, l.pressure.offset);
     TEST_ASSERT_EQUAL_FLOAT(1.1f, l.pressure.scale);
-    TEST_ASSERT_EQUAL_UINT8(5, l.pressure.deadbandPct);
+    TEST_ASSERT_EQUAL_UINT8(5, l.pressure.deadband_pct);
     TEST_ASSERT_TRUE(l.temperature.unit == TemperatureUnit::Fahrenheit);
-    TEST_ASSERT_EQUAL_UINT16(250, l.temperature.sampleMs);
-    TEST_ASSERT_EQUAL_UINT8(1, l.temperature.deadbandPct);
-    TEST_ASSERT_EQUAL_UINT16(20, l.debounceMs);
-    TEST_ASSERT_EQUAL_UINT16(3000, l.longPressMs);
-    TEST_ASSERT_EQUAL_UINT16(1750, l.splashMs);
+    TEST_ASSERT_EQUAL_UINT16(250, l.temperature.sample_ms);
+    TEST_ASSERT_EQUAL_UINT8(1, l.temperature.deadband_pct);
+    TEST_ASSERT_EQUAL_UINT16(20, l.debounce_ms);
+    TEST_ASSERT_EQUAL_UINT16(3000, l.long_press_ms);
+    TEST_ASSERT_EQUAL_UINT16(1750, l.splash_ms);
     char buf[8];
     TEST_ASSERT_TRUE(kv.GetString("cfg_splash_pane", "duration", buf, sizeof(buf)));
     TEST_ASSERT_EQUAL_STRING("1750", buf);
     TEST_ASSERT_TRUE(kv.GetString("cfg_oil_pressur", "unit", buf, sizeof(buf)));
     TEST_ASSERT_EQUAL_STRING("kPa", buf);
     int32_t d;
-    TEST_ASSERT_TRUE(kv.GetInt32("cfg_oil_pressur", "deadband", d)); // D-05e: saving it now works
+    TEST_ASSERT_TRUE(kv.GetInt32("cfg_oil_pressur", "deadband", d)); // saving it now works
     TEST_ASSERT_EQUAL_INT32(5, d);
 }
 
@@ -261,21 +261,129 @@ void test_save_reports_failed_writes()
     TEST_ASSERT_FALSE(store.Save(Settings{}));
 }
 
+// ---- Save writes only what changed ----
+
+void test_save_after_load_writes_only_the_changed_field()
+{
+    InMemoryKeyValueStore kv;
+    SettingsStore store(kv);
+    Settings s = store.Load();
+    const size_t before = kv.WriteCount();
+
+    TEST_ASSERT_TRUE(store.Save(s)); // nothing changed
+    TEST_ASSERT_EQUAL_UINT32(before, kv.WriteCount());
+
+    s.brightness_pct = 40;
+    TEST_ASSERT_TRUE(store.Save(s));
+    TEST_ASSERT_EQUAL_UINT32(before + 1, kv.WriteCount());
+
+    s.pressure.offset = 0.5f;
+    s.temperature.deadband_pct = 5;
+    TEST_ASSERT_TRUE(store.Save(s));
+    TEST_ASSERT_EQUAL_UINT32(before + 3, kv.WriteCount());
+
+    // The values did reach the store
+    int32_t b = 0;
+    TEST_ASSERT_TRUE(kv.GetInt32(STYLE, BRIGHTNESS, b));
+    TEST_ASSERT_EQUAL_INT32(40, b);
+    float o = 0.f;
+    TEST_ASSERT_TRUE(kv.GetFloat(PRESSURE, OFFSET, o));
+    TEST_ASSERT_EQUAL_FLOAT(0.5f, o);
+}
+
+void test_saving_the_same_value_twice_writes_once()
+{
+    InMemoryKeyValueStore kv;
+    SettingsStore store(kv);
+    Settings s = store.Load();
+    s.long_press_ms = 3000;
+    TEST_ASSERT_TRUE(store.Save(s));
+    const size_t after_first = kv.WriteCount();
+    TEST_ASSERT_TRUE(store.Save(s));
+    TEST_ASSERT_EQUAL_UINT32(after_first, kv.WriteCount());
+}
+
+void test_a_value_changed_back_is_written_again()
+{
+    InMemoryKeyValueStore kv;
+    SettingsStore store(kv);
+    Settings s = store.Load();
+    const Settings original = s;
+    s.debounce_ms = 100;
+    TEST_ASSERT_TRUE(store.Save(s));
+    TEST_ASSERT_TRUE(store.Save(original));
+    int32_t d = 0;
+    TEST_ASSERT_TRUE(kv.GetInt32(BUTTON, DEBOUNCE, d));
+    TEST_ASSERT_EQUAL_INT32(original.debounce_ms, d);
+}
+
+void test_save_before_any_load_writes_every_field()
+{
+    InMemoryKeyValueStore kv;
+    SettingsStore store(kv);
+    TEST_ASSERT_TRUE(store.Save(Settings{}));
+    // 3 system and style fields, 5 per sensor twice, 3 button and splash fields, and the schema marker
+    TEST_ASSERT_EQUAL_UINT32(3 + 10 + 3 + 1, kv.WriteCount());
+    TEST_ASSERT_TRUE(store.Save(Settings{}));
+    TEST_ASSERT_EQUAL_UINT32(3 + 10 + 3 + 1, kv.WriteCount()); // and then only changes
+}
+
+void test_a_failed_write_is_tried_again_by_the_next_save()
+{
+    InMemoryKeyValueStore kv;
+    SettingsStore store(kv);
+    Settings s = store.Load();
+    s.brightness_pct = 40;
+    kv.SetFailWrites(true);
+    TEST_ASSERT_FALSE(store.Save(s));
+    kv.SetFailWrites(false);
+    TEST_ASSERT_TRUE(store.Save(s)); // the same settings: the field is written now
+    int32_t b = 0;
+    TEST_ASSERT_TRUE(kv.GetInt32(STYLE, BRIGHTNESS, b));
+    TEST_ASSERT_EQUAL_INT32(40, b);
+}
+
+void test_a_failed_first_save_without_load_is_retried_in_full()
+{
+    InMemoryKeyValueStore kv;
+    SettingsStore store(kv);
+    kv.SetFailWrites(true);
+    TEST_ASSERT_FALSE(store.Save(Settings{}));
+    kv.SetFailWrites(false);
+    TEST_ASSERT_TRUE(store.Save(Settings{})); // equal to the defaults, but never stored: written now
+    TEST_ASSERT_EQUAL_UINT32(3 + 10 + 3 + 1, kv.WriteCount());
+}
+
+void test_the_schema_marker_is_written_when_a_migration_could_not_record_it()
+{
+    InMemoryKeyValueStore kv;
+    SettingsStore store(kv);
+    kv.SetFailWrites(true);
+    SettingsLoadReport r;
+    Settings s = store.Load(&r); // the migration cannot record the schema
+    TEST_ASSERT_FALSE(r.migrated);
+    kv.SetFailWrites(false);
+    TEST_ASSERT_TRUE(store.Save(s)); // no setting changed, but the marker is still missing
+    int32_t schema = 0;
+    TEST_ASSERT_TRUE(kv.GetInt32(META, SCHEMA, schema));
+    TEST_ASSERT_EQUAL_INT32(CURRENT_SCHEMA, schema);
+}
+
 void test_settings_compare_every_field()
 {
     clarity::core::Settings a;
     clarity::core::Settings b;
     TEST_ASSERT_TRUE(a == b);
-    b.pressure.deadbandPct = 5;
+    b.pressure.deadband_pct = 5;
     TEST_ASSERT_TRUE(a != b);
     b = a;
     b.temperature.offset = 0.5f;
     TEST_ASSERT_TRUE(a != b);
     b = a;
-    b.debounceMs = 100;
+    b.debounce_ms = 100;
     TEST_ASSERT_TRUE(a != b);
     b = a;
-    b.brightnessPct = 40;
+    b.brightness_pct = 40;
     TEST_ASSERT_TRUE(a != b);
 }
 
@@ -293,5 +401,12 @@ int main()
     RUN_TEST(test_wrong_stored_type_loads_default);
     RUN_TEST(test_save_load_round_trip_uses_legacy_names_and_types);
     RUN_TEST(test_save_reports_failed_writes);
+    RUN_TEST(test_save_after_load_writes_only_the_changed_field);
+    RUN_TEST(test_saving_the_same_value_twice_writes_once);
+    RUN_TEST(test_a_value_changed_back_is_written_again);
+    RUN_TEST(test_save_before_any_load_writes_every_field);
+    RUN_TEST(test_a_failed_write_is_tried_again_by_the_next_save);
+    RUN_TEST(test_a_failed_first_save_without_load_is_retried_in_full);
+    RUN_TEST(test_the_schema_marker_is_written_when_a_migration_could_not_record_it);
     return UNITY_END();
 }

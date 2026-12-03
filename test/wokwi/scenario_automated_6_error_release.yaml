@@ -19,7 +19,7 @@ steps:
       control: pressed
       value: 1
   - wait-serial: '[T] Error reported: ERROR'
-  - wait-serial: '[T] ErrorPanel loaded successfully'
+  - wait-serial: '[T] Panel loaded: ErrorPanel'
   - set-control:
       part-id: btn2
       control: pressed
@@ -36,10 +36,9 @@ steps:
       part-id: btn1
       control: pressed
       value: 0
-  - wait-serial: '[T] ErrorPanel::HandleShortPress() - Manual cycling to next error'
-  - wait-serial: '[T] CheckRestoration() called'
-  - wait-serial: '[T] No blocking interrupts - restoring to ''OemOilPanel'''
-  - wait-serial: '[T] OemOilPanel loaded successfully'
+  - wait-serial: '[T] ErrorPanel: short press'
+  - wait-serial: '[T] Restore: OemOilPanel'
+  - wait-serial: '[T] Panel loaded: OemOilPanel'
   - delay: 1000ms
 
   # The UI still responds: a long press on the Oil panel opens Config
@@ -47,8 +46,8 @@ steps:
       part-id: btn1
       control: pressed
       value: 1
-  - wait-serial: '[T] Long press triggered during hold'
-  - wait-serial: '[T] ConfigPanel loaded successfully'
+  - wait-serial: '[T] Button: long'
+  - wait-serial: '[T] Panel loaded: ConfigPanel'
   - set-control:
       part-id: btn1
       control: pressed

@@ -12,7 +12,7 @@ namespace clarity
  * @class LockPanel
  * @brief Lock status panel: a centred lock icon in the engaged colour
  *
- * @details A long-lived Panel (A-05) with one IconView. The screen manager shows it while the lock line is
+ * @details A long-lived Panel with one IconView. The screen manager shows it while the lock line is
  * active, so the icon is always the engaged colour.
  */
 class LockPanel : public Panel

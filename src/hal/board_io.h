@@ -4,10 +4,10 @@
 
 namespace clarity::hal
 {
-/// Pin reads for the board (A-06). A concrete class with no interface: sensors and `Inputs` take a
+/// Pin reads for the board. A concrete class with no interface: sensors and `Inputs` take a
 /// `BoardIo&`, and native tests do not touch it because the logic they cover is in `lib/core`.
 ///
-/// Single task: everything runs on the Arduino loop task (C-09).
+/// Single task: everything runs on the Arduino loop task.
 class BoardIo
 {
   public:

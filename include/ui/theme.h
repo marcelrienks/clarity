@@ -24,7 +24,7 @@ constexpr lv_color_t ColorHex(uint32_t rgb)
 
 /**
  * @struct Palette
- * @brief Every colour role of one theme (A-08), including the Config menu and gauge pivot roles that were
+ * @brief Every colour role of one theme, including the Config menu and gauge pivot roles that were
  * separate Day and Night constants before
  */
 struct Palette
@@ -34,37 +34,37 @@ struct Palette
     lv_color_t text;
 
     // Gauges
-    lv_color_t gaugeNormal; ///< Scale icon and normal readings
-    lv_color_t gaugeDanger; ///< Icon and danger section in the danger zone
-    lv_color_t gaugeTicks;
-    lv_color_t needleNormal;
-    lv_color_t needleDanger;
-    lv_color_t needleHighlight;
-    lv_color_t pivotCenter;
-    lv_color_t pivotEdge;
-    lv_color_t pivotBorder;
-    lv_color_t pivotShadow;
-    lv_color_t pivotHighlight;
-    bool pivotVisible; ///< False: the pivot takes the background colour, with no border, shadow or highlight
+    lv_color_t gauge_normal; ///< Scale icon and normal readings
+    lv_color_t gauge_danger; ///< Icon and danger section in the danger zone
+    lv_color_t gauge_ticks;
+    lv_color_t needle_normal;
+    lv_color_t needle_danger;
+    lv_color_t needle_highlight;
+    lv_color_t pivot_center;
+    lv_color_t pivot_edge;
+    lv_color_t pivot_border;
+    lv_color_t pivot_shadow;
+    lv_color_t pivot_highlight;
+    bool pivot_visible; ///< False: the pivot takes the background colour, with no border, shadow or highlight
 
     // Key and lock icons
-    lv_color_t keyPresent;
-    lv_color_t keyNotPresent;
-    lv_color_t lockEngaged;
+    lv_color_t key_present;
+    lv_color_t key_not_present;
+    lv_color_t lock_engaged;
 
     // Config menu
-    lv_color_t menuBackground;
-    lv_color_t menuTitle;
-    lv_color_t menuHint;
-    lv_color_t menuItem; ///< Unselected rows, darkened with the distance from the selected row
-    lv_color_t menuSelectedItem;
-    lv_color_t menuSelectedBackground;
-    lv_color_t menuSelectedBorder;
+    lv_color_t menu_background;
+    lv_color_t menu_title;
+    lv_color_t menu_hint;
+    lv_color_t menu_item; ///< Unselected rows, darkened with the distance from the selected row
+    lv_color_t menu_selected_item;
+    lv_color_t menu_selected_background;
+    lv_color_t menu_selected_border;
 
     // Error panel, by error level
-    lv_color_t errorCritical;
-    lv_color_t errorError;
-    lv_color_t errorWarning;
+    lv_color_t error_critical;
+    lv_color_t error_error;
+    lv_color_t error_warning;
 
     /// Colour for the level of an ErrorLog entry
     lv_color_t ErrorColor(clarity::core::ErrorLevel level) const
@@ -72,11 +72,11 @@ struct Palette
         switch (level)
         {
             case clarity::core::ErrorLevel::Critical:
-                return errorCritical;
+                return error_critical;
             case clarity::core::ErrorLevel::Error:
-                return errorError;
+                return error_error;
             default:
-                return errorWarning;
+                return error_warning;
         }
     }
 };
@@ -86,7 +86,7 @@ const Palette &PaletteFor(clarity::core::ThemeId id);
 
 /**
  * @class Theme
- * @brief The one theme state (A-08): the applied ThemeId, its palette and the shared LVGL styles
+ * @brief The one theme state: the applied ThemeId, its palette and the shared LVGL styles
  *
  * @details The caller passes EffectiveTheme(request, inputs) to Apply() (Q-05: the lights signal selects Day or
  * Night, the error panel forces Error). Apply() does nothing when the theme is unchanged. Otherwise it rewrites

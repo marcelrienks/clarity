@@ -8,13 +8,18 @@ steps:
   # - Oil panel loads automatically after splash
   - wait-serial: '[T] System ready'
   - wait-serial: '[T] Panel transition requested: OemOilPanel'
-  - wait-serial: '[T] SplashPanel loaded successfully'
+  - wait-serial: '[T] Panel loaded: SplashPanel'
+
+  # Sensors are sampled on every panel (Q-21), so the first readings print while the splash is still shown,
+  # about 500 ms after the first loop pass. Wait for them here, not after the Oil panel loads
+  - wait-serial: '[T] Pressure reading:'
+  - wait-serial: '[T] Temperature reading:'
 
   # Step 1b: Short press skips the splash (Q-08)
-  # - Pressed during the hold (fade-in 500 ms, hold 500 ms, fade-out 500 ms at the default 1500 ms).
-  #   Parts 4 and 5 press during the fade-in and the fade-out
+  # - Pressed during the hold (fade-in 500 ms, hold 500 ms, fade-out 500 ms at the default 1500 ms), so about
+  #   50 ms after the readings. Parts 4 and 5 press during the fade-in and the fade-out
   # - A press after the splash would reach the Oil panel, which logs no skip line, and the wait fails
-  - delay: 550ms
+  - delay: 50ms
   - set-control:
       part-id: btn1
       control: pressed
@@ -24,10 +29,8 @@ steps:
       part-id: btn1
       control: pressed
       value: 0
-  - wait-serial: '[T] SplashPanel short press - skipping to target panel'
-  - wait-serial: '[T] OemOilPanel loaded successfully'
-  - wait-serial: '[T] Pressure reading:'
-  - wait-serial: '[T] Temperature reading:'
+  - wait-serial: '[T] Splash: skipped'
+  - wait-serial: '[T] Panel loaded: OemOilPanel'
   - delay: 300ms
   
   # Step 2: Real-time Sensor Interaction
@@ -41,8 +44,8 @@ steps:
       part-id: trigger_btn4  # GPIO 33 - Lights
       control: pressed
       value: 1
-  - wait-serial: '[T] LightsOnActivate() - Setting NIGHT theme'
-  - wait-serial: '[T] SetTheme() called'
+  - wait-serial: '[T] Lights: on'
+  - wait-serial: '[T] Theme applied: Night'
   # Note: Panel should NOT reload, only theme changes
   - delay: 300ms
   
@@ -54,9 +57,9 @@ steps:
       part-id: trigger_btn3  # GPIO 27 - Lock
       control: pressed
       value: 1
-  - wait-serial: '[T] LockEngagedActivate() - Loading LOCK panel'
+  - wait-serial: '[T] Override: lock'
   - wait-serial: '[T] Panel transition requested: LockPanel'
-  - wait-serial: '[T] LockPanel loaded successfully'
+  - wait-serial: '[T] Panel loaded: LockPanel'
   - delay: 300ms
   
   # Step 5: Higher Priority Key Trigger Override
@@ -66,10 +69,10 @@ steps:
       part-id: trigger_btn2  # GPIO 26 - Key Not Present
       control: pressed
       value: 1
-  - wait-serial: '[T] KeyNotPresentActivate() - Loading KEY panel'
+  - wait-serial: '[T] Override: key not present'
   - wait-serial: '[T] Panel transition requested: KeyPanel'
-  - wait-serial: '[T] Key icon color set to RED'
-  - wait-serial: '[T] KeyPanel loaded successfully'
+  - wait-serial: '[T] Key icon: red'
+  - wait-serial: '[T] Panel loaded: KeyPanel'
   - delay: 300ms
   
   # Step 6: Same Priority Key State Transition
@@ -79,10 +82,10 @@ steps:
       part-id: trigger_btn1  # GPIO 25 - Key Present
       control: pressed
       value: 1
-  - wait-serial: '[T] KeyPresentActivate() - Loading KEY panel'
+  - wait-serial: '[T] Override: key present'
   - wait-serial: '[T] Panel transition requested: KeyPanel'
-  - wait-serial: '[T] Key icon color set to GREEN'
-  - wait-serial: '[T] KeyPanel loaded successfully'
+  - wait-serial: '[T] Key icon: green'
+  - wait-serial: '[T] Panel loaded: KeyPanel'
   - delay: 300ms
   
   # Step 7: Key State Reversal and Panel Persistence
@@ -99,8 +102,8 @@ steps:
       part-id: trigger_btn1  # GPIO 25 - Key Present
       control: pressed
       value: 0  # Deactivate
-  - wait-serial: '[T] KeyNotPresentActivate() - Loading KEY panel'
+  - wait-serial: '[T] Override: key not present'
   - wait-serial: '[T] Panel transition requested: KeyPanel'
-  - wait-serial: '[T] Key icon color set to RED'
-  - wait-serial: '[T] KeyPanel loaded successfully'
+  - wait-serial: '[T] Key icon: red'
+  - wait-serial: '[T] Panel loaded: KeyPanel'
   - delay: 300ms

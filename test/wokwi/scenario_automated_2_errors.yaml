@@ -11,20 +11,20 @@ steps:
       part-id: trigger_btn4  # GPIO 33 - Lights
       control: pressed
       value: 1
-  - wait-serial: '[T] SetTheme() called'
+  - wait-serial: '[T] Theme applied: Night'
   - delay: 300ms
   - set-control:
       part-id: trigger_btn3  # GPIO 27 - Lock
       control: pressed
       value: 1
-  - wait-serial: '[T] LockPanel loaded successfully'
+  - wait-serial: '[T] Panel loaded: LockPanel'
   - delay: 300ms
   - set-control:
       part-id: trigger_btn2  # GPIO 26 - Key Not Present
       control: pressed
       value: 1
-  - wait-serial: '[T] Key icon color set to RED'
-  - wait-serial: '[T] KeyPanel loaded successfully'
+  - wait-serial: '[T] Key icon: red'
+  - wait-serial: '[T] Panel loaded: KeyPanel'
   - delay: 300ms
 
   # Step 9: Error System Integration
@@ -37,9 +37,9 @@ steps:
       value: 1
   # Waits sit right after the press: wait-serial only sees output printed after the step starts
   - wait-serial: '[T] Error reported: ERROR'
-  - wait-serial: '[T] ErrorOccurredActivate() - Loading ERROR panel'
+  - wait-serial: '[T] Override: error'
   - wait-serial: '[T] Panel transition requested: ErrorPanel'
-  - wait-serial: '[T] ErrorPanel loaded successfully'
+  - wait-serial: '[T] Panel loaded: ErrorPanel'
   - set-control:
       part-id: btn2
       control: pressed
@@ -57,7 +57,7 @@ steps:
       part-id: btn1
       control: pressed
       value: 0
-  - wait-serial: '[T] ErrorPanel::HandleShortPress() - Manual cycling to next error'
+  - wait-serial: '[T] ErrorPanel: short press'
   - delay: 200ms
   
   # Step 11: Error Resolution and Priority Restoration
@@ -69,11 +69,11 @@ steps:
       control: pressed
       value: 1
   # The long press fires while the button is still held (1500ms threshold), so wait before releasing
-  - wait-serial: '[T] Long press triggered during hold'
-  - wait-serial: '[T] ErrorPanel: Long press - clearing all errors and exiting panel'
+  - wait-serial: '[T] Button: long'
+  - wait-serial: '[T] ErrorPanel: long press'
   # Key panel should be restored since KeyNotPresent trigger is still active (CRITICAL priority)
   - wait-serial: '[T] Panel transition requested: KeyPanel'
-  - wait-serial: '[T] KeyPanel loaded successfully'
+  - wait-serial: '[T] Panel loaded: KeyPanel'
   - set-control:
       part-id: btn1
       control: pressed
@@ -91,7 +91,7 @@ steps:
       part-id: trigger_btn1  # GPIO 25 - Key Present
       control: pressed
       value: 1  # Activate
-  - wait-serial: '[T] KeyPresentActivate() - Loading KEY panel'
+  - wait-serial: '[T] Override: key present'
   - delay: 200ms
   
   # Now deactivate both Key Present and Lock
@@ -106,9 +106,9 @@ steps:
       control: pressed
       value: 0  # Deactivate
   # When lock disengages, KeyNotPresent (still active) immediately takes over
-  - wait-serial: '[T] KeyNotPresentActivate() - Loading KEY panel'
+  - wait-serial: '[T] Override: key not present'
   - wait-serial: '[T] Panel transition requested: KeyPanel'
-  - wait-serial: '[T] KeyPanel loaded successfully'
+  - wait-serial: '[T] Panel loaded: KeyPanel'
   - delay: 200ms
   
   # Now we need to clear all triggers to get back to Oil panel
@@ -117,9 +117,8 @@ steps:
       part-id: trigger_btn2  # GPIO 26 - Key Not Present
       control: pressed
       value: 0  # Deactivate KeyNotPresent sensor
-  - wait-serial: '[T] CheckRestoration() called'
-  - wait-serial: '[T] No blocking interrupts - restoring to ''OemOilPanel'''
-  - wait-serial: '[T] OemOilPanel loaded successfully'
+  - wait-serial: '[T] Restore: OemOilPanel'
+  - wait-serial: '[T] Panel loaded: OemOilPanel'
   - delay: 300ms
   
   # Step 13: Theme Restoration to Day Mode
@@ -130,7 +129,7 @@ steps:
       part-id: trigger_btn4  # GPIO 33 - Lights
       control: pressed
       value: 0  # Deactivate (return to day)
-  - wait-serial: '[T] LightsOffActivate() - Setting DAY theme'
-  - wait-serial: '[T] SetTheme() called'
+  - wait-serial: '[T] Lights: off'
+  - wait-serial: '[T] Theme applied: Day'
   # Note: Panel should NOT reload, only theme changes
   - delay: 300ms

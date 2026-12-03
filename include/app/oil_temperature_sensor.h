@@ -20,7 +20,7 @@ namespace clarity
  * the voltage to degrees Celsius with SENDER and applies the user calibration in degrees Celsius. Unit
  * conversion is a presentation matter and does not happen here (Q-03).
  *
- * @note SENDER is the Bosch 0 261 230 482 NTC table (Q-02, todo 8.7), built from the datasheet resistances and the
+ * @note SENDER is the Bosch 0 261 230 482 NTC table (Q-02), built from the datasheet resistances and the
  * board's 4.7 kOhm pull-up to 3.3 V (`clarity/core/analog_front_end.h`, docs/hardware.md). Pin voltage runs from
  * 2.99 V at -40 C to 0.04 V at 150 C and cannot exceed 3.3 V.
  */
@@ -36,8 +36,9 @@ class OilTemperatureSensor
     static constexpr clarity::core::TableTransfer SENDER{SENDER_POINTS.data(), SENDER_POINTS.size()};
 
     /// Raw input limits in millivolts at the pin. A window mean outside them is an open or shorted sender and
-    /// raises one SensorImplausible warning. Placeholders until bench calibration (todo 8.6).
-    static constexpr clarity::core::PlausibleRange LIMITS{20, 3200};
+    /// raises one SensorImplausible warning. The upper limit is below ADC saturation (Q-18); both are placeholders
+    /// until bench calibration.
+    static constexpr clarity::core::PlausibleRange LIMITS = clarity::core::front_end::TEMPERATURE_LIMITS;
 
     OilTemperatureSensor(clarity::hal::BoardIo &board_io, clarity::core::ErrorLog &errors, uint32_t sample_ms = 500);
 

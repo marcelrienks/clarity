@@ -27,7 +27,7 @@ void expect_request(OverridePanel panel, KeyState key, const DisplayRequest &act
 }
 } // namespace
 
-// ---- ResolveDisplay: scenario table (docs/restructure.md A-02) ----
+// ---- ResolveDisplay: scenario table ----
 
 void test_nothing_active_has_no_override()
 {

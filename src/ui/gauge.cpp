@@ -153,8 +153,8 @@ void Gauge::CreateScale(lv_obj_t *parent, Theme &theme)
     lv_scale_section_set_style(section, ITEMS_DEFAULT, &theme.GaugeDangerSectionStyle());
 
     // The danger zone, in scale positions: a mirrored gauge draws it at the mirrored end
-    const int32_t from = spec_.Position(spec_.dangerAbove ? spec_.danger : spec_.min);
-    const int32_t to = spec_.Position(spec_.dangerAbove ? spec_.max : spec_.danger);
+    const int32_t from = spec_.Position(spec_.danger_above ? spec_.danger : spec_.min);
+    const int32_t to = spec_.Position(spec_.danger_above ? spec_.max : spec_.danger);
     lv_scale_section_set_range(section, from < to ? from : to, from < to ? to : from);
 }
 
@@ -162,9 +162,9 @@ void Gauge::CreateIcon(const Palette &palette)
 {
     icon_ = lv_image_create(scale_);
     lv_image_set_src(icon_, spec_.icon);
-    lv_obj_align(icon_, LV_ALIGN_CENTER, 0, spec_.iconYOffset);
+    lv_obj_align(icon_, LV_ALIGN_CENTER, 0, spec_.icon_y_offset);
     lv_obj_set_style_opa(icon_, LV_OPA_COVER, MAIN_DEFAULT);
-    lv_obj_set_style_image_recolor(icon_, palette.gaugeNormal, MAIN_DEFAULT);
+    lv_obj_set_style_image_recolor(icon_, palette.gauge_normal, MAIN_DEFAULT);
     lv_obj_set_style_image_recolor_opa(icon_, LV_OPA_COVER, MAIN_DEFAULT);
 }
 
@@ -224,7 +224,7 @@ void Gauge::CreateNeedle(const Palette &palette)
     lv_obj_set_size(pivot_highlight_, 16U, 16U);
     lv_obj_center(pivot_highlight_);
     lv_obj_set_style_radius(pivot_highlight_, LV_RADIUS_CIRCLE, MAIN_DEFAULT);
-    lv_obj_set_style_bg_color(pivot_highlight_, palette.pivotHighlight, MAIN_DEFAULT);
+    lv_obj_set_style_bg_color(pivot_highlight_, palette.pivot_highlight, MAIN_DEFAULT);
     lv_obj_set_style_bg_opa(pivot_highlight_, LV_OPA_80, MAIN_DEFAULT);
     lv_obj_set_style_border_width(pivot_highlight_, 0, MAIN_DEFAULT);
 
@@ -240,26 +240,26 @@ void Gauge::ColourFor(bool danger, const Palette &palette)
     palette_ = &palette;
     danger_ = danger;
 
-    const lv_color_t needle = danger ? palette.needleDanger : palette.needleNormal;
+    const lv_color_t needle = danger ? palette.needle_danger : palette.needle_normal;
     lv_obj_set_style_line_color(needle_[0], needle, MAIN_DEFAULT);
     lv_obj_set_style_line_color(needle_[1], lv_color_darken(needle, 10), MAIN_DEFAULT);
     lv_obj_set_style_line_color(needle_[2], lv_color_darken(needle, 20), MAIN_DEFAULT);
 
     if (danger)
     {
-        lv_obj_set_style_line_color(highlight_[0], lv_color_lighten(palette.needleDanger, 30), MAIN_DEFAULT);
-        lv_obj_set_style_line_color(highlight_[1], lv_color_lighten(palette.needleDanger, 20), MAIN_DEFAULT);
-        lv_obj_set_style_line_color(highlight_[2], lv_color_lighten(palette.needleDanger, 10), MAIN_DEFAULT);
+        lv_obj_set_style_line_color(highlight_[0], lv_color_lighten(palette.needle_danger, 30), MAIN_DEFAULT);
+        lv_obj_set_style_line_color(highlight_[1], lv_color_lighten(palette.needle_danger, 20), MAIN_DEFAULT);
+        lv_obj_set_style_line_color(highlight_[2], lv_color_lighten(palette.needle_danger, 10), MAIN_DEFAULT);
     }
     else
     {
         for (lv_obj_t *highlight : highlight_)
         {
-            lv_obj_set_style_line_color(highlight, palette.needleNormal, MAIN_DEFAULT);
+            lv_obj_set_style_line_color(highlight, palette.needle_normal, MAIN_DEFAULT);
         }
     }
 
-    lv_obj_set_style_image_recolor(icon_, danger ? palette.gaugeDanger : palette.gaugeNormal, MAIN_DEFAULT);
+    lv_obj_set_style_image_recolor(icon_, danger ? palette.gauge_danger : palette.gauge_normal, MAIN_DEFAULT);
     lv_obj_set_style_image_recolor_opa(icon_, LV_OPA_COVER, MAIN_DEFAULT);
 
     StylePivot(palette);
@@ -267,7 +267,7 @@ void Gauge::ColourFor(bool danger, const Palette &palette)
 
 void Gauge::StylePivot(const Palette &palette)
 {
-    if (!palette.pivotVisible)
+    if (!palette.pivot_visible)
     {
         // Night: the pivot takes the background colour, with no gradient, border, shadow or highlight
         lv_obj_set_style_bg_color(pivot_, palette.background, MAIN_DEFAULT);
@@ -283,15 +283,15 @@ void Gauge::StylePivot(const Palette &palette)
     else
     {
         // Day: dark plastic with a radial-looking gradient, a bevelled border and a faint shadow
-        lv_obj_set_style_bg_color(pivot_, palette.pivotCenter, MAIN_DEFAULT);
-        lv_obj_set_style_bg_grad_color(pivot_, palette.pivotEdge, MAIN_DEFAULT);
+        lv_obj_set_style_bg_color(pivot_, palette.pivot_center, MAIN_DEFAULT);
+        lv_obj_set_style_bg_grad_color(pivot_, palette.pivot_edge, MAIN_DEFAULT);
         lv_obj_set_style_bg_grad_dir(pivot_, LV_GRAD_DIR_HOR, MAIN_DEFAULT);
         lv_obj_set_style_bg_grad_stop(pivot_, 180, MAIN_DEFAULT);
         lv_obj_set_style_bg_opa(pivot_, LV_OPA_COVER, MAIN_DEFAULT);
         lv_obj_set_style_border_width(pivot_, 2, MAIN_DEFAULT);
-        lv_obj_set_style_border_color(pivot_, palette.pivotBorder, MAIN_DEFAULT);
+        lv_obj_set_style_border_color(pivot_, palette.pivot_border, MAIN_DEFAULT);
         lv_obj_set_style_border_opa(pivot_, LV_OPA_COVER, MAIN_DEFAULT);
-        lv_obj_set_style_shadow_color(pivot_, palette.pivotShadow, MAIN_DEFAULT);
+        lv_obj_set_style_shadow_color(pivot_, palette.pivot_shadow, MAIN_DEFAULT);
         lv_obj_set_style_shadow_width(pivot_, 3U, MAIN_DEFAULT);
         lv_obj_set_style_shadow_opa(pivot_, LV_OPA_20, MAIN_DEFAULT);
         lv_obj_set_style_shadow_spread(pivot_, 1, MAIN_DEFAULT);

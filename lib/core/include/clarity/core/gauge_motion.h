@@ -11,7 +11,7 @@ constexpr int32_t DeadbandUnits(int32_t scale_min, int32_t scale_max, int32_t pe
     return units < 1 ? 1 : units;
 }
 
-/// When a gauge needle moves and where each move starts (D-08, D-19). Holds no LVGL state, so it is host-testable.
+/// When a gauge needle moves and where each move starts. Holds no LVGL state, so it is host-testable.
 ///
 /// Values are scale units. The gauge asks Next() for each new reading, runs the animation it describes, and calls
 /// Settled() when the needle comes to rest. Each gauge owns one instance, so nothing is shared between gauges.

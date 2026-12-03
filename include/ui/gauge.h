@@ -12,7 +12,7 @@ namespace clarity
 
 /**
  * @struct GaugeSpec
- * @brief Everything that tells one gauge from another (A-09), so one class draws both
+ * @brief Everything that tells one gauge from another, so one class draws both
  *
  * @details Values are scale units: the pressure gauge uses 0.1 bar (0 to 60), the temperature gauge degrees
  * Celsius (0 to 120). `reversed` mirrors the scale (the needle shows min + max - value, the danger zone and the
@@ -23,16 +23,16 @@ struct GaugeSpec
     const lv_image_dsc_t *icon;
     int32_t min;
     int32_t max;
-    int32_t danger;   ///< Edge of the danger zone, inclusive
-    bool dangerAbove; ///< True: danger from `danger` up to max. False: from min up to `danger`
-    int32_t rotation; ///< Degrees: where the scale starts
-    int32_t sweep;    ///< Degrees: the arc the scale covers
+    int32_t danger;    ///< Edge of the danger zone, inclusive
+    bool danger_above; ///< True: danger from `danger` up to max. False: from min up to `danger`
+    int32_t rotation;  ///< Degrees: where the scale starts
+    int32_t sweep;     ///< Degrees: the arc the scale covers
     bool reversed;
-    int32_t iconYOffset;
+    int32_t icon_y_offset;
 
     constexpr bool InDanger(int32_t value) const
     {
-        return dangerAbove ? value >= danger : value <= danger;
+        return danger_above ? value >= danger : value <= danger;
     }
 
     /// The scale position that shows a value
@@ -44,7 +44,7 @@ struct GaugeSpec
 
 /**
  * @class Gauge
- * @brief An oil gauge: scale with a danger zone, a three-section needle, a pivot, an icon and L and H labels (A-09)
+ * @brief An oil gauge: scale with a danger zone, a three-section needle, a pivot, an icon and L and H labels
  *
  * @details Replaces `OemOilComponent` and its two subclasses. The dead-band and the animation start rules live in
  * `clarity::core::GaugeMotion` (host-tested); this class runs the LVGL animation they describe and colours the
