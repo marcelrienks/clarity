@@ -85,7 +85,7 @@ class InputSampler
         button_fsm_.SetThresholds(min_short_ms, long_press_ms);
     }
 
-    /// Contact debounce of the button (Q-04: 20, 50 or 100 ms). Vehicle lines keep their own period
+    /// Contact debounce of the button (20, 50 or 100 ms). Vehicle lines keep their own period
     constexpr void SetButtonDebounce(uint32_t stable_ms) noexcept
     {
         button_.SetStableMs(stable_ms);

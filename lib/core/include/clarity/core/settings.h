@@ -53,7 +53,7 @@ struct Settings
     uint8_t brightness_pct = 100; ///< Q-15: 100, the level the device always ran at
     SensorSettings<PressureUnit> pressure{};
     SensorSettings<TemperatureUnit> temperature{};
-    uint16_t debounce_ms = 50; ///< Q-04: contact debounce
+    uint16_t debounce_ms = 50; ///< contact debounce
     uint16_t long_press_ms = 1500;
     uint16_t splash_ms = 1500;
 

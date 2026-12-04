@@ -55,10 +55,11 @@ Flash size per env is recorded in `docs/baseline/size.md`; CI prints it for ever
 ## Architecture in brief
 
 - **Inputs** samples the key, lock, lights and button lines each loop pass, with debouncing and a short and long press state machine
-- **ScreenManager** owns the screen. It resolves the panel (errors, then key, then lock, otherwise the user panel) and the theme (lights on gives Night) with pure functions in `lib/core`
+- **Navigator** (`lib/core`, pure) decides the panel (errors, then key, then lock, otherwise the user panel) and the theme (lights on gives Night). **ScreenManager** owns the panels and the screen, and carries out each decision
 - **Restoration**: when the overrides clear, the user panel (the default panel) returns without splash
-- **Sensors**: oil pressure and temperature read through an oversampled, filtered ADC channel with the sender's characteristic and a plausibility check
-- **Settings**: a typed struct stored in NVS, edited through a static menu table
+- **Sensors**: `OilSensors` (app) samples oil pressure and temperature on every loop pass, whichever panel is shown, through an oversampled, filtered ADC channel with the sender's characteristic and a plausibility check
+- **Boot guard**: failed starts and early crashes are counted in RTC memory; after 3 the device stays on a fault screen instead of restarting
+- **Settings**: a typed struct stored in NVS, edited through a static menu table; `ConfigMenu` (pure) holds the menu state and `ConfigPanel` only draws it
 
 ## 🛠️ **Hardware Configuration**
 

@@ -1,7 +1,7 @@
 name: 'Clarity Automated Integration Test - Part 2: Errors and Restoration'
 version: 1
 steps:
-  # Part 2 of 5. Wokwi caps a session at 5 min wall-clock, so each part boots fresh.
+  # Part 2 of 9. Wokwi caps a session at 5 min wall-clock, so each part boots fresh.
   # Boot, then rebuild the trigger state at the end of part 1 (step 8):
   # lights on, lock engaged, key not present (red key panel)
   - wait-serial: '[T] System ready'

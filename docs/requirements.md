@@ -4,7 +4,7 @@ What the device does. The Wokwi scenarios in `test/wokwi/` check the parts marke
 
 ## Boot
 
-1. Display (GC9A01, 240x240, SPI) and LVGL start. A failure shows `System fault F<code>` and restarts after 10 s; after 3 consecutive failed starts the device stays on that screen (W, part 8).
+1. Display (GC9A01, 240x240, SPI) and LVGL start. A failure shows `System fault F<code>` and restarts after 10 s; after 3 consecutive failed starts the device stays on that screen (W, part 8). A panic or watchdog reset before 30 s of uptime also counts as a failed start (`F03` at the third); a crash after 30 s does not.
 2. Settings load from NVS. Missing values take defaults; an invalid stored value is replaced by its default.
 3. The theme starts on Day. Inputs are read once.
 4. If key or lock is active, that panel shows at once, with no splash and no default panel. Otherwise the default panel shows (default Oil), behind the splash when Show Splash is on (default on).

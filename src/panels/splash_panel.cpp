@@ -130,7 +130,7 @@ void SplashPanel::FadeLabel(lv_opa_t from, lv_opa_t to)
 }
 
 /**
- * @brief Handles button presses: a short press skips the rest of the splash (Q-08), a long press opens Config
+ * @brief Handles button presses: a short press skips the rest of the splash, a long press opens Config
  *
  * The skip completes the splash as the end of the blank pause would, so the screen manager loads the target
  * panel on its next Apply(). The label's animation is deleted with the screen.

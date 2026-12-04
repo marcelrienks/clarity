@@ -137,7 +137,7 @@ class Transfer
     bool use_table_ = false;
 };
 
-/// Applied to the transferred value, in engineering units (Q-01): value * scale + offset
+/// Applied to the transferred value, in engineering units: value * scale + offset
 struct Calibration
 {
     float offset = 0.f;

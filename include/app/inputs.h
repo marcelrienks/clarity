@@ -56,7 +56,7 @@ class Inputs
         sampler_.SetButtonThresholds(min_short_ms, long_press_ms);
     }
 
-    /// Contact debounce of the button in ms (Q-04)
+    /// Contact debounce of the button in ms
     void SetButtonDebounce(uint32_t stable_ms) noexcept
     {
         sampler_.SetButtonDebounce(stable_ms);

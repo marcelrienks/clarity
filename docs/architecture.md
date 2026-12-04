@@ -69,13 +69,14 @@ Headers: `lib/core/include/clarity/core/`, and `include/` for firmware code (`in
 
 Construction order in `App`: `ErrorLog`, `BoardIo`, `DisplayDriver`, `SettingsService`, `Inputs`, `OilSensors`, `Theme`, `ScreenManager`. Constructors only wire references. `Begin()` does the work, LVGL first:
 
-1. Log the reset reason; `BootGuard::OnBoot()` counts unexpected resets (panic, watchdog) in RTC memory (H-03, Q-19); enable the loop watchdog (H-02).
-2. `DisplayDriver::Begin()` (`lv_init`, panel, buffers). Failure is fatal.
-3. `BoardIo::Begin()` (ADC resolution and attenuation).
-4. `SettingsService::Begin()`: NVS, load, migrate.
-5. `[T] System ready`. A warning is queued after an unexpected reset.
-6. Theme starts on Day, settings go to their consumers, `Inputs::Begin()` seeds every input from its first read.
-7. `ScreenManager::Begin()` picks the first panel from those inputs.
+1. Log the reset reason; `BootGuard::OnBoot()` counts unexpected resets (panic, watchdog) in RTC memory (Q-19); enable the loop watchdog, so a hung `Tick()` ends in a reset.
+2. `DisplayDriver::Begin()` (`lv_init`, panel, buffers). Failure is fatal (F01).
+3. If `BootGuard` reports a crash loop, stop here (F03). The display is up, so the fault screen can show.
+4. `BoardIo::Begin()` (ADC resolution and attenuation).
+5. `SettingsService::Begin()`: NVS, load, migrate.
+6. `[T] System ready`. A warning is queued after an unexpected reset.
+7. Theme starts on Day, settings go to their consumers, `Inputs::Begin()` seeds every input from its first read.
+8. `ScreenManager::Begin()` picks the first panel from those inputs.
 
 One `Tick()`:
 
@@ -104,7 +105,7 @@ sequenceDiagram
 
 The debug error button, injected test errors, the oil sensors and settings changes (a revision counter on `SettingsService`) are handled in the same pass, before `Apply()`, so a sensor warning is seen in the pass that raises it.
 
-### Fatal state (H-01)
+### Fatal state
 
 If `Begin()` fails, `EnterFatalState()` shows a minimal LVGL fault screen (`System fault F<code>`) when the display came up. `Tick()` then does nothing but wait and restart after 10 s.
 

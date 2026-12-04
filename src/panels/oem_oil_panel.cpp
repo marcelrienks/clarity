@@ -72,7 +72,7 @@ clarity::core::NavIntent OemOilPanel::OnButton(clarity::core::ButtonEvent event)
     return clarity::core::NavIntent::OpenConfig;
 }
 
-/// Bar to the gauge scale: 0.1 bar steps, held inside 0 to 6.0 bar (Q-01)
+/// Bar to the gauge scale: 0.1 bar steps, held inside 0 to 6.0 bar
 float OemOilPanel::PressureScaleValue(float bar)
 {
     const float scaled = bar * 10.f;

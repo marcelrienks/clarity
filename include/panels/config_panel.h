@@ -12,7 +12,7 @@ namespace clarity
 
 /**
  * @class ConfigPanel
- * @brief The Config menu: draws a clarity::core::ConfigMenu and writes the values it asks for (Q-14)
+ * @brief The Config menu: draws a clarity::core::ConfigMenu and writes the values it asks for
  *
  * @details The menu state (three levels, the rows, the highlighted row and what a long press does) is in
  * `core::ConfigMenu`, which is host-tested; this class only draws it on a MenuWheel, logs the `[T]` lines and

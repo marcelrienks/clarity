@@ -20,7 +20,7 @@ namespace clarity
  * the voltage to degrees Celsius with SENDER and applies the user calibration in degrees Celsius. Unit
  * conversion is a presentation matter and does not happen here (Q-03).
  *
- * @note SENDER is the Bosch 0 261 230 482 NTC table (Q-02), built from the datasheet resistances and the
+ * @note SENDER is the Bosch 0 261 230 482 NTC table, built from the datasheet resistances and the
  * board's 4.7 kOhm pull-up to 3.3 V (`clarity/core/analog_front_end.h`, docs/hardware.md). Pin voltage runs from
  * 2.99 V at -40 C to 0.04 V at 150 C and cannot exceed 3.3 V.
  */

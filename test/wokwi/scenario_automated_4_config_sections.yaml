@@ -1,7 +1,7 @@
 name: 'Clarity Automated Integration Test - Part 4: Config Sections'
 version: 1
 steps:
-  # Part 4 of 5. Wokwi caps a session at 5 min wall-clock, so each part boots fresh.
+  # Part 4 of 9. Wokwi caps a session at 5 min wall-clock, so each part boots fresh.
   # Boot to the Oil panel. A short press 150 ms into the fade-in skips the splash (Q-08);
   # part 1 presses during the hold, part 5 during the fade-out.
   # A press after the splash would reach the Oil panel, which logs no skip line, and the wait fails

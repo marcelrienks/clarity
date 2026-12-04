@@ -35,9 +35,9 @@
  * - LV_STDLIB_RTTHREAD:    RT-Thread implementation
  * - LV_STDLIB_CUSTOM:      Implement the functions externally
  */
-/*Allocator (B-02): the C library heap, chosen on purpose. LVGL's TLSF pool would cap LVGL at a fixed size and
+/*Allocator: the C library heap, chosen on purpose. LVGL's TLSF pool would cap LVGL at a fixed size and
  *waste that RAM when unused; on the ESP32 the shared heap is fine because the objects are created once at start-up.
- *The heap budget is logged at boot (todo 9.6). To bound LVGL instead, switch to LV_STDLIB_BUILTIN, which uses LV_MEM_SIZE below.*/
+ *The heap budget is logged at boot in debug builds. To bound LVGL instead, switch to LV_STDLIB_BUILTIN, which uses LV_MEM_SIZE below.*/
 #define LV_USE_STDLIB_MALLOC    LV_STDLIB_CLIB
 #define LV_USE_STDLIB_STRING    LV_STDLIB_CLIB
 #define LV_USE_STDLIB_SPRINTF   LV_STDLIB_CLIB

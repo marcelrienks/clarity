@@ -24,7 +24,7 @@ static void MarkMigrated(InMemoryKeyValueStore &kv)
     kv.PutInt32(META, SCHEMA, CURRENT_SCHEMA);
 }
 
-/// Device as shipped before the restructure (§2.5): every value stored under its legacy name and type.
+/// Device as shipped before the settings migration: every value stored under its legacy name and type.
 /// Offset, scale, rate and debounce hold user-chosen values that never took effect.
 static void FillLegacyDevice(InMemoryKeyValueStore &kv)
 {

@@ -1,10 +1,10 @@
-name: 'Clarity Automated Integration Test - Part 7: Splash destroyed mid-animation (D-02)'
+name: 'Clarity Automated Integration Test - Part 7: Splash destroyed mid-animation'
 version: 1
 steps:
-  # Part 7 of 8. Runs on the test-wokwi-splash firmware (debug, LVGL asserts on), selected
+  # Part 7 of 9. Runs on the test-wokwi-splash firmware (debug, LVGL asserts on), selected
   # by the _splash suffix in the file name. The firmware destroys the splash halfway through
-  # its fade-in. Before D-02 was fixed the splash left its pending timer behind, which then
-  # fired on the freed panel. The timer would have fired within 1 s, so the scenario waits
+  # its fade-in. A splash that leaves a pending timer behind would have it
+  # fire on the freed panel. The timer would fire within 1 s, so the scenario waits
   # past that and checks the UI still runs and responds.
   - wait-serial: '[T] System ready'
   - wait-serial: '[T] Panel loaded: SplashPanel'

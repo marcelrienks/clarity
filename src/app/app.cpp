@@ -122,7 +122,7 @@ bool App::Begin()
         return false;
     }
 
-    // Q-19: repeated panics or watchdog resets before the device has run for a while stop here, on the fault screen
+    // Repeated panics or watchdog resets before the device has run for a while stop here, on the fault screen
     if (crash_loop)
     {
         log_e("Crash loop: %u failed starts in a row", (unsigned)boot_guard.failed_starts);
@@ -162,7 +162,7 @@ bool App::Begin()
     inputs_.Begin(millis());
     screens_.Begin(inputs_.Vehicle());
 
-    // The failed-start count ends in Tick(), once the device has run for BootGuard::STABLE_UPTIME_MS (Q-19)
+    // The failed-start count ends in Tick(), once the device has run for BootGuard::STABLE_UPTIME_MS
     log_i("Clarity application started successfully");
     return true;
 }
@@ -233,7 +233,7 @@ void App::Tick()
     inputs_.Sample(millis());
 
     // The button first, then the debug error line, then the vehicle lines and errors. Everything is acted on in
-    // the pass it arrives (Q-07): the panel only returns an intent, applied by Apply() below
+    // the pass it arrives: the panel only returns an intent, applied by Apply() below
     const core::ButtonEvent button = inputs_.Button();
     // NOLINTBEGIN(bugprone-branch-clone): the log_t bodies differ in test builds, empty in release
     if (button == core::ButtonEvent::Short)
@@ -254,7 +254,7 @@ void App::Tick()
     test_inject::Poll();
 
     // The single transition point. Overrides, the error panel included, wait for the splash to finish (Q-06)
-    // Sensors are sampled whatever panel is shown (Q-21), before Apply(), so a sensor warning is seen in this pass
+    // Sensors are sampled whatever panel is shown, before Apply(), so a sensor warning is seen in this pass
     errors_.Expire(millis());
     oil_sensors_.Update(millis());
     screens_.Apply(inputs_.Vehicle(), errors_.HasActive());

@@ -35,7 +35,7 @@ class SplashPanel : public Panel
     /// Advances the phase when its time has passed. The first call after Enter() starts the clock
     void Update(uint32_t now) override;
 
-    /// Short press skips the rest of the splash (Q-08); long press opens Config
+    /// Short press skips the rest of the splash; long press opens Config
     clarity::core::NavIntent OnButton(clarity::core::ButtonEvent event) override;
 
     /// True once the blank pause ends or a short press skips it; the screen manager then loads the target panel

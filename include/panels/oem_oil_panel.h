@@ -18,7 +18,7 @@ namespace clarity
  *
  * @details A long-lived Panel with two Gauge widgets drawn over each other, each on its own
  * 240 px scale so they show on either side of the screen. The panel does no sensing: the app hands it the latest
- * readings (SetReadings(), Q-21). Every Update() maps a reading to the gauge's scale units (unless that gauge's
+ * readings (SetReadings()). Every Update() maps a reading to the gauge's scale units (unless that gauge's
  * needle is still moving) and hands it to the gauge, which applies the dead-band and the animation rules
  * (`clarity::core::GaugeMotion`).
  *

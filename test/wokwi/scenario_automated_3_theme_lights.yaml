@@ -1,7 +1,7 @@
 name: 'Clarity Automated Integration Test - Part 3: Theme follows the lights signal'
 version: 1
 steps:
-  # Part 3 of 8. Wokwi caps a session at 5 min wall-clock, so each part boots fresh.
+  # Part 3 of 9. Wokwi caps a session at 5 min wall-clock, so each part boots fresh.
   # The theme is driven only by the dash-light signal (GPIO 33): on is Night, off is Day (Q-05).
   # There is no theme setting in Config, so this part checks the signal alone, including while
   # the Config panel is open.

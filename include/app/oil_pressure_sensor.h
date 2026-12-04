@@ -17,7 +17,7 @@ namespace clarity
  *
  * @details Reads the pin in millivolts and feeds an AnalogChannel (window average, IIR filter), which maps
  * the voltage to bar with SENDER and applies the user calibration in bar. Unit conversion is a presentation
- * matter and does not happen here (Q-01, Q-03).
+ * matter and does not happen here (Q-03).
  *
  * @note SENDER is the Bosch 0 261 230 482 characteristic, 0.5 to 4.5 V = 0 to 10 bar on a 5 V supply, seen through
  * the board's 10k/20k divider (`clarity/core/analog_front_end.h`, docs/hardware.md): 333 to 3000 mV at the pin.

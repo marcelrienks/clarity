@@ -183,7 +183,7 @@ class ConfigMenu
                     Rebuild(settings);
                     return {MenuActionKind::ReturnedToMain, nullptr, nullptr, 0};
                 }
-                // One level up (Q-09): option list to its section menu, section menu to the main menu
+                // One level up: option list to its section menu, section menu to the main menu
                 nav_.Back();
                 Rebuild(settings);
                 if (nav_.Level() == MenuLevel::Section)

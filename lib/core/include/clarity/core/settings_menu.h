@@ -6,7 +6,7 @@
 
 namespace clarity::core
 {
-/// One row of a section menu: a setting with a fixed list of choices (Q-14).
+/// One row of a section menu: a setting with a fixed list of choices.
 /// Choices are addressed by index into the typed list in `setting_options`, so a value outside the list
 /// (for example `PanelId::Error` as the default panel) cannot be offered or stored.
 struct SettingField
@@ -180,7 +180,7 @@ inline constexpr SettingField SYSTEM_FIELDS[] = {
         TITLE, settings_menu_detail::ARR, sizeof(settings_menu_detail::ARR) / sizeof(settings_menu_detail::ARR[0])     \
     }
 
-/// The Config menu (Q-14). Sections are sorted by title, as today. There is no `system.update_rate` (Q-16) and
+/// The Config menu (Q-14). Sections are sorted by title. There is no `system.update_rate` (Q-16) and
 /// no way to choose `DiagnosticPanel`. Section titles are the existing display names (constants.h).
 inline constexpr SettingSection SETTINGS_MENU[] = {
     CLARITY_SECTION("Button", BUTTON_FIELDS),           CLARITY_SECTION("Display", DISPLAY_FIELDS),

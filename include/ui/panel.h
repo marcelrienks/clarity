@@ -60,7 +60,7 @@ class Panel
         return clarity::core::NavIntent::None;
     }
 
-    /// False while the panel must not be replaced by an override (the splash until it is done, Q-06)
+    /// False while the panel must not be replaced by an override (the splash until it is done)
     virtual bool Finished() const
     {
         return true;
