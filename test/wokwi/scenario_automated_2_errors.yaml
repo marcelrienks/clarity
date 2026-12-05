@@ -1,0 +1,135 @@
+name: 'Clarity Automated Integration Test - Part 2: Errors and Restoration'
+version: 1
+steps:
+  # Part 2 of 9. Wokwi caps a session at 5 min wall-clock, so each part boots fresh.
+  # Boot, then rebuild the trigger state at the end of part 1 (step 8):
+  # lights on, lock engaged, key not present (red key panel)
+  - wait-serial: '[T] System ready'
+  - wait-serial: '[T] Pressure reading:'
+  - delay: 300ms
+  - set-control:
+      part-id: trigger_btn4  # GPIO 33 - Lights
+      control: pressed
+      value: 1
+  - wait-serial: '[T] Theme applied: Night'
+  - delay: 300ms
+  - set-control:
+      part-id: trigger_btn3  # GPIO 27 - Lock
+      control: pressed
+      value: 1
+  - wait-serial: '[T] Panel loaded: LockPanel'
+  - delay: 300ms
+  - set-control:
+      part-id: trigger_btn2  # GPIO 26 - Key Not Present
+      control: pressed
+      value: 1
+  - wait-serial: '[T] Key icon: red'
+  - wait-serial: '[T] Panel loaded: KeyPanel'
+  - delay: 300ms
+
+  # Step 9: Error System Integration
+  # - Error panel loads with CRITICAL priority
+  # - Overrides all other panels
+  # - Displays with night theme
+  - set-control:
+      part-id: btn2  # Debug Error button
+      control: pressed
+      value: 1
+  # Waits sit right after the press: wait-serial only sees output printed after the step starts
+  - wait-serial: '[T] Error reported: ERROR'
+  - wait-serial: '[T] Override: error'
+  - wait-serial: '[T] Panel transition requested: ErrorPanel'
+  - wait-serial: '[T] Panel loaded: ErrorPanel'
+  - set-control:
+      part-id: btn2
+      control: pressed
+      value: 0
+  - delay: 300ms
+  
+  # Step 10: Error Navigation
+  # - Short press cycles through errors (must be 500-1500ms for ActionHandler)
+  - set-control:
+      part-id: btn1  # Action button - short press
+      control: pressed
+      value: 1
+  - delay: 800ms  # Short press: held below the long press threshold (1500ms); shorter holds get missed by the slow firmware loop
+  - set-control:
+      part-id: btn1
+      control: pressed
+      value: 0
+  - wait-serial: '[T] ErrorPanel: short press'
+  - delay: 200ms
+  
+  # Step 11: Error Resolution and Priority Restoration
+  # - Long press clears errors
+  # - Error trigger deactivates
+  # - Key panel loads (highest priority - KeyNotPresent still active)
+  - set-control:
+      part-id: btn1  # Action button - long press
+      control: pressed
+      value: 1
+  # The long press fires while the button is still held (1500ms threshold), so wait before releasing
+  - wait-serial: '[T] Button: long'
+  - wait-serial: '[T] ErrorPanel: long press'
+  # Key panel should be restored since KeyNotPresent trigger is still active (CRITICAL priority)
+  - wait-serial: '[T] Panel transition requested: KeyPanel'
+  - wait-serial: '[T] Panel loaded: KeyPanel'
+  - set-control:
+      part-id: btn1
+      control: pressed
+      value: 0
+  - delay: 300ms
+  
+  # Step 12: Complete Trigger Chain Restoration
+  # - First clear KeyNotPresent by activating KeyPresent
+  # - Then deactivate Lock → Oil panel loads  
+  # - All PANEL triggers inactive, restore to user panel
+  # - Oil panel displays with night theme
+  
+  # Activate Key Present to clear Key Not Present
+  - set-control:
+      part-id: trigger_btn1  # GPIO 25 - Key Present
+      control: pressed
+      value: 1  # Activate
+  - wait-serial: '[T] Override: key present'
+  - delay: 200ms
+  
+  # Now deactivate both Key Present and Lock
+  - set-control:
+      part-id: trigger_btn1  # GPIO 25 - Key Present
+      control: pressed
+      value: 0  # Deactivate
+  - delay: 200ms
+  
+  - set-control:
+      part-id: trigger_btn3  # GPIO 27 - Lock
+      control: pressed
+      value: 0  # Deactivate
+  # When lock disengages, KeyNotPresent (still active) immediately takes over
+  - wait-serial: '[T] Override: key not present'
+  - wait-serial: '[T] Panel transition requested: KeyPanel'
+  - wait-serial: '[T] Panel loaded: KeyPanel'
+  - delay: 200ms
+  
+  # Now we need to clear all triggers to get back to Oil panel
+  # Deactivate KeyNotPresent sensor to allow restoration to Oil panel
+  - set-control:
+      part-id: trigger_btn2  # GPIO 26 - Key Not Present
+      control: pressed
+      value: 0  # Deactivate KeyNotPresent sensor
+  - wait-serial: '[T] Restore: OemOilPanel'
+  - wait-serial: '[T] Panel loaded: OemOilPanel'
+  - delay: 300ms
+  
+  # Step 13: Theme Restoration to Day Mode
+  # - Day theme applied to Oil Panel
+  # - Oil panel continues without reload
+  # - Instant theme transition
+  - set-control:
+      part-id: trigger_btn4  # GPIO 33 - Lights
+      control: pressed
+      value: 0  # Deactivate (return to day)
+  - wait-serial: '[T] Lights: off'
+  - wait-serial: '[T] Theme applied: Day'
+  # Note: Panel should NOT reload, only theme changes
+  - delay: 300ms

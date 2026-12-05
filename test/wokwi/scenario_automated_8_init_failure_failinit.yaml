@@ -1,0 +1,14 @@
+name: 'Clarity Automated Integration Test - Part 8: Failed init restarts'
+version: 1
+steps:
+  # Part 8 of 9. Runs on the test-wokwi-failinit firmware, selected by the _failinit suffix
+  # in the file name. App::Begin() always fails, so Tick() must not touch the managers and
+  # must restart after 10 s. The failed-start counter lives in RTC memory: the same
+  # message again proves the device restarted instead of crashing or hanging, and the third
+  # consecutive failure must stay in the fatal state (boot-loop guard) instead of restarting.
+  - wait-serial: '[T] Test: forced init failure'
+  - wait-serial: '[T] Fatal: restarting'
+  - wait-serial: '[T] Test: forced init failure'
+  - wait-serial: '[T] Fatal: restarting'
+  - wait-serial: '[T] Test: forced init failure'
+  - wait-serial: '[T] Fatal: staying on the fault screen'

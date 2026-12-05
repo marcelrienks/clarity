@@ -1,141 +1,57 @@
 #pragma once
 
-#include "components/config_component.h"
-#include "interfaces/i_action_handler.h"
-#include "interfaces/i_display_provider.h"
-#include "interfaces/i_gpio_provider.h"
-#include "interfaces/i_panel.h"
-#include "interfaces/i_panel_manager.h"
-#include "interfaces/i_configuration_manager.h"
-#include "interfaces/i_style_manager.h"
-#include "definitions/configs.h"
-#include "definitions/types.h"
+#include "app/settings_service.h"
+#include "clarity/core/config_menu.h"
+#include "clarity/core/types.h"
+#include "definitions/constants.h"
+#include "ui/menu_wheel.h"
+#include "ui/panel.h"
 
-#include <memory>
-#include <string>
-#include <vector>
+namespace clarity
+{
 
 /**
  * @class ConfigPanel
- * @brief Configuration settings panel for system preferences
+ * @brief The Config menu: draws a clarity::core::ConfigMenu and writes the values it asks for
  *
- * @details This panel provides a single-button navigable interface for
- * configuring system settings. It displays a menu structure similar to
- * the error panel but with grey colors for a settings-appropriate theme.
+ * @details The menu state (three levels, the rows, the highlighted row and what a long press does) is in
+ * `core::ConfigMenu`, which is host-tested; this class only draws it on a MenuWheel, logs the `[T]` lines and
+ * hands a changed copy of the Settings to SettingsService::Update(), which saves it (the loop passes a changed
+ * revision on to the consumers).
  *
- * @presenter_role Manages configuration UI and setting persistence
- * @navigation Single button: short press cycles options, long press selects
- * @implementation Initial version with basic configuration options
- *
- * @ui_layout:
- * - Header: "Configuration" title
- * - Menu: List of options with highlight indicator
- * - Footer: Current selection hint
- *
- * @menu_structure:
- * - Option 1 (placeholder)
- * - Option 2 (placeholder)
- * - Exit (returns to previous panel)
- *
- * @visual_style:
- * - Grey color scheme matching system settings theme
- * - Highlighted option with border/background
- * - Clean, minimalist appearance
- *
- * @context This is an initial implementation with basic configuration options.
- * Additional settings and functionality can be added as needed.
+ * @navigation Single button: short press highlights the next row, long press selects it
  */
-class ConfigPanel : public IPanel
+class ConfigPanel : public Panel
 {
   public:
-    // ========== Constructors and Destructor ==========
-    ConfigPanel(IGpioProvider *gpio, IDisplayProvider *display, IStyleManager *styleManager,
-                IPanelManager *panelManager, IConfigurationManager *configurationManager);
-    ~ConfigPanel();
+    explicit ConfigPanel(SettingsService &settings);
 
-    // ========== Public Interface Methods ==========
-    static constexpr const char *NAME = PanelNames::CONFIG;
-    void Init() override;
-    void Load() override;
-    void Update() override;
-    // IActionService Interface Implementation (inherited through IPanel)
-    void HandleShortPress() override;
-    void HandleLongPress() override;
+    static constexpr const char *NAME = panel_names::CONFIG;
+
+    /// Follows a theme change while the panel is open (the menu colours are set locally)
+    void Update(uint32_t now) override;
+
+    /// Short press highlights the next item; long press selects it. Returns ExitConfig when Exit is selected
+    clarity::core::NavIntent OnButton(clarity::core::ButtonEvent event) override;
+
+  protected:
+    /// Shows the main menu: every visit starts at the top
+    void Build(lv_obj_t *screen, Theme &theme) override;
+    void OnExit() override;
 
   private:
-    // ========== Private Types ==========
+    void ShowMenu();
+    clarity::core::NavIntent HandleLongPress();
+    void ApplyMenuBackground();
+    void Write(const clarity::core::SettingField &field, size_t option);
 
-    enum class MenuActionType {
-        ENTER_SECTION,
-        TOGGLE_BOOLEAN,
-        SHOW_OPTIONS,
-        SET_CONFIG_VALUE,
-        BACK,
-        NONE,
-        PANEL_EXIT,
-        UNKNOWN
-    };
+    SettingsService &settings_;
+    Theme *theme_ = nullptr; ///< Valid between Build() and OnExit()
 
-    // ========== Private Methods ==========
+    MenuWheel wheel_;
+    clarity::core::ThemeId styled_theme_ = clarity::core::ThemeId::Day; ///< Theme the menu was coloured for
 
-    // Dynamic configuration methods
-    void BuildDynamicMenus();
-    void BuildSectionMenu(const std::string& sectionName);
-    std::string FormatItemLabel(const Config::ConfigItem& item) const;
-    void ShowOptionsMenu(const std::string& fullKey, const Config::ConfigItem& item);
-    void ShowBooleanToggle(const std::string& fullKey, const Config::ConfigItem& item);
-
-    // Extracted ShowOptionsMenu helpers
-    void ShowEnumOptionsMenu(const std::string& fullKey, const Config::ConfigItem& item, const std::vector<std::string>& options);
-    void ShowNumericOptionsMenu(const std::string& fullKey, const Config::ConfigItem& item);
-    void ShowStringOptionsMenu(const std::string& fullKey, const Config::ConfigItem& item);
-    ConfigComponent::MenuItem CreateMenuItemWithSelection(const std::string& label, const std::string& fullKey, const std::string& value, bool isSelected) const;
-
-    // Extracted ShowNumericOptionsMenu helpers
-    struct NumericRange {
-        float minValue;
-        float maxValue;
-        float currentValue;
-    };
-    NumericRange ParseNumericRange(const Config::ConfigItem& item) const;
-    std::vector<float> GenerateNumericValues(const NumericRange& range, const Config::ConfigItem& item) const;
-    std::string FormatNumericValue(float value, const Config::ConfigItem& item) const;
-
-    std::vector<std::string> ParseOptions(const std::string& constraints) const;
-    std::pair<std::string, std::string> ParseConfigKey(const std::string& fullKey) const;
-
-    // Helper methods for HandleLongPress
-    bool ValidateMenuState() const;
-    void ExecuteMenuAction(const ConfigComponent::MenuItem& item);
-    MenuActionType ParseActionType(const std::string& actionTypeStr) const;
-    void HandleEnterSection(const std::string& sectionName);
-    void HandleToggleBoolean(const std::string& fullKey);
-    void HandleShowOptions(const std::string& fullKey);
-    void HandleSetConfigValue(const std::string& actionParam);
-    void HandleBackAction(const std::string& actionParam);
-    void HandlePanelExit();
-
-    // ========== Static Methods ==========
-    static void ShowPanelCompletionCallback(lv_event_t *event);
-
-    // ========== Private Data Members ==========
-
-    // Instance Data Members
-    IGpioProvider *gpioProvider_;
-    IDisplayProvider *displayProvider_;
-    IStyleManager *styleManager_;
-    IPanelManager *panelManager_;
-    IConfigurationManager *configurationManager_ = nullptr;
-    lv_obj_t* screen_ = nullptr;
-
-    // Component (View) - static allocation
-    ConfigComponent configComponent_;
-    bool componentInitialized_ = false;
-
-    // Dynamic menu state
-    std::vector<ConfigComponent::MenuItem> menuItems_;
-    size_t currentMenuIndex_ = 0;
-    std::string currentSectionName_;
-
-    // Callback function removed - using interface-based notifications
+    clarity::core::ConfigMenu menu_;
 };
+
+} // namespace clarity

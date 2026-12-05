@@ -1,452 +1,142 @@
-# Clarity Testing Guide
+# Testing
 
-This document provides comprehensive instructions for testing the Clarity digital gauge system using the Wokwi ESP32 simulator. The testing framework includes both automated integration testing and manual debugging capabilities.
+Four layers, from fast to slow:
 
-## Testing Environment Overview
+| Layer | Command | What it checks | In CI |
+|---|---|---|---|
+| Static | `tools/check_format.sh`, `tools/check_layering.sh`, `tools/check_test_events.py`, `pio check -e release --fail-on-defect=low`, `tools/run_clang_tidy.sh` | Formatting, layering, the `[T]` contract, cppcheck, clang-tidy | `lint`, `check` |
+| Host unit tests | `pio test -e native` | `lib/core` logic on the host (Unity), under ASan and UBSan | `native-test` |
+| Build | `pio run -e <env>` for every firmware env | Every `#ifdef` variant compiles; size is reported per env | `build` matrix |
+| Simulation | `bash test/wokwi/wokwi_test_automation.sh [part...]` | The firmware end to end in the Wokwi ESP32 simulator | `wokwi` (non-draft PRs) |
 
-Clarity provides automated integration testing using the Wokwi ESP32 simulator with build environment flexibility for different development needs:
+`pio` may not be on `PATH`; use `~/.platformio/penv/bin/pio`. CI jobs are described in [.github/workflows/README.md](../.github/workflows/README.md). CI pins PlatformIO 6.2.0, clang-format 23.1.5, clang-tidy 23.1.4 and Wokwi CLI v0.29.1. The `wokwi` job needs the `build` job, needs the `WOKWI_CLI_TOKEN` secret, and runs on manual runs and on non-draft pull requests from this repository only.
 
-| Build Environment | Purpose | Log Level | Usage |
-|-------------------|---------|-----------|-------|
-| **test-wokwi** | Automated CI/CD validation | TEST_LOGS only | Clean integration testing |
-| **debug-local** | Development debugging | Full verbose + TEST_LOGS | Local development with Wokwi |
+## Host tests (`test/native/`)
 
-### Automated Integration Testing
-- ✅ **Ultra-clean log output** - ONLY `[T]` test messages (all other logs suppressed)
-- ✅ **Push button automation** - Complete scenario automation without manual interaction
-- ✅ **2-minute timeout** - Prevents hanging in CI environments
-- ✅ **Duplicate suppression** - Intelligent log_t() spam prevention
-- ✅ **Cross-platform support** - Works on WSL2, macOS, and Linux
+One folder per area, each with its own Unity runner: `analog_channel`, `boot_guard`, `button_fsm`, `config_menu`, `debounced_input`, `display_policy`, `error_log`, `gauge_motion`, `input_sampler`, `key_value_store`, `menu_navigator`, `navigator`, `settings_menu`, `settings_store`, `types`, `units`, plus a smoke test. Run one with `pio test -e native -f native/test_error_log`. They need no hardware and no LVGL. The `native` env builds them with `-Wall -Wextra -Wshadow -Werror`, AddressSanitizer and UndefinedBehaviorSanitizer (`-fsanitize=address,undefined -fno-sanitize-recover=undefined`), so a memory error or undefined behaviour fails the test instead of passing silently. The doubles are `core::InMemoryKeyValueStore` (with `SetFailWrites()` and a write counter) and plain values with a time argument. Code that touches `BoardIo`, LVGL or NVS (sensors, panels, `ScreenManager`, `MenuWheel`, `NvsStore`, `DisplayDriver`, the crash-loop restart itself) is covered by Wokwi or on hardware.
 
-### Development Testing Features
-- ✅ **Full verbose logging** - All `[V]`, `[D]`, `[I]`, `[W]`, `[E]`, and `[T]` messages when using debug-local
-- ✅ **Same automation scripts** - Use either build environment with same test scenarios
-- ✅ **Performance tracking** - Custom `log_t()` messages with duplicate suppression
+## Static checks
 
-## 📋 Build Commands
+- `check_format.sh`: clang-format must not change any tracked source under `src`, `include`, `lib` and `test` (`include/icons` and `lv_conf.h` are skipped).
+- `check_layering.sh`: `lib/core` must not include platform headers (Arduino, LVGL, FreeRTOS, `esp_*`, `driver/`, `nvs`, `Preferences.h`, LovyanGFX and similar); `src/ui`, `src/panels`, `include/ui` and `include/panels` must not include `hal/` or `Arduino.h`; `src/hal` must not include `ui/` or `panels/`. Direct includes only.
+- `check_test_events.py`: every `wait-serial` string in a scenario must be printable by a constant in `test_events.h`; `log_t()` may only take such a constant; no constant may go unused. `--ignore <file>` leaves a source out.
+- `run_clang_tidy.sh [env...]` needs `clang-tidy` and `pio` on `PATH`. With no argument it covers `release`, `test-wokwi`, `test-wokwi-release`, `test-wokwi-splash` and `test-wokwi-failinit`, so the test-only `#ifdef` code is checked too. It builds a compile database per env (`tools/make_tidy_db.py` turns PlatformIO's into one clang can use) and fails on any finding. PlatformIO's own clang-tidy run is not used: it cannot parse the xtensa headers.
+- Not tests: `tools/version.py` (PlatformIO pre-script, defines `CLARITY_VERSION` from `git describe`) and `tools/convert_icons.py` (regenerates `src/icons/*.c` from `tools/icons/*.png`).
 
-**Important:** Always run PlatformIO build commands from the project root directory, not from test subdirectories.
+## Wokwi scenarios
 
-### Clean Integration Testing:
-```bash
-# From project root: Build for integration testing (TEST_LOGS only)
-cd /path/to/Clarity
-pio run -e test-wokwi
+Wokwi cuts a session at 5 minutes of wall-clock time and the simulator is slow, so the scenario is split into 9 parts that each boot the firmware fresh. Each part takes 60 to 100 s; the full suite takes about 11 minutes and costs about 11 Wokwi CI minutes, so run only the part that covers a change.
 
-# Then run automated integration tests
-cd test/wokwi
-./wokwi_test_automation.sh
-```
+| Part | File (`test/wokwi/scenario_automated_*.yaml`) | Firmware env | Covers |
+|---|---|---|---|
+| 1 | `1_triggers` | `test-wokwi` | Boot, first sensor readings, splash skip during the hold, theme, lock and key overrides, key recolour |
+| 2 | `2_errors` | `test-wokwi` | Error panel, short and long press, restoration chain, theme back to Day |
+| 3 | `3_theme_lights` | `test-wokwi` | Theme follows the lights signal, also inside Config; the Display section holds only Brightness |
+| 4 | `4_config_sections` | `test-wokwi` | Splash skip during the fade-in; Config main menu, section, option list |
+| 5 | `5_config_exit` | `test-wokwi` | Splash skip during the fade-out; walk the main menu to Exit, return to Oil |
+| 6 | `6_error_release` | `test-wokwi-release` | Invalid stored default panel falls back; injected error, then a short press on the only error restores (a release-only lock-up regression) and Config still opens |
+| 7 | `7_splash_interrupt_splash` | `test-wokwi-splash` | Splash destroyed mid fade-in; the UI keeps running and Config opens (LVGL asserts on) |
+| 8 | `8_init_failure_failinit` | `test-wokwi-failinit` | Failed init restarts twice (10 s each), the third failed start stays on the fault screen (`BootGuard`, state in RTC memory) |
+| 9 | `9_deadband_save` | `test-wokwi` | Saving the dead-band setting (D-05e) raises no error: `Settings: applied`, and Config still answers a press |
 
-### Development Testing:
-```bash
-# From project root: Build for development testing (verbose logging)
-cd /path/to/Clarity
-pio run -e debug-local
-
-# Then run automated tests with full logging
-cd test/wokwi
-./wokwi_test_automation.sh
-```
-
-## Test Structure
-
-### Testing Files (`test/wokwi/`)
-```
-test/wokwi/
-├── diagram_automated.json        # Hardware configuration with push buttons
-├── diagram.json                  # Alternative hardware configuration
-├── scenario_automated.yaml       # Complete automated test specification
-├── wokwi_test_automation.sh      # Cross-platform automated test runner
-├── wokwi_automated.toml         # Automated testing configuration
-└── wokwi.toml                   # Base testing configuration
-```
-
-### Build Environments
-- **`test-wokwi`**: Clean integration testing (CORE_DEBUG_LEVEL=0 + TEST_LOGS)
-- **`debug-local`**: Full debug testing (CORE_DEBUG_LEVEL=5 + TEST_LOGS)
-
-### Hardware Configuration
-
-The Wokwi simulation uses standardized hardware configuration:
-
-- **ESP32 DevKit-C v4**: Main microcontroller
-- **ILI9341 Display**: 240x240 simulation (note: actual target is round GC9A01)
-- **Action Button (btn1)**: GPIO 32 - Main user input button
-- **Debug Button (btn2)**: GPIO 34 - Debug error trigger activation
-- **Push Button Triggers**: Full automation control
-  - **trigger_btn1 (Blue)**: GPIO 25 - Key Present
-  - **trigger_btn2 (Yellow)**: GPIO 26 - Key Not Present
-  - **trigger_btn3 (Orange)**: GPIO 27 - Lock Engaged
-  - **trigger_btn4 (Purple)**: GPIO 33 - Lights On
-- **Sensor Simulation**: Analog inputs (used by scenario automation)
-  - **GPIO 36**: Oil pressure sensor simulation
-  - **GPIO 39**: Oil temperature sensor simulation
-
-## Prerequisites
-
-### 1. Build Environment Setup
-Ensure you have PlatformIO installed and the project builds successfully:
-```bash
-# Build for integration testing (TEST_LOGS only)
-pio run -e test-wokwi
-ls .pio/build/test-wokwi/firmware.bin
-
-# Build for development testing (verbose logs + TEST_LOGS)
-pio run -e debug-local
-ls .pio/build/debug-local/firmware.bin
-```
-
-### 2. Wokwi CLI Installation
-Install the Wokwi CLI tool from one of these sources:
-
-**Option 1: Direct Download (macOS)**
-```bash
-# Download and install to ~/bin/
-curl -L https://github.com/wokwi/wokwi-cli/releases/latest/download/wokwi-cli-macos -o ~/bin/wokwi-cli
-chmod +x ~/bin/wokwi-cli
-```
-
-**Option 2: Direct Download (Linux/WSL2)**
-```bash
-# Download and install to ~/bin/
-curl -L https://github.com/wokwi/wokwi-cli/releases/latest/download/wokwi-cli-linux -o ~/bin/wokwi-cli
-chmod +x ~/bin/wokwi-cli
-```
-
-**Option 3: NPM Installation**
-```bash
-npm install -g @wokwi/cli
-```
-
-**Option 4: Check existing installation**
-```bash
-# Test if already installed
-wokwi-cli --version
-```
-
-## Running Tests
-
-### Automated Integration Testing
-
-The fully automated integration test with push button simulation:
+### Running
 
 ```bash
-# Navigate to test directory
-cd test/wokwi
-
-# Run the fully automated integration test
-./wokwi_test_automation.sh
+pio run -e test-wokwi -e test-wokwi-release -e test-wokwi-splash -e test-wokwi-failinit
+export WOKWI_CLI_TOKEN=...            # from https://wokwi.com/dashboard/ci; never commit it
+bash test/wokwi/wokwi_test_automation.sh        # all parts
+bash test/wokwi/wokwi_test_automation.sh 6      # one part
+bash test/wokwi/wokwi_test_automation.sh 3 4    # several
 ```
 
-**Features:**
-- Cross-platform detection (WSL2, macOS, Linux)
-- Automatically finds wokwi-cli in common locations
-- Push button automation for 100% hands-off testing
-- Duplicate suppression to prevent log spam
-- Comprehensive scenario testing with 20+ test steps
+The script picks the firmware by the scenario's file suffix (`_release`, `_splash`, `_failinit` select `test-wokwi-<suffix>`; no suffix is `test-wokwi`), refuses to run if `.pio/build/<env>/firmware.bin` is missing, and runs `wokwi-cli --elf <firmware.bin> --diagram-file diagram_automated.json --scenario <file> --timeout 120000` from `test/wokwi`. Part numbers on the command line select parts. `wokwi_automated.toml` is the project file for the CLI (it points at `test-wokwi` and part 1); `wokwi.toml` and `diagram.json` are for interactive use in the Wokwi IDE or VS Code (`debug-local` firmware, DIP switch for key, lock and lights, GDB port 3333).
 
-### Build Environment Comparison
+Install the CLI with `npm install -g @wokwi/cli` or from the [releases](https://github.com/wokwi/wokwi-cli/releases) (CI pins v0.29.1). Without a token every part fails at 0 s with `Missing WOKWI_CLI_TOKEN environment variable`, which is not a firmware failure. The script runs the parts in order and exits non-zero if any fails or times out.
 
-#### Clean Integration Testing (test-wokwi)
-**Expected Output (TEST_LOGS only):**
-```
-========================================
- Clarity Wokwi Test Automation
-========================================
+### Writing or changing a scenario
 
-Platform: macos
-Wokwi CLI: /Users/username/bin/wokwi-cli
+- Leave at least 1000 ms after anything that rebuilds a panel or menu before the next press. 200 to 300 ms there stalled the simulator until the part timed out.
+- `wait-serial` only sees output printed after its step starts. Put the wait right after the action that produces the line. A long press fires while the button is held, so wait before releasing.
+- A short press during the splash skips it. A press after the splash reaches the Oil panel, which logs no skip line.
+- Change a `[T]` string and its scenario in the same commit, and run `tools/check_test_events.py`.
 
-[T] SplashPanel loaded successfully
-[T] OemOilPanel loaded successfully
-[T] LightsOnActivate() - Setting NIGHT theme
-[T] LockPanel loaded successfully
-[T] KeyPanel loaded successfully
-[T] Key icon color set to RED (key not present)
-[T] Temperature reading: 85°C (x25)    ← Duplicate suppression
-[T] ErrorPanel loaded successfully
-← ONLY test messages shown, clean CI/CD output
-```
+### The `[T]` lines
 
-#### Development Testing (debug-local)
-**Expected Output (Full Logging):**
-```
-========================================
- Clarity Wokwi Test Automation
-========================================
+Every `log_t` string, from `include/utilities/test_events.h`, with who prints it and the parts that wait for it (`%s` is a name or value). A wait matches the start of a line. `log_t` prints back-to-back repeats once, so never wait twice in a row for the same line.
 
-[V] Verbose debug messages
-[D] Debug information
-[I] General information
-[W] Warnings
-[E] Errors
-[T] Timing/performance messages ← Custom log_t() with suppression
-← All log levels shown for debugging
-```
+| Line | Printed by | Waited for in part |
+|---|---|---|
+| `System ready` | `App::Begin()` | 1 to 7, 9 |
+| `Test: forced init failure` | `App::Begin()` with `CLARITY_TEST_FAIL_INIT` | 8 |
+| `Fatal: restarting`, `Fatal: staying on the fault screen` | `App::EnterFatalState()` | 8 |
+| `Settings: applied` | `App::ApplySettingsOnChange()`, on a `SettingsService` revision change | 9 |
+| `Invalid stored setting replaced by default` | `SettingsService` load | 6 |
+| `Test: debug errors reported` | `App::ReportDebugErrors()` (`CLARITY_DEBUG`) | none |
+| `Test error injection armed` | `test_inject::Begin()` | none |
+| `Test: interrupting splash mid fade-in` | `SplashPanel` (`CLARITY_TEST_SPLASH_INTERRUPT`) | 7 |
+| `Error reported: WARNING`, `ERROR` or `CRITICAL` | `ReportError()` | 2, 6 (`ERROR`) |
+| `Button: short`, `Button: long` | `App::Tick()` | `long`: 2 to 7, 9; `short`: none |
+| `Splash: skipped` | `SplashPanel`, short press | 1, 4, 5, 9 |
+| `Panel transition requested: <panel>` | `ScreenManager` (navigator `Request`) | 1 to 5, 9 |
+| `Panel loaded: <panel>` (also on an in-place reload) | `ScreenManager::Load()` | 1 to 7, 9 |
+| `Override: error`, `key present`, `key not present`, `lock` | navigator events | error 2; key present 1, 2; key not present 1, 2; lock 1 |
+| `Override cleared: key present`, `key not present`, `lock` | navigator events | none |
+| `Restore: override still active` | navigator, restoration finds an override | none |
+| `Restore: <panel>` | navigator, restoration to the user panel | 2, 6 |
+| `Lights: on`, `Lights: off` | navigator, on a lights line change | on 1, 3; off 2, 3 |
+| `Theme applied: Day`, `Night` or `Error` | `Theme::Init()` and `Theme::Apply()` | 1, 2, 3 |
+| `Key icon: green`, `Key icon: red` | `KeyPanel` when the colour is applied | green 1; red 1, 2 |
+| `ConfigPanel: <row> option highlighted` (the whole row text, such as `Update Rate (ms): 500`) | `ConfigPanel`, short press | 3, 4, 5, 9 |
+| `ConfigPanel: Section <title> menu loaded` | long press on a section | 3, 4, 9 |
+| `ConfigPanel: Options menu for <field> loaded` | long press on a setting | 3, 4, 9 |
+| `ConfigPanel: About loaded` | long press on About | none |
+| `ConfigPanel: Applying <field> setting <option>` | long press on an option | 9 |
+| `ConfigPanel: Returned to section <title> menu` | after a choice, or Back from an option list | 9 |
+| `ConfigPanel: Executing exit function` | long press on Exit | 5 |
+| `ErrorPanel: short press, <n> active`, `ErrorPanel: long press, clearing all` | `ErrorPanel` | short 2, 6; long 2 |
+| `Sensor settings applied: pressure <unit> <ms>ms, temperature <unit> <ms>ms` | `OilSensors::ApplySettings()` (boot and every settings change) | none |
+| `Pressure reading: <x.x> bar`, `Temperature reading: <n> C` | the sensors, when the displayed value changes | pressure 1, 2, 3, 6; temperature 1 |
 
-## Test Phases and Expected Behavior
+A toggle (Show Splash) and Back from a section print no `[T]` line.
 
-The integration test follows the complete scenario from scenarios.md covering all 20 steps:
+### Firmware envs
 
-### System Startup (Steps 1-2)
-- **Duration**: ~15 seconds
-- **Expected**: Splash panel animation → Oil panel with animated gauges
-- **Key Serial Patterns**:
-  ```
-  [T] SplashPanel loaded successfully
-  [T] OemOilPanel loaded successfully
-  ```
+All firmware envs extend `esp32_base` (espressif32 8.0.0, board `nodemcu-32s`, Arduino, LVGL 9.3.0, LovyanGFX 1.2.7, `partitions.csv`, `-std=gnu++17`). `default_envs` are `debug-local`, `debug-upload` and `release`.
 
-### Theme and Panel System (Steps 3-8)
-- **Duration**: ~20 seconds
-- **Expected**: Night theme → Lock panel → Key panels → Priority restoration
-- **Key Serial Patterns**:
-  ```
-  [T] LightsOnActivate() - Setting NIGHT theme
-  [T] LockPanel loaded successfully
-  [T] KeyPanel loaded successfully
-  [T] Key icon color set to RED (key not present)
-  [T] Key icon color set to GREEN (key present)
-  ```
+| Env | Flags (besides the base) | Purpose |
+|---|---|---|
+| `release` | `INVERT`, log level 0, `-Os` | The shipped build; no `[T]` lines |
+| `debug-upload` | `INVERT`, `CLARITY_DEBUG`, log level 3, `-Og` | Debug build for the real device (debug error button on GPIO 34) |
+| `debug-local` | `CLARITY_DEBUG`, `TEST_LOGS`, `WOKWI_EMULATOR`, log level 5, `-Og` | The scenarios with full logs, for debugging; used by `wokwi.toml` |
+| `test-wokwi` | `CLARITY_DEBUG`, `TEST_LOGS`, `WOKWI_EMULATOR`, log level 0, `-Og` | Default scenario build. Only `[T]` lines on serial |
+| `test-wokwi-release` | `TEST_LOGS`, `WOKWI_EMULATOR`, log level 0, `CLARITY_TEST_INJECT_ERROR`, `CLARITY_TEST_SEED_INVALID_PANEL`, `-Os` | Release-like (no `CLARITY_DEBUG`). Defects that only show without it |
+| `test-wokwi-splash` | `CLARITY_DEBUG`, `TEST_LOGS`, `WOKWI_EMULATOR`, log level 0, `CLARITY_TEST_SPLASH_INTERRUPT`, `-Og` | Destroys the splash halfway through its fade-in |
+| `test-wokwi-failinit` | `TEST_LOGS`, `WOKWI_EMULATOR`, log level 0, `CLARITY_TEST_FAIL_INIT`, `-Os` | `App::Begin()` always fails (F02) |
+| `native` | `-Werror`, ASan, UBSan, Unity 2.6.1 | Host tests; no Arduino or LVGL |
 
-### Error System Integration (Steps 9-11)
-- **Duration**: ~10 seconds
-- **Expected**: Error panel → Navigate errors → Clear all errors → Restore
-- **Key Serial Patterns**:
-  ```
-  [T] ErrorPanel loaded successfully
-  [T] ShortPressActivate() - Executing short press action
-  [T] LongPressActivate() - Executing long press action
-  ```
+Test-only flags: `CLARITY_TEST_FAIL_INIT` (fail in `App::Begin()` before the display starts), `CLARITY_TEST_SPLASH_INTERRUPT` (`SplashPanel` ends itself at half of its fade-in), `CLARITY_TEST_SEED_INVALID_PANEL` (`SettingsService::Begin()` stores the removed `DiagnosticPanel` as the default panel before loading), `CLARITY_TEST_INJECT_ERROR`. `INVERT` is panel colour inversion for the real module. `TEST_LOGS` compiles in `log_t`.
 
-### Complete System Restoration (Steps 12-14)
-- **Duration**: ~8 seconds
-- **Expected**: Return to Oil panel → Day theme → Config access
-- **Key Serial Patterns**:
-  ```
-  [T] No blocking interrupts - restoring
-  [T] OemOilPanel loaded successfully
-  [T] LightsOffActivate() - Setting DAY theme
-  ```
+`CLARITY_TEST_INJECT_ERROR` reports one error (source `TestInject`) on each rising edge of GPIO 34 (`test_inject.cpp`, armed with `[T] Test error injection armed`), the pin the debug error button uses; a held button is not an edge. It cannot be combined with `CLARITY_DEBUG` (a `#error` stops the build). A `CLARITY_DEBUG` build's button reports three errors per edge instead (`[T] Test: debug errors reported`). Serial input is not an option: the backlight owns GPIO 3 (UART0 RX).
 
-## Success Criteria
+### Simulated hardware (`diagram_automated.json`)
 
-### ✅ Core Functionality
-- [ ] All 6 panels display correctly (Splash, Oil, Key, Lock, Error, Config)
-- [ ] All 5 interrupts function with correct priorities
-- [ ] Theme switching works (Day/Night) 
-- [ ] Button actions work (short vs long press)
-- [ ] Panel loading logs appear correctly
-- [ ] Icon color changes are logged
+| Part | Pin | Use |
+|---|---|---|
+| `btn1` | GPIO 32 | Action button |
+| `btn2` | GPIO 34 | Debug error trigger |
+| `trigger_btn1` to `4` | GPIO 25, 26, 27, 33 | Key present, key not present, lock, lights |
+| `pot1`, `pot2` | GPIO 36, 39 | Oil pressure and temperature, fixed at 330 and 660. The scenarios do not drive them |
+| `r1` | GPIO 34 to GND | 10 kΩ pull-down for the debug error trigger |
 
-### ✅ Integration Points  
-- [ ] Panel priorities: Key (CRITICAL) > Lock (IMPORTANT) > Oil (default)
-- [ ] Trigger restoration logic works correctly
-- [ ] Theme persists across panel switches
-- [ ] Error system overrides all other panels
-- [ ] Icon color changes without panel reloads
-- [ ] All automated scenario steps execute in order
+The board is an ESP32 DevKit C v4. The simulator shows an ILI9341, not the real round GC9A01; the `WOKWI_EMULATOR` flag applies a mirror and BGR fix. The display backlight pin is wired to 3.3 V, not GPIO 3.
 
-### ✅ Performance
-- [ ] No memory leaks or crashes
-- [ ] System remains responsive throughout test
-- [ ] All test logs appear in correct sequence
-- [ ] Consistent timing measurements
+## Manual checks on hardware
 
-## log_t() Function Integration
-
-Both testing environments support the custom `log_t()` function with different behaviors:
-
-### TEST_LOGS Mode (test-wokwi environment)
-```cpp
-#include "utilities/logging.h"  // Include the logging header
-
-log_t("Panel loaded successfully");        // Shows: [T] Panel loaded successfully
-log_t("Operation took %d ms", duration);   // Shows: [T] Operation took 150 ms
-
-// All other log levels (log_e, log_w, log_i, log_d, log_v) are suppressed
-log_i("This will not appear");             // Suppressed in test-wokwi
-log_d("This will not appear");             // Suppressed in test-wokwi
-```
-
-### Full Debug Mode (debug-local environment)
-```cpp
-log_t("Panel loaded successfully");        // Shows: [T] Panel loaded successfully
-log_i("General information");              // Shows: [I] General information
-log_d("Debug details");                    // Shows: [D] Debug details
-// All log levels work normally + TEST_LOGS
-```
-
-### Duplicate Suppression Examples
-```cpp
-// Repetitive sensor readings
-log_t("Temperature reading: 85°C");        // Shows: [T] Temperature reading: 85°C
-log_t("Temperature reading: 85°C");        // Silent (duplicate #2)
-// ... 23 more identical messages suppressed silently
-log_t("Temperature reading: 85°C");        // Shows: [T] Temperature reading: 85°C (x25)
-log_t("Temperature reading: 86°C");        // Shows: [T] (total x27)
-                                          //        [T] Temperature reading: 86°C
-```
-
-### Expected Output Examples
-**Integration Testing (test-wokwi - TEST_LOGS only):**
-```
-[T] SplashPanel loaded successfully
-[T] OemOilPanel loaded successfully
-[T] KeyPanel loaded successfully
-[T] Key icon color set to GREEN (key present)
-[T] Temperature reading: 85°C (x25)
-[T] LockPanel loaded successfully
-[T] ErrorPanel loaded successfully
-```
-
-**Development Testing (debug-local - Full Logging + TEST_LOGS):**
-```
-[V] Verbose debug messages
-[D] Debug information
-[I] General information
-[W] Warnings
-[E] Errors
-[T] Timing/performance messages ← With duplicate suppression
-```
-
-### Benefits
-- ⏱️ **Performance measurement** - Easy timing of critical operations
-- 🔍 **Optimization tracking** - Before/after performance comparisons
-- 🏷️ **Filtered logging** - Easy to grep/filter for timing data
-- 📊 **Clean CI output** - Only essential test logs in automated testing
-- 🧪 **Test assertions** - Perfect for automated test validation
-- 🚫 **Duplicate suppression** - Prevents log spam from repetitive messages
-- 🔧 **Build environment control** - Different logging per environment
+Cannot run in CI: backlight and display inversion, icon appearance, flashing with the single-partition table (a full upload, including the partition table, is needed), the sender front end, and bench calibration against known inputs. These are tracked as GitHub issues #57 to #63 (M-1 to M-7).
 
 ## Troubleshooting
 
-### Build Issues
-
-**Problem**: Firmware build fails
-```bash
-# Clean and rebuild from project root
-cd /path/to/Clarity
-pio run -e debug-local --target clean
-pio run -e debug-local
-
-# Check for missing dependencies
-pio lib list
-```
-
-**Problem**: Wrong build environment
-```bash
-# For integration testing (TEST_LOGS only)
-pio run -e test-wokwi
-
-# For development testing (verbose logs + TEST_LOGS)
-pio run -e debug-local
-
-# Available testing environments:
-# - test-wokwi: Clean integration testing (CORE_DEBUG_LEVEL=0 + TEST_LOGS)
-# - debug-local: Full debug testing (CORE_DEBUG_LEVEL=5 + TEST_LOGS)
-```
-
-**Problem**: PlatformIO command not found from test directory
-```bash
-# Always run from project root
-cd /path/to/Clarity  # NOT from test/wokwi or test/manual
-pio run -e test-wokwi
-```
-
-### Wokwi CLI Issues
-
-**Problem**: wokwi-cli not found
-```bash
-# Check if installed
-which wokwi-cli
-
-# Install for macOS
-curl -L https://github.com/wokwi/wokwi-cli/releases/latest/download/wokwi-cli-macos -o ~/bin/wokwi-cli
-chmod +x ~/bin/wokwi-cli
-
-# Install for Linux/WSL2
-curl -L https://github.com/wokwi/wokwi-cli/releases/latest/download/wokwi-cli-linux -o ~/bin/wokwi-cli
-chmod +x ~/bin/wokwi-cli
-
-# Add to PATH if needed
-echo 'export PATH="$HOME/bin:$PATH"' >> ~/.bashrc
-source ~/.bashrc
-```
-
-**Problem**: Cross-platform path issues
-The automation script automatically detects platform and finds wokwi-cli in common locations:
-- macOS: `/Users/username/bin/wokwi-cli`, `/usr/local/bin/wokwi-cli`
-- WSL2: `/home/username/bin/wokwi-cli`, `/usr/local/bin/wokwi-cli`
-- Linux: `/home/username/bin/wokwi-cli`, `/usr/local/bin/wokwi-cli`
-
-### Test Execution Issues
-
-**Problem**: Test hangs waiting for interrupt callbacks
-This is expected behavior in Wokwi simulation - GPIO changes are polled rather than generating actual interrupts. The TEST_LOGS_ONLY feature is still working correctly.
-
-**Problem**: Only seeing [T] logs in integration test
-This is the intended behavior! TEST_LOGS mode with test-wokwi environment suppresses all other log levels for clean CI/CD output.
-
-**Problem**: Missing test phases  
-- Check that all push buttons start in released position
-- Verify automation scenario matches scenarios.md order
-- Monitor for timeout issues
-
-## Development Workflow
-
-### For Feature Development
-1. **Code Changes** → Build with `pio run -e debug-local` (from project root)
-2. **Development Testing** → Use `cd test/wokwi && ./wokwi_test_automation.sh`
-3. **Full Debug Output** → Verbose logging + automated scenarios for comprehensive debugging
-4. **Performance Measurement** → Add `log_t()` calls with duplicate suppression
-5. **Fix Issues** → Repeat until stable
-
-### For CI/CD Integration
-1. **Code Complete** → Build with `pio run -e test-wokwi` (from project root)
-2. **Integration Testing** → Use `cd test/wokwi && ./wokwi_test_automation.sh`
-3. **Automated Validation** → Clean output + automated pass/fail + `log_t()` timing
-4. **Deploy** → If all tests pass
-
-### Quick Commands Reference
-```bash
-# Development Testing (Full verbose output + TEST_LOGS)
-cd /path/to/Clarity
-pio run -e debug-local
-cd test/wokwi
-./wokwi_test_automation.sh
-
-# Integration Testing (TEST_LOGS only output)
-cd /path/to/Clarity
-pio run -e test-wokwi
-cd test/wokwi
-./wokwi_test_automation.sh
-```
-
-## Integration with CI/CD
-
-### GitHub Actions Example
-```yaml
-name: Integration Test
-on: [push, pull_request]
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      - name: Install PlatformIO
-        run: pip install platformio
-      - name: Install Wokwi CLI
-        run: |
-          curl -L https://github.com/wokwi/wokwi-cli/releases/latest/download/wokwi-cli-linux -o /usr/local/bin/wokwi-cli
-          chmod +x /usr/local/bin/wokwi-cli
-      - name: Build Test Environment
-        run: pio run -e test-wokwi
-      - name: Run Integration Test
-        run: |
-          cd test/wokwi
-          timeout 180 ./wokwi_test_automation.sh
-```
-
-This comprehensive testing framework provides automated integration testing with flexible build environments - supporting both clean CI/CD output and full debugging capabilities, with intelligent duplicate suppression to maintain readable logs during extended operation.
+- `pio: command not found`: use `~/.platformio/penv/bin/pio`.
+- Part fails within a second or two: the token is missing or the monthly Wokwi quota is used up.
+- Part times out (the script passes `--timeout 120000`, 120 s): a step waited for a line that never printed, or a press came too soon after a rebuild (see above).
+- A build change under `.pio/libdeps` while VS Code PlatformIO is open can reinstall library versions; close it for a clean build.

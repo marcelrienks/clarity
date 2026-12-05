@@ -9,128 +9,81 @@ _Partially vibe coded with claude a learning excercise._
 [![Status Badge](https://img.shields.io/badge/status-Testing-blue.svg)](https://github.com/marcelrienks/clarity)
 ![License Badge](https://img.shields.io/badge/license-MIT-blue)
 
-## 🌟 **System Highlights**
+## System Highlights
 
-- **Professional Architecture**: MVP pattern with factory-based dependency injection, optimized for embedded systems
-- **Advanced Interrupt System**: TriggerHandler/ActionHandler separation with priority-based execution
-- **Production Optimized**: 30.7KB flash reduction, 40-60% performance improvement across critical paths
-- **Modern UI**: LVGL-based interface designed for 240x240 round displays
-- **Comprehensive Testing**: Automated CI/CD with Wokwi simulation and integration testing
-- **Multiple Panels**: Oil monitoring, error handling, configuration, and trigger-driven displays
+- **Functional core**: input filtering, button timing, display policy, settings and error handling are pure C++ in `lib/core`, tested on the host
+- **Sampled inputs**: debounced inputs and a pure display policy decide which panel and theme to show
+- **One transition point**: panels return an intent; `ScreenManager` applies at most one transition per loop pass
+- **LVGL UI** for a 240x240 round display
+- **Simulated end-to-end tests**: Wokwi scenarios, 9 parts, plus host unit tests and static checks in GitHub Actions
+- **Panels**: oil gauges (pressure 0 to 6.0 bar, temperature 0 to 120 °C), error, configuration, key, lock and splash
+- **Display priority**: errors, then key present, key not present, lock, otherwise the default panel (Oil or Config); the lights line switches the Day and Night themes, and the error panel uses its own Error theme
+- **One button**: short press next or skip, long press (1.0 to 3.0 s, default 1.5 s) opens Config or selects
+- **Settings**: 16 options in 6 sections (button, display, oil pressure, oil temperature, splash, system), saved to NVS and applied at once
 
-## 📚 **Complete Documentation**
+## Documentation
 
-### **Core Architecture**
-- **[Architecture Overview](docs/architecture.md)** - High-level MVP pattern and system design
-- **[Interrupt Architecture](docs/interrupts.md)** - Advanced TriggerHandler/ActionHandler system with priority-based execution
-- **[Sensor Architecture](docs/sensor.md)** - Single ownership model with BaseSensor change detection pattern
-- **[Development Patterns](docs/patterns.md)** - Design patterns, string memory management, and coding practices
+- [Architecture](docs/architecture.md): layers, runtime, screens, sensing, settings, errors, logging
+- [Behavioural specification](docs/requirements.md): what the device does
+- [Usage scenarios](docs/scenarios.md): walk-throughs
+- [Configuration](docs/config.md): menu, options, NVS layout
+- [Hardware](docs/hardware.md): wiring, sender front end, button, pin constraints
+- [Testing](docs/test.md): host tests, static checks, Wokwi scenarios
+- [Coding standards](docs/standards.md)
+- [Decisions](docs/decisions.md)
+- [CI workflow](.github/workflows/README.md)
 
-### **Implementation Details**
-- **[Hardware Configuration](docs/hardware.md)** - ESP32 setup, GPIO mapping, input system architecture, and button behaviors
-- **[System Requirements](docs/requirements.md)** - Comprehensive specifications with actual optimization results (30.7KB saved)
-- **[Configuration System](docs/config.md)** - Dynamic self-registering configuration with IConfig interface and alphabetical organization
-- **[Error Handling](docs/error.md)** - Error management, reporting, and panel integration
-- **[Performance Logging](docs/log_t.md)** - Custom timing measurement system for optimization
+## Quick Start
 
-### **Development & Testing**
-- **[Testing Guide](docs/test.md)** - Complete Wokwi simulation setup, GitHub Actions CI/CD, and debugging procedures
-- **[Coding Standards](docs/standards.md)** - Naming conventions, file organization, and code quality guidelines
-- **[Usage Scenarios](docs/scenarios.md)** - User workflows, panel behaviors, and system interactions
-- **[TODO List](docs/todo.md)** - Remaining tasks and future improvements
+The `pio` command may not be on `PATH`; PlatformIO's own installer puts it at `~/.platformio/penv/bin/pio`.
 
-### **System Diagrams**
-- **[Architecture Overview](docs/diagrams/architecture-overview.md)** - Complete component relationships and dependencies
-- **[Application Flow](docs/diagrams/application-flow.md)** - Startup sequence, runtime processing, and interrupt handling
-- **[Interrupt Handling Flow](docs/diagrams/interrupt-handling-flow.md)** - Detailed trigger/action processing workflow
-
-### **CI/CD & Workflows**
-- **[GitHub Actions Setup](.github/workflows/README.md)** - Automated testing configuration with Wokwi integration
-
-## 🚀 **Quick Start**
-
-### **Build Commands**
 ```bash
-# Development builds
-pio run -e debug-local     # Fast compilation for local testing
-pio run -e test-wokwi      # Clean integration testing build
+# Builds
+pio run -e release          # hardware, optimised
+pio run -e debug-upload     # hardware, debug logs and the GPIO 34 test button
+pio run -e debug-local      # simulator, verbose
+pio run -e test-wokwi       # simulator, automated tests
 
-# Hardware deployment
-pio run -e debug-upload    # Debug build with display inversion
-pio run -e release         # Optimized production build
+# Tests
+pio test -e native                                   # host unit tests
+tools/check_format.sh && tools/check_layering.sh && tools/check_test_events.py
+
+# Wokwi scenarios: build the four test-wokwi* envs, then (needs WOKWI_CLI_TOKEN)
+bash test/wokwi/wokwi_test_automation.sh        # all 9 parts
+bash test/wokwi/wokwi_test_automation.sh 6      # one part
 ```
 
-### **Testing & Simulation**
-```bash
-# Interactive manual testing with full verbose logs
-cd test/manual && ./wokwi_debug.sh
+The pre-restructure flash size baseline is in `docs/baseline/size.md`; CI prints the current size for every build.
 
-# Automated integration testing with clean logs
-cd test/wokwi && ./wokwi_run.sh
-```
+## Architecture in brief
 
----
-
-## 🎯 **System Architecture**
-
-### **MVP Pattern Implementation**
-- **Models**: Sensors (GPIO/ADC data acquisition with change detection)
-- **Views**: Components (LVGL UI rendering - display-only for interrupt-driven panels)
-- **Presenters**: Panels (business logic orchestration and lifecycle management)
-
-### **Advanced Interrupt Architecture**
-- **TriggerHandler**: GPIO state monitoring (Key, Lock, Lights sensors) - processes during UI IDLE only
-- **ActionHandler**: Button event processing (short 50ms-2000ms, long 2000ms-5000ms) - evaluates every loop
-- **Priority Override**: Sophisticated blocking logic prevents unnecessary panel switches
-- **Smart Restoration**: Automatic return to last user-driven panel when triggers deactivate
-
-### **Key Features**
-- **Priority-Based Execution**: CRITICAL > IMPORTANT > NORMAL with blocking logic
-- **Type-Based Restoration**: Panel/Style trigger restoration on deactivation
-- **LVGL Compatibility**: UI operations only during IDLE state
-- **Memory Optimized**: Static arrays, zero hot path allocations
-
-### **Panel System**
-- **Oil Panel**: Primary monitoring with dual gauges and continuous sensor readings
-- **Key/Lock Panels**: Trigger-driven security status displays
-- **Error Panel**: System error management with cycling and clearing
-- **Config Panel**: Settings management with persistent storage
-- **Splash Panel**: Startup animation with skip functionality
+- **Inputs** samples the key, lock, lights and button lines each loop pass, with debouncing and a short and long press state machine
+- **Navigator** (`lib/core`, pure) decides the panel (errors, then key, then lock, otherwise the user panel) and the theme (lights on gives Night). **ScreenManager** owns the panels and the screen, and carries out each decision
+- **Restoration**: when the overrides clear, the user panel (the default panel) returns without splash
+- **Sensors**: `OilSensors` (app) samples oil pressure and temperature on every loop pass, whichever panel is shown, through an oversampled, filtered ADC channel with the sender's characteristic and a plausibility check
+- **Boot guard**: failed starts and early crashes are counted in RTC memory; after 3 the device stays on a fault screen instead of restarting
+- **Settings**: a typed struct stored in NVS, edited through a static menu table; `ConfigMenu` (pure) holds the menu state and `ConfigPanel` only draws it
 
 ## 🛠️ **Hardware Configuration**
 
 ### **Target Hardware**
-- **Microcontroller**: NodeMCU-32S (ESP32-WROOM-32, 4MB Flash, 320KB RAM)
+- **Microcontroller**: NodeMCU-32S (ESP32-WROOM-32, 4MB Flash, 520KB SRAM)
 - **Display**: Waveshare 1.28" Round LCD (GC9A01, 240x240, SPI interface)
-- **Sensors**: Oil pressure/temperature (ADC), GPIO triggers (Key, Lock, Lights)
+- **Sensors**: Bosch 0 261 230 482 oil pressure (GPIO 36) and temperature (GPIO 39) on the ADC; GPIO inputs key present (25), key not present (26), lock (27), lights (33)
 - **Input**: Single button navigation (GPIO 32) with short/long press detection
-
-## 🧪 **Testing & Quality Assurance**
-
-### **Automated CI/CD Pipeline**
-- **Basic Hardware Test**: GPIO, sensors, timing validation (5 test phases)
-- **Full System Test**: Complete integration with panels, triggers, themes (7 test phases)
-- **Wokwi Simulation**: Hardware emulation with automated pass/fail validation
-
-### **Test Coverage**
-- **Hardware Integration**: GPIO interrupt handling, ADC readings, button debouncing
-- **System Integration**: Panel switching, trigger priorities, error handling
-- **Performance Testing**: Memory usage validation, timing benchmarks
-- **Regression Testing**: Automated on every commit and pull request
 
 ## 📦 **Dependencies**
 
 ### **Core Libraries**
-- **[Arduino Framework](https://github.com/espressif/arduino-esp32)** - ESP32 hardware abstraction
+- **[Arduino Framework](https://github.com/espressif/arduino-esp32)** - ESP32 hardware abstraction (Arduino core 3.3.12 via `espressif32` platform 8.0.0, pinned in `platformio.ini`)
 - **[LVGL 9.3.0](https://docs.lvgl.io/master/)** - Advanced graphics library optimized for embedded
 - **[LovyanGFX 1.2.7](https://github.com/lovyan03/LovyanGFX)** - High-performance display driver
-- **[ArduinoJson 7.4.2](https://arduinojson.org/)** - Efficient JSON parsing for configuration
-- **[Preferences 2.0.0](https://github.com/espressif/arduino-esp32/tree/master/libraries/Preferences)** - ESP32 NVS storage wrapper
+- **[Preferences](https://github.com/espressif/arduino-esp32/tree/master/libraries/Preferences)** - ESP32 NVS storage wrapper (part of the Arduino core)
 
 ### **Development Tools**
 - **[PlatformIO](https://platformio.org/)** - Cross-platform build system
 - **[Wokwi](https://wokwi.com/)** - ESP32 hardware simulation platform
-- **[GitHub Actions](https://github.com/features/actions)** - Automated CI/CD pipeline
+- **[GitHub Actions](https://github.com/features/actions)** - Lint, static analysis, host tests, builds and Wokwi scenarios
 
 ## 🏆 **Credits & Inspiration**
 
@@ -146,4 +99,4 @@ cd test/wokwi && ./wokwi_run.sh
 
 ## 📝 **Project Philosophy**
 
-_**Note:** This project represents a comprehensive exploration of professional software architecture patterns applied to embedded systems. While deliberately over-engineered for simple gauge applications, it demonstrates sophisticated design patterns, extensive testing frameworks, and production-ready optimization techniques. The result is a highly maintainable, testable, and performant embedded system that serves as an excellent foundation for complex automotive instrumentation projects._
+_**Note:** A learning project in applying testable software structure to an embedded gauge: a pure, host-tested core, a thin hardware layer, and simulated end-to-end tests. It is more structured than a simple gauge needs, on purpose._
