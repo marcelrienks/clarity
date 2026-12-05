@@ -1,16 +1,16 @@
 # GitHub Actions
 
-One workflow: [`ci.yml`](ci.yml).
+One workflow: [`ci.yml`](ci.yml). It runs on pull requests (opened, synchronize, reopened, ready for review), on pushes to `main` and tags, and on manual runs (`workflow_dispatch`). The "Runs on" column below lists the triggers per job.
 
 | Job | Runs on | What it does |
 |---|---|---|
-| `lint` | pull requests, and pushes to `main` and tags | `tools/check_format.sh` (clang-format 23.1.5 against `.clang-format`) `tools/check_layering.sh` (`lib/core` must not include Arduino, LVGL, FreeRTOS or ESP-IDF headers; the UI layers must not include `hal/` or `Arduino.h`) and `tools/check_test_events.py` (every `[T]` string a Wokwi scenario waits for exists in `test_events.h`, and `log_t` only takes constants from it) |
-| `check` | pull requests, and pushes to `main` and tags | `pio check -e release --fail-on-defect=low` (cppcheck), then `tools/run_clang_tidy.sh` (clang-tidy 23.1.4 with `.clang-tidy` over `release`, `test-wokwi`, `test-wokwi-release`, `test-wokwi-splash` and `test-wokwi-failinit`, so the `#ifdef` test code is checked too) |
-| `native-test` | pull requests, and pushes to `main` and tags | `pio test -e native`: the host unit tests for `lib/core`, under AddressSanitizer and UndefinedBehaviorSanitizer |
-| `build` (matrix: `release`, `debug-upload`, `debug-local`, `test-wokwi`, `test-wokwi-release`, `test-wokwi-splash`, `test-wokwi-failinit`) | pull requests, and pushes to `main` and tags | `pio run`, then `pio run -t size` (written to the job summary), uploads `firmware.bin`, `firmware.elf` and `firmware.map` as the `firmware-<env>` artifact (14 days) |
-| `wokwi` | pull requests from this repository that are not drafts, and manual runs | downloads the four `test-wokwi*` firmware artifacts and runs `test/wokwi/wokwi_test_automation.sh` (the 9 scenario parts) |
+| `lint` (Lint) | pull requests, and pushes to `main` and tags | `tools/check_format.sh` (clang-format 23.1.5 against `.clang-format`) `tools/check_layering.sh` (`lib/core` must not include Arduino, LVGL, FreeRTOS or ESP-IDF headers; the UI layers must not include `hal/` or `Arduino.h`) and `tools/check_test_events.py` (every `[T]` string a Wokwi scenario waits for exists in `test_events.h`, and `log_t` only takes constants from it) |
+| `check` (Static analysis) | pull requests, and pushes to `main` and tags | `pio check -e release --fail-on-defect=low` (cppcheck), then `tools/run_clang_tidy.sh` (clang-tidy 23.1.4 with `.clang-tidy` over `release`, `test-wokwi`, `test-wokwi-release`, `test-wokwi-splash` and `test-wokwi-failinit`, so the `#ifdef` test code is checked too) |
+| `native-test` (Native tests) | pull requests, and pushes to `main` and tags | `pio test -e native`: the host unit tests for `lib/core`, under AddressSanitizer and UndefinedBehaviorSanitizer |
+| `build` (Build `<env>`; matrix: `release`, `debug-upload`, `debug-local`, `test-wokwi`, `test-wokwi-release`, `test-wokwi-splash`, `test-wokwi-failinit`) | pull requests, and pushes to `main` and tags | `pio run`, then `pio run -t size` (written to the job summary), uploads `firmware.bin`, `firmware.elf` and `firmware.map` as the `firmware-<env>` artifact (14 days) |
+| `wokwi` (Wokwi scenario) | pull requests from this repository that are not drafts, and manual runs; needs `build` to pass | downloads the four `test-wokwi*` firmware artifacts and runs `test/wokwi/wokwi_test_automation.sh` (the 9 scenario parts) |
 
-The workflow has `permissions: contents: read` only. A pull request runs once (`pull_request`); `push` is limited to `main` and tags so a branch is not built twice. The actions are on their Node 24 majors (`checkout` v7, `setup-python` v7, `cache` v6, `upload-artifact` v7, `download-artifact` v8). `~/.platformio` is cached, keyed on `platformio.ini`. PlatformIO Core (6.2.0) and Wokwi CLI (v0.29.1) are pinned in the `env:` block of `ci.yml`. A new push to the same ref cancels the run in progress.
+Job timeouts: lint 5 min, native tests 10, build 20, static analysis 30, Wokwi 25. The workflow has `permissions: contents: read` only. A pull request runs once (`pull_request`); `push` is limited to `main` and tags so a branch is not built twice. The actions are on their Node 24 majors (`checkout` v7, `setup-python` v7, `cache` v6, `upload-artifact` v7, `download-artifact` v8). `~/.platformio` is cached, keyed on `platformio.ini`. PlatformIO Core (6.2.0) and Wokwi CLI (v0.29.1) are pinned in the `env:` block of `ci.yml`. A new push to the same ref cancels the run in progress.
 
 ## Wokwi job
 

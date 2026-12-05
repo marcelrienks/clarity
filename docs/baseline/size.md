@@ -15,7 +15,7 @@ Toolchain: Arduino core 3.3.12, ESP-IDF 5.5.5, GCC 14.2.0. Commands: `pio run -e
 
 ## Results
 
-App partition is 2,097,152 B (2 MB). RAM is 327,680 B.
+App partition is 2,097,152 B (2 MB). RAM is 327,680 B. Stale since: `partitions.csv` now has a single 0x3F0000 B (4,128,768 B) factory partition (Q-13) and the code has changed since 2026-11-05, so the byte counts and Flash % are historical. Re-measure with `pio run -e <env> -t size`, or read the `Size` step of the CI `build` job.
 
 | Env | Flash used | Flash % | RAM used | RAM % | `firmware.bin` | text | data | bss |
 |---|---|---|---|---|---|---|---|---|
@@ -32,7 +32,7 @@ The ELF files and linker maps (about 109 MB) are kept outside the repo in `~/Wor
 
 ## Serial log
 
-`serial-test-wokwi.txt` is the `wokwi-cli` output of the `test-wokwi` firmware (`firmware.bin`) against `scenario_automated.yaml`, 2026-11-05, wokwi-cli 0.29.1. It includes the scenario's `Expected text matched` lines.
+`serial-test-wokwi.txt` is the `wokwi-cli` output of the `test-wokwi` firmware (`firmware.bin`) against `scenario_automated.yaml` (since split into `scenario_automated_1_*.yaml` to `_9_*.yaml`), 2026-11-05, wokwi-cli 0.29.1. It includes the scenario's `Expected text matched` lines.
 
 The scenario does not complete. 22 of 61 `wait-serial` steps matched. It stalls at `scenario_automated.yaml:104` (`[T] Error reported: ERROR`): the firmware prints that line during the preceding 500 ms `delay`, before the scenario starts waiting for it, so the step never matches. After that the firmware only prints the GPIO poll lines until the run is cut off. This is the real starting point for 0.3, and it is earlier than the 9 stale strings listed there (first at line 121).
 

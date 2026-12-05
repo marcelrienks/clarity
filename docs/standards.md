@@ -7,7 +7,7 @@ Naming follows the Google C++ Style Guide with one change: constants are `ALL_CA
 | Thing | Rule | Example |
 |---|---|---|
 | Files | `lowercase_with_underscores`, `.h` and `.cpp` | `oil_pressure_sensor.h` |
-| Classes, structs, enums, type aliases | `PascalCase` | `ScreenManager`, `ThemeColors` |
+| Classes, structs, enums, type aliases | `PascalCase` | `ScreenManager`, `Palette` |
 | Enum values | `PascalCase` | `ButtonEvent::Short` |
 | Functions and methods | `PascalCase` | `Apply()`, `ResolveDisplay()` |
 | Locals and parameters | `lowercase_with_underscores` | `long_press_ms` |

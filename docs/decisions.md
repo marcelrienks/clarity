@@ -12,12 +12,12 @@ One line per resolved decision from [restructure.md](restructure.md) §12 (X-10)
 | Q-11 | Stay on `platformio/platform-espressif32` 8.0.0 (Arduino core 3.3.12, IDF 5.5.5, GCC 14.2.0). It already gives the C++20 toolchain pioarduino was meant to provide, so no switch. LVGL 9.3.0 and LovyanGFX 1.2.7 build and link on it with the flag changes below. Pin the platform exactly in 0.4. | 2026-11-05 |
 | Q-12 | Keep the code's error panel behaviour: a short press removes the viewed error and the last one clears the log and restores the previous panel (a critical error is acknowledged and stays listed until cleared). The docs that said a short press only cycles are fixed. | 2026-11-19 |
 | Q-06 | Overrides (error, key, lock) wait for the splash to finish instead of interrupting it. A short press still skips the splash (Q-08). Kept today's behaviour; implemented as an explicit `Panel::Finished()` check in 4.3. | not dated |
-| Q-04 | `debounce_ms` becomes contact debounce with options 20/50/100 ms (default 50). A stored 200/400/600 is migrated by clamping to 100. | 2026-11-27 |
+| Q-04 | `debounce_ms` becomes contact debounce with options 20/50/100 ms (default 50). Any stored value outside those options (such as the old 200/400/600) loads as the default 50: migration 1 (Q-15) drops it, and `LoadChoice` rewrites an invalid one. | 2026-11-27 |
 | Q-14 | The settings menu is a static `constexpr` descriptor table (A-07, 6.3), not run-time registration. Menu-level navigation is `clarity::core::MenuNavigator`; `ConfigPanel` only draws it. | 2026-11-27 |
 | Q-15 | Schema migration 1 resets the previously dead settings (offset, scale, per-sensor rate, debounce) to defaults and sets the brightness default to 100, so wiring them (D-05) changes nothing on existing devices until the user edits them. | 2026-11-27 |
 | Q-16 | Remove `system.update_rate`; keep its NVS key readable for migration 1 only. | 2026-11-27 |
 | Q-01 | The gauge's 0–60 scale is 0.0–6.0 bar in tenths (LVGL scale values are integers, so bar × 10 gives 0.1 bar steps). Option (a): value as float bar, sender-specific `LinearTransfer`, calibration in bar. Today's 1–10 bar clamp and integer truncation go. | 2026-11-30 |
-| Q-02 | Keep the linear 0–120 °C transfer for now. The sender is a Bosch 0 261 230 482; an NTC lookup table from its datasheet is deferred to 8.7. | 2026-11-30 |
+| Q-02 | Kept the linear 0–120 °C transfer at first. The sender is a Bosch 0 261 230 482; the NTC lookup table from its datasheet (deferred to 8.7) is now in place (see Q-17: `TEMPERATURE_NTC` in `bosch_0261230482.h`, built with `MakeNtcTable` in `oil_temperature_sensor.h`). | 2026-11-30 |
 | Q-03 | Keep the unit settings with no numeric readout and document that they have no visible effect yet (they are kept for a future readout). No UI or schema change. Docs note lands in 9.9. | 2026-11-30 |
 | Q-13 | No over-the-air update: one factory app partition plus NVS (details under "Q-13 and H-04" below). | 2026-12-01 |
 | Q-17 | The Bosch 0 261 230 482 is conditioned for the 3.3 V ADC as follows: pressure through a 10k/20k divider (ratio 2/3), temperature NTC pulled up with 4.7 kΩ to the 3.3 V rail. Sender curves come from the datasheets in `docs/datasheets/`: pressure 0.5 to 4.5 V = 0 to 10 bar, temperature the 20-point NTC table. The board is not built yet, so this is the design; the constants live in `analog_front_end.h`. | 2026-12-01 |
@@ -43,28 +43,28 @@ Source: `pio run -v` on PlatformIO Core 6.2.0, 2026-11-05.
 
 ## Library compatibility (task 0.1)
 
-The floating ranges in `platformio.ini` resolve today to LVGL 9.6.0, LovyanGFX 1.2.36, ArduinoJson 7.4.3 and Unity 2.6.1. With them, `release` does not build:
+The floating ranges that `platformio.ini` had at the time (before B-01 pinned them) resolved to LVGL 9.6.0, LovyanGFX 1.2.36, ArduinoJson 7.4.3 and Unity 2.6.1. With them, `release` does not build:
 
 | LVGL | LovyanGFX | Result on this toolchain |
 |---|---|---|
 | 9.6.0 (floating) | 1.2.36 | Fails in `oem_oil_component.cpp`: `MAIN_DEFAULT` expands to `LV_PART_MAIN \| LV_STATE_DEFAULT`, which is `int`, passed as `lv_part_t` (`style_manager.h:15-17`). |
 | 9.3.0 (pin, B-01) | 1.2.7 (pin, B-01) | Builds, with two flag changes below. |
 
-Two flag changes are needed for any of the four envs to build on core 3.3.12:
+Two flag changes were needed for the four envs of that time (`release`, `debug-upload`, `debug-local`, `test-wokwi`) to build on core 3.3.12:
 
 1. Add `-D LV_KCONFIG_IGNORE`. Without it LVGL's `lv_blend_helium.S` includes `lv_conf_kconfig.h` → `esp_attr.h`, and the IDF include path is not passed to `.S` files. The project uses `lv_conf.h` through `LV_CONF_INCLUDE_SIMPLE`, so Kconfig handling is not needed.
 2. Remove `-D ARDUINO_USB_MODE=1` and `-D ARDUINO_USB_CDC_ON_BOOT=1` (`release`, `debug-upload`). On a classic ESP32 they make `HardwareSerial.h` reference `HWCDCSerial`, which does not exist (`chip-debug-report.cpp`). 0.5 already lists these flags for removal.
 
 Result with LVGL 9.3.0, LovyanGFX 1.2.7 and both changes (2026-11-06):
 
-| Env | Build | RAM | Flash (of 2 MB app partition) |
+| Env | Build | RAM | Flash (of the 2 MB app partition of that time) |
 |---|---|---|---|
 | `release` | OK | 10.8% | 64.5% (1,351,723 B) |
 | `debug-local` | OK | 10.9% | 69.8% (1,463,011 B) |
 | `debug-upload` | OK | 10.8% | 69.6% (1,458,879 B) |
 | `test-wokwi` | OK | 10.9% | 69.8% (1,463,011 B) |
 
-These numbers are the size reference for 0.5. Both flag changes are in `platformio.ini` since 0.4. `debug-local` and `test-wokwi` grew by 252 B against the first measurement (2026-11-05, 1,462,759 B), after the 0.3 log changes (restored `ConfigPanel:` messages in `config_panel.cpp`; cause not confirmed). `release` and `debug-upload` are unchanged. Re-measured 2026-11-06 in the project directory, not a clean copy.
+These numbers are the size reference for 0.5. The app partition is now 0x3F0000 B (Q-13), so the percentages no longer apply; re-measure with `pio run -e <env> -t size`. Both flag changes are in `platformio.ini` since 0.4. `debug-local` and `test-wokwi` grew by 252 B against the first measurement (2026-11-05, 1,462,759 B), after the 0.3 log changes (restored `ConfigPanel:` messages in `config_panel.cpp`; cause not confirmed). `release` and `debug-upload` are unchanged. Re-measured 2026-11-06 in the project directory, not a clean copy.
 
 Note: while the VS Code PlatformIO Home processes are running, they can reinstall the floating library versions into `.pio/libdeps` mid-build. Verify builds from a copy of the project, or close VS Code first.
 

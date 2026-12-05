@@ -15,7 +15,7 @@ Clarity is designed for ESP32-based automotive gauge systems with a round displa
 - **Chip**: ESP32-WROOM-32 (4MB flash; one factory app partition and NVS, no OTA)
 - **Architecture**: Dual-core Tensilica Xtensa LX6
 - **Clock Speed**: 240MHz
-- **RAM**: 320KB total
+- **RAM**: 520KB SRAM (PlatformIO reports 320KB of it as usable data RAM)
 
 ### Display
 - **Model**: Waveshare Round 1.28" LCD Display Module
@@ -38,6 +38,10 @@ Clarity is designed for ESP32-based automotive gauge systems with a round displa
 | VCC      | 3.3V      | Purple     |
 | GND      | GND       | White      |
 
+Wire colors are those of the Wokwi diagram (`test/wokwi/diagram*.json`), kept as a suggestion for the real harness.
+
+Backlight: on the real board BL is driven from GPIO 3 by LovyanGFX `Light_PWM` (44.1 kHz, PWM channel 1, active high; `src/hal/display_driver.cpp`). The brightness setting maps 0 to 100 % onto PWM 0 to `BACKLIGHT_FULL_PWM` (100 of 255, `src/hal/board.h`). In the Wokwi simulator the ILI9341 `LED` pin is wired to 3.3 V and GPIO 3 is not connected, so the backlight is always on and the brightness setting has no visible effect there.
+
 ## Sensor Inputs
 
 ### Analog Sensors (ADC)
@@ -45,6 +49,8 @@ Clarity is designed for ESP32-based automotive gauge systems with a round displa
 |------------------|-----------|-------------|----------|----------------------|
 | Oil Pressure     | GPIO 36   | VP (ADC1_0) | 0-4095   | Engine oil pressure  |
 | Oil Temperature  | GPIO 39   | VN (ADC1_3) | 0-4095   | Engine oil temperature |
+
+All analog reads use 12 bits and 11 dB attenuation (about 0 to 3.3 V full scale; `ADC_RESOLUTION_BITS`, `ADC_ATTENUATION_DB` in `src/hal/board.h`). The sensors do not use the raw 0 to 4095 count: they read the calibrated pin voltage in millivolts (`analogReadMilliVolts`, `BoardIo::AnalogReadMilliVolts`), and the transfer constants below work in millivolts at the pin.
 
 #### Sender: Bosch 0 261 230 482 (liquid pressure and temperature)
 
@@ -65,7 +71,7 @@ Notes: the pressure signal is ratiometric to the sender's 5 V supply, so a suppl
 | Key Present      | GPIO 25   | INPUT       | PULLDOWN    | Ignition key detected      |
 | Key Not Present  | GPIO 26   | INPUT       | PULLDOWN    | Ignition key not detected  |
 | Lock State       | GPIO 27   | INPUT       | PULLDOWN    | Vehicle lock status        |
-| Light Sensor     | GPIO 33   | INPUT       | PULLDOWN    | Day/night detection        |
+| Light Sensor     | GPIO 33   | INPUT       | PULLDOWN    | Vehicle (dash) lights on: selects the Night theme |
 | Input Button     | GPIO 32   | INPUT       | PULLDOWN    | Single button navigation   |
 | Debug Error Sensor | GPIO 34 | INPUT       | EXTERNAL*   | Debug error trigger (dev only) |
 
@@ -74,17 +80,21 @@ Notes: the pressure signal is ratiometric to the sender's 5 V supply, so a suppl
 **Development Only**: Debug error sensor is only active in CLARITY_DEBUG builds. This feature is completely excluded from release builds to save memory and GPIO resources.
 
 ## Power Configuration
-- **Supply Voltage**: 3.3V (regulated from 12V automotive supply)
-- **Display Current**: ~40mA (typical)
-- **ESP32 Current**: ~80mA (active), ~10µA (deep sleep)
-- **Total System**: ~120mA (operational)
+
+Design intent and rough figures only. Nothing here is measured or checked by the firmware, and no datasheet in `docs/datasheets` covers it. Measure on the real board before sizing a regulator or fuse.
+
+- **Supply Voltage**: 3.3V (regulated from 12V automotive supply; design, not built)
+- **Display Current**: ~40mA (estimate, not measured; depends on backlight PWM level)
+- **ESP32 Current**: ~80mA active (estimate, not measured). The firmware never enters deep sleep, so a deep-sleep current (a few µA to ~10µA in the ESP32 datasheet) does not apply.
+- **Total System**: ~120mA operational (estimate, sum of the two above, not measured)
 
 ## Build Configurations
 
 ### Hardware-Specific Builds
-- **debug-local**: Fast compilation for local development (no display inversion)
-- **debug-upload**: Hardware upload build with display inversion for Waveshare
-- **release**: Optimized production build with display inversion
+- **debug-local**: Debug build for the simulator and local development (`CLARITY_DEBUG`, `WOKWI_EMULATOR` mirror fix, no display inversion, log level 5)
+- **debug-upload**: Hardware upload build (`CLARITY_DEBUG`, so GPIO 34 is read and needs its pull-down), display inversion for Waveshare, log level 3
+- **release**: Optimized production build (`-Os`) with display inversion, log level 0, no debug error input
+- **test-wokwi**, **test-wokwi-release**, **test-wokwi-splash**, **test-wokwi-failinit**: simulator-only builds (`WOKWI_EMULATOR`, no inversion); see [test.md](test.md). Do not flash them to a real board.
 
 ### Conditional Compilation
 ```cpp
@@ -98,6 +108,20 @@ Notes: the pressure signal is ratiometric to the sender's 5 V supply, so a suppl
     cfg.invert = true;  // For waveshare displays
 #endif
 ```
+
+## Simulator versus real board
+
+The Wokwi diagrams (`test/wokwi/diagram.json`, `diagram_automated.json`) are a test stand, not the product wiring:
+
+| Item | Real board | Simulator |
+|---|---|---|
+| Board | NodeMCU-32S | ESP32 DevKit C v4 |
+| Display | GC9A01 round, 240x240 | ILI9341 square; `WOKWI_EMULATOR` sets MADCTL 0x48 (mirror + BGR) |
+| Backlight | GPIO 3, PWM | `LED` wired to 3.3 V, GPIO 3 unused |
+| Oil pressure, GPIO 36 | Bosch sender through the 10 kΩ / 20 kΩ divider | Potentiometer `pot1` between 3.3 V and GND, `value` 330 |
+| Oil temperature, GPIO 39 | NTC with 4.7 kΩ pull-up to 3.3 V | Potentiometer `pot2` between 3.3 V and GND, `value` 660 |
+
+The potentiometers are a plain 0 to 3.3 V source with no sender curve, so simulator readings do not follow the Bosch characteristics. Their `value` is in the Wokwi part's own units; the diagram sets no `min` or `max`, so the part's default range applies (not verified here; the pin voltage is that fraction of 3.3 V). The scenarios do not drive them.
 
 ## Hardware Assembly Notes
 
@@ -133,7 +157,7 @@ The full menu is in [config.md](config.md).
 
 The key present, key not present, lock and lights lines come from the vehicle at about 12 V (up to 14.4 V running, with spikes and load dumps) and the ESP32 GPIOs tolerate 3.3 V only. The firmware cannot protect against this, so condition each line on the board before the GPIO:
 
-* Level shift with a resistor divider (for example 33 kΩ in series and 10 kΩ to GND gives about 2.8 V at 12 V and 3.3 V at 14.4 V, above the ESP32 high threshold of about 2.5 V; keep the clamp below), or use an opto-isolator or transistor stage.
+* Level shift with a resistor divider (for example 33 kΩ in series and 10 kΩ to GND gives about 2.8 V at 12 V and about 3.35 V at 14.4 V (so the clamp is needed), above the ESP32 high threshold of about 2.5 V, which is 0.75 of the 3.3 V supply; keep the clamp below), or use an opto-isolator or transistor stage.
 * Clamp the pin with a 3.3 V zener or a series resistor and a Schottky diode to the 3.3 V rail, so spikes cannot reach the pin.
 * Fit an RC filter or rely on the firmware debounce (30 ms, see Input System) for contact bounce and electrical noise. Hardware filtering is still advised, because debounce does not remove spikes.
 * Protect the supply input against reverse polarity and load dump (TVS diode) ahead of the 3.3 V regulator.
@@ -144,5 +168,5 @@ Verify the values against the real vehicle wiring and the measured voltages befo
 ## Pin constraints
 
 * **GPIO 3 is the backlight (PWM).** It is also UART0 RX, so serial input to the device is not available; test input goes through GPIO 34 instead (see [test.md](test.md)).
-* **GPIO 34 is input-only with no internal pull.** Fit an external pull-down (for example 10 kΩ) when a debug or test build uses it. Without one the line floats and the firmware requires 3 consecutive high samples before it counts a press. Release builds do not read it.
+* **GPIO 34 is input-only with no internal pull.** Fit an external pull-down (for example 10 kΩ) when a debug or test build uses it. Without one the line floats and the firmware requires 3 consecutive high samples before it counts a press. Release builds do not read it (the `test-wokwi-release` test build does, see [test.md](test.md)).
 * GPIO 36 and 39 are input-only ADC1 pins.
