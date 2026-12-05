@@ -1,6 +1,6 @@
 # Architecture
 
-How the firmware is put together. For what it does, see [requirements.md](requirements.md); for why decisions went the way they did, see [decisions.md](decisions.md).
+How the firmware is put together. For what it does, see [requirements.md](requirements.md); for why decisions went the way they did, see [decisions.md](decisions.md). Diagrams of every flow described here, down to class level, are in [diagrams/](diagrams/README.md).
 
 ## Principles
 
