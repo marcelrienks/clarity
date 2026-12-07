@@ -1,6 +1,4 @@
 # Name,   Type, SubType, Offset,  Size, Flags
+# Single factory app, no OTA (Q-13). nvs keeps its offset and size so stored settings survive an upgrade.
 nvs,      data, nvs,     0x9000,  0x3000,
-otadata,  data, ota,     0xc000,  0x2000,
-ota_0,    app,  ota_0,   0x10000, 0x200000,
-coredump, data, coredump,0x210000,0x10000,
-fat,      data, fat,     0x220000,0x1E0000,
+factory,  app,  factory, 0x10000, 0x3F0000,
