@@ -85,18 +85,6 @@ CI prints the flash and RAM size for every build.
 - **[Wokwi](https://wokwi.com/)** - ESP32 hardware simulation platform
 - **[GitHub Actions](https://github.com/features/actions)** - Lint, static analysis, host tests, builds and Wokwi scenarios
 
-## 🏆 **Credits & Inspiration**
-
-### **Commercial Inspiration**
-- **[Rotarytronics](https://www.rotarytronics.com/)** - Professional automotive gauge products
-
-### **Technical Foundations**
-- **[Garage Tinkering](https://github.com/garagetinkering)** - ESP32 automotive applications
-- **[fbiego](https://github.com/fbiego)** - LVGL implementation patterns
-
-### **Development Contributions**
-- **[Eugene Petersen](https://github.com/gino247)** - Code review and architectural feedback
-
 ## 📝 **Project Philosophy**
 
 _**Note:** A learning project in applying testable software structure to an embedded gauge: a pure, host-tested core, a thin hardware layer, and simulated end-to-end tests. It is more structured than a simple gauge needs, on purpose._
