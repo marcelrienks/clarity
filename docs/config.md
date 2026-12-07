@@ -53,6 +53,26 @@ Settings live in NVS. A namespace is `cfg_` plus the section name, cut to 15 cha
 - A failed NVS write reports a "Settings" warning (`Saving settings failed - changes are lost on reboot`) to the error panel. An NVS erase at boot reports `Storage was erased - settings reset to defaults`; an NVS that cannot start reports `Storage unavailable - using default settings, changes are not saved`.
 - Only changed values are written on each save.
 
+### Legacy layout (firmware before v2)
+
+Devices that ran the old firmware hold these keys. v2 reads the ones it still uses and migration 1 clears the rest. This table is the reference for the real-dump fixture in issue #57. It was written from the old code, not from a device dump, so check it against a real dump.
+
+| Namespace | Legacy key (type, default) | v2 |
+|---|---|---|
+| `cfg_system` | `default_panel` (string, `OemOilPanel`; options included the nonexistent `DiagnosticPanel`) | read; an unlisted value falls back to the default |
+| | `update_rate` (int, 500) | no longer read (Q-16); cleared by migration 1 |
+| | `show_splash` (bool, true) | read |
+| `cfg_style_manag` | `theme` (string) | ignored (Q-05) |
+| | `brightness` (int, 80) | cleared by migration 1; default is now 100 |
+| `cfg_oil_pressur` | `unit` (string, `Bar`) | read |
+| | `update_rate` (int, 500), `offset` (float, 0.0), `scale` (float, 1.0) | cleared by migration 1 |
+| | `oil_pressure_component.deadband_percent` (int, 3) | cleared; the old key was 39 characters, so saving it failed |
+| `cfg_oil_tempera` | `unit` (string, `C`) | read |
+| | `update_rate`, `offset`, `scale`, dead-band | cleared by migration 1 |
+| `cfg_button_sens` | `debounce_ms` (int, 400; options 200, 400, 600) | cleared by migration 1; new options are 20, 50, 100 (Q-04) |
+| | `long_press_ms` (int, 1500) | read |
+| `cfg_splash_pane` | `duration` (string, `"1500"`) | read |
+
 ## Adding a setting
 
 1. Add the field to `Settings` (`settings.h`) with its default and an option list in `setting_options`; include it in `operator==`.

@@ -2,10 +2,10 @@
 
 ## Work plan
 
-- The restructure in `docs/restructure.md` is complete. Remaining hardware checks (M-1 to M-7) are GitHub issues #57 to #63.
+- The restructure (main to v2) is complete; its plan, `docs/restructure.md`, was removed and is in git history (commit `0b6449b` and earlier). Remaining hardware checks (M-1 to M-7) are GitHub issues #57 to #63.
 - Phase 10, the architecture review follow-ups (steps 10.1 to 10.12, decisions Q-18 to Q-21), is done. The outcomes are in `docs/decisions.md`.
-- `docs/todo.md` holds the post-restructure review of `main` against `v2` (items `R-01` to `R-10`, in two phases). Phase A can be done now; Phase B waits for the bench tests and profiling.
-- Item IDs (`D-`, `A-`, `C-`, `B-`, `T-`, `H-`, `X-`, `Q-`) refer to `docs/restructure.md`; Q-18 onwards are defined in `docs/decisions.md`.
+- `docs/todo.md` holds the post-restructure review of `main` against `v2` (items `R-01` to `R-11`, in two phases). Phase A can be done now; Phase B waits for the bench tests and profiling.
+- Decision IDs (`Q-`) are defined in `docs/decisions.md`. Older restructure item IDs (`D-`, `A-`, `C-`, `B-`, `T-`, `H-`, `X-`) are no longer documented.
 - Behaviour-changing items are gated on their `Q-` decision. Record outcomes in `docs/decisions.md`.
 - Any change to a `[T]` log string updates the Wokwi scenario in the same commit.
 - Do not commit or push unless asked. The draft PR (v2 to main) stays an unmerged draft until the hardware issues #57 to #63 are done.

@@ -134,6 +134,8 @@ The board is an ESP32 DevKit C v4. The simulator shows an ILI9341, not the real 
 
 Cannot run in CI: backlight and display inversion, icon appearance, flashing with the single-partition table (a full upload, including the partition table, is needed), the sender front end, and bench calibration against known inputs. These are tracked as GitHub issues #57 to #63 (M-1 to M-7).
 
+Release smoke check on the board (#63): display, ADC readings, backlight and the real switches, after a full Wokwi suite run and a flash of `release`.
+
 ## Troubleshooting
 
 - `pio: command not found`: use `~/.platformio/penv/bin/pio`.

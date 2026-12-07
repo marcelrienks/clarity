@@ -1,25 +1,25 @@
 # Decisions
 
-One line per resolved decision from [restructure.md](restructure.md) §12 (X-10), and the later ones (Q-18 onwards) from the architecture review.
+One line per resolved decision. Q-01 to Q-17 were raised in the restructure plan (since removed, see git history); Q-18 onwards come from the architecture review.
 
 | ID | Decision | Date |
 |---|---|---|
 | Q-05 | The theme follows the dash-light signal only: lights on gives Night (red, to match the car's dash lighting), lights off gives Day, and the error panel forces Error. The saved user theme plays no part, so `EffectiveTheme(request, inputs)` is a pure function with no latch. Boot with the lights off shows Day. | 2026-11-10 |
 | Q-07 | Act immediately: button actions, the debug error button and the key, lock and error overrides no longer wait for the UI to be idle (up to ~750 ms during a needle animation). They only record a transition, applied later in the same loop pass. Overrides still wait for the splash to finish (Q-06). | 2026-11-17 |
 | Q-08 | A short press during the splash skips the rest of it and loads the target panel at once, as `hardware.md` documents. A long press still opens Config. | 2026-11-17 |
-| Q-09 | Back from a Config option list returns one level up, to its section menu (was: the main menu, D-20). Back from a section menu still goes to the main menu. | 2026-11-19 |
+| Q-09 | Back from a Config option list returns one level up, to its section menu (was: the main menu). Back from a section menu still goes to the main menu. | 2026-11-19 |
 | Q-10 | Remove `DiagnosticPanel` from the default panel options (`PANEL_OPTIONS`) and `PanelNames`; no such panel exists. A stored selection that is no longer an allowed option falls back to the default on load. | 2026-11-09 |
 | Q-11 | Stay on `platformio/platform-espressif32` 8.0.0 (Arduino core 3.3.12, IDF 5.5.5, GCC 14.2.0). It already gives the C++20 toolchain pioarduino was meant to provide, so no switch. LVGL 9.3.0 and LovyanGFX 1.2.7 build and link on it with the flag changes below. Pin the platform exactly in 0.4. | 2026-11-05 |
 | Q-12 | Keep the code's error panel behaviour: a short press removes the viewed error and the last one clears the log and restores the previous panel (a critical error is acknowledged and stays listed until cleared). The docs that said a short press only cycles are fixed. | 2026-11-19 |
 | Q-06 | Overrides (error, key, lock) wait for the splash to finish instead of interrupting it. A short press still skips the splash (Q-08). Kept today's behaviour; implemented as an explicit `Panel::Finished()` check in 4.3. | not dated |
 | Q-04 | `debounce_ms` becomes contact debounce with options 20/50/100 ms (default 50). Any stored value outside those options (such as the old 200/400/600) loads as the default 50: migration 1 (Q-15) drops it, and `LoadChoice` rewrites an invalid one. | 2026-11-27 |
-| Q-14 | The settings menu is a static `constexpr` descriptor table (A-07, 6.3), not run-time registration. Menu-level navigation is `clarity::core::MenuNavigator`; `ConfigPanel` only draws it. | 2026-11-27 |
-| Q-15 | Schema migration 1 resets the previously dead settings (offset, scale, per-sensor rate, debounce) to defaults and sets the brightness default to 100, so wiring them (D-05) changes nothing on existing devices until the user edits them. | 2026-11-27 |
+| Q-14 | The settings menu is a static `constexpr` descriptor table, not run-time registration. Menu-level navigation is `clarity::core::MenuNavigator`; `ConfigPanel` only draws it. | 2026-11-27 |
+| Q-15 | Schema migration 1 resets the previously dead settings (offset, scale, per-sensor rate, debounce) to defaults and sets the brightness default to 100, so wiring them changes nothing on existing devices until the user edits them. | 2026-11-27 |
 | Q-16 | Remove `system.update_rate`; keep its NVS key readable for migration 1 only. | 2026-11-27 |
 | Q-01 | The gauge's 0–60 scale is 0.0–6.0 bar in tenths (LVGL scale values are integers, so bar × 10 gives 0.1 bar steps). Option (a): value as float bar, sender-specific `LinearTransfer`, calibration in bar. Today's 1–10 bar clamp and integer truncation go. | 2026-11-30 |
 | Q-02 | Kept the linear 0–120 °C transfer at first. The sender is a Bosch 0 261 230 482; the NTC lookup table from its datasheet (deferred to 8.7) is now in place (see Q-17: `TEMPERATURE_NTC` in `bosch_0261230482.h`, built with `MakeNtcTable` in `oil_temperature_sensor.h`). | 2026-11-30 |
 | Q-03 | Keep the unit settings with no numeric readout and document that they have no visible effect yet (they are kept for a future readout). No UI or schema change. Docs note lands in 9.9. | 2026-11-30 |
-| Q-13 | No over-the-air update: one factory app partition plus NVS (details under "Q-13 and H-04" below). | 2026-12-01 |
+| Q-13 | No over-the-air update: one factory app partition plus NVS (details under "Q-13: partitions" below). | 2026-12-01 |
 | Q-17 | The Bosch 0 261 230 482 is conditioned for the 3.3 V ADC as follows: pressure through a 10k/20k divider (ratio 2/3), temperature NTC pulled up with 4.7 kΩ to the 3.3 V rail. Sender curves come from the datasheets in `docs/datasheets/`: pressure 0.5 to 4.5 V = 0 to 10 bar, temperature the 20-point NTC table. The board is not built yet, so this is the design; the constants live in `analog_front_end.h`. | 2026-12-01 |
 | Q-18 | Both sensors use an upper plausibility limit of 3050 mV at the pin (`PRESSURE_LIMITS`, `TEMPERATURE_LIMITS` in `analog_front_end.h`), under the ESP32 ADC saturation near 3100 mV and over the highest legitimate readings (3000 mV pressure full scale, about 2990 mV NTC at -40 °C). No raw-count check: the limit does the same job without widening `BoardIo`. Revisit if bench readings (M-3, M-4) show a 50 mV margin is too tight. | 2026-12-02 |
 | Q-19 | The boot-loop guard (`core::BootGuard`) also covers crash loops: a panic or watchdog reset before 30 s of uptime counts as a failed start, and the count returns to zero only after 30 s of uptime (not at the end of `Begin()`). At 3 failed starts the device stays on the fault screen with `F03` (`FaultCode::CrashLoop`). A power-on reset clears the state explicitly. No new `[T]` line: the existing boot-loop line is printed when the device stays. Not covered by Wokwi (no crash injection); covered by `test_boot_guard`. | 2026-12-02 |
@@ -38,17 +38,17 @@ Source: `pio run -v` on PlatformIO Core 6.2.0, 2026-11-05.
 | Libs package | `framework-arduinoespressif32-esp32-libs` 3.3.12 |
 | GCC | xtensa-esp-elf 14.2.0 (crosstool-NG esp-14.2.0_20260121) |
 | C++ standard, effective | `gnu++2a` (C++20). `platformio.ini` sets `-std=gnu++17`, but the core's `cpp_flags` add `-std=gnu++2b` then `-std=gnu++2a` later on the command line, so the project flag is overridden. |
-| Exceptions | `-fexceptions` on, no `-fno-exceptions` (C-06). RTTI off (`-fno-rtti`). |
+| Exceptions | `-fexceptions` on, no `-fno-exceptions`. RTTI off (`-fno-rtti`). |
 | `lib/core` consequences | C++20 is available: `std::span`, designated initialisers, float `std::from_chars` (GCC 14). |
 
 ## Library compatibility (task 0.1)
 
-The floating ranges that `platformio.ini` had at the time (before B-01 pinned them) resolved to LVGL 9.6.0, LovyanGFX 1.2.36, ArduinoJson 7.4.3 and Unity 2.6.1. With them, `release` does not build:
+The floating ranges that `platformio.ini` had at the time (before the libraries were pinned) resolved to LVGL 9.6.0, LovyanGFX 1.2.36, ArduinoJson 7.4.3 and Unity 2.6.1. With them, `release` does not build:
 
 | LVGL | LovyanGFX | Result on this toolchain |
 |---|---|---|
 | 9.6.0 (floating) | 1.2.36 | Fails in `oem_oil_component.cpp`: `MAIN_DEFAULT` expands to `LV_PART_MAIN \| LV_STATE_DEFAULT`, which is `int`, passed as `lv_part_t` (`style_manager.h:15-17`). |
-| 9.3.0 (pin, B-01) | 1.2.7 (pin, B-01) | Builds, with two flag changes below. |
+| 9.3.0 (pinned) | 1.2.7 (pinned) | Builds, with two flag changes below. |
 
 Two flag changes were needed for the four envs of that time (`release`, `debug-upload`, `debug-local`, `test-wokwi`) to build on core 3.3.12:
 
@@ -68,6 +68,6 @@ These numbers are the size reference for 0.5. The app partition is now 0x3F0000 
 
 Note: while the VS Code PlatformIO Home processes are running, they can reinstall the floating library versions into `.pio/libdeps` mid-build. Verify builds from a copy of the project, or close VS Code first.
 
-## Q-13 and H-04: partitions (9.3)
+## Q-13: partitions
 
 No over-the-air update: nothing in `src` uses OTA and no product need was stated. `partitions.csv` is `nvs` (same offset and size as before) plus a single `factory` app partition of 0x3F0000 bytes. `otadata`, `ota_0`, `fat` (unused) and `coredump` are removed. Core dump to flash is not enabled in the prebuilt Arduino core of `espressif32` 8.0.0, so the `coredump` partition could never be written. Revisit with the toolchain decision (Q-11) if sdkconfig control is added. Decided 2026-12-01.

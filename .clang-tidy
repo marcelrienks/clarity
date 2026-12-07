@@ -28,8 +28,8 @@ Checks: >
 # Disabled checks, with the reason:
 #  - bugprone-signed-bitwise: LVGL's state, part and flag macros are plain int constants combined with |
 #  - performance-no-int-to-ptr: LVGL animation callbacks carry their value in the void* user argument
-#  - cppcoreguidelines-special-member-functions: the singleton, manager and panel classes are deleted in
-#    phases 5 and 7 of the restructure, so rule-of-five boilerplate would be thrown away
+#  - cppcoreguidelines-special-member-functions: switched off while the restructure replaced the singleton,
+#    manager and panel classes. The restructure is done and the check has not been tried again since
 #  - bugprone-throwing-static-initialization, performance-enum-size, readability-redundant-lambda-parameter-list,
 #    readability-redundant-nested-if: newer than the clang-tidy that pio check ships, or style-only noise
 

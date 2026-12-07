@@ -39,7 +39,7 @@ steps:
   # after the load stalled the simulator in Wokwi (observed, cause not investigated)
   - delay: 1000ms
 
-  # Step 21: Saving the dead-band setting (D-05e)
+  # Step 21: Saving the dead-band setting
   # - It used to write a 39-character NVS key, which failed and raised the error panel
   # - Main menu: Button, Display, Oil Press.; its menu is Pressure Unit, Update Rate, Offset, Scale, Dead-band, Back
   - set-control:

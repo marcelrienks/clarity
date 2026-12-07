@@ -38,7 +38,7 @@ The build time for `release` was 47 s for main and 34 s for v2 (cold, same machi
 
 | Item | Finding | Verdict |
 |---|---|---|
-| `docs/restructure.md` | 1,195 lines, 36% of all docs (3,324 lines). A finished plan; its decisions are already in `decisions.md`. | Archive once #57 to #63 close. |
+| `docs/restructure.md` | 1,195 lines, 36% of all docs (3,324 lines). A finished plan; its decisions are already in `decisions.md`. | Removed, see R-08. |
 | `docs/diagrams/` (was 15 files, now 9, see R-09) | Heavy overlap with `architecture.md`. They needed a two-pass audit to match the code and will drift again. | Trim to the diagrams that show something the code does not. |
 | `Navigator` (342 lines) vs `MenuNavigator` (95 lines) | Different jobs: `Navigator` decides panel transitions, overrides and theme events and returns a `NavStep`; `MenuNavigator` tracks menu level, section and item. | **Not a duplicate. Do not merge.** |
 | `CLARITY_BINDING` macro, `settings_menu.h` | 15 macro-generated `struct`s that bind a settings member to its option list. Works, but it is the only macro-generated type code in `lib/core`. | Low value, see R-07. |
@@ -75,11 +75,12 @@ R-05, R-06 and R-10 change the shipped binary, so land them first. The bench che
 | R-05 | Set `LV_USE_OBSERVER 0` in `include/lv_conf.h`. | Removes an unused feature from the config. No size change expected, the linker already drops it. | trivial | `pio run -e` for `release` and the four `test-wokwi*` envs. Compare `release` size with 732,980 B. |
 | R-10 | Try `-fno-exceptions` for project sources only. | The code never throws. The saving is unknown, so measure it. | small | Build all envs. If the core or a library needs exceptions it will not link: drop the change. Compare `release` size. |
 | R-11 | **Done 2026-12-07.** Deleted `docs/baseline/` (`size.md` and `serial-test-wokwi.txt`, both pre-restructure and stale). Fixed the references in `README.md`, `.github/workflows/README.md`, `docs/architecture.md` and `docs/test.md` (stray `D-05e` ID), and updated the `CLAUDE.md` work plan. | `size.md` said it was stale; the log was only linked from it. | done | Grep for `baseline/` finds only `restructure.md`. |
+| R-08 | **Done 2026-12-07.** Deleted `docs/restructure.md` after moving the two pieces the hardware issues needed (the legacy NVS layout into `docs/config.md`, the smoke check into `docs/test.md`) and repointing #57 and #63. Removed the item-ID references from `decisions.md` and the Wokwi scenario, and updated `CLAUDE.md`. The file stays in git history. | Biggest single doc, and it was history. | done | Grep for `restructure` finds only history notes. |
 | R-06 | Try `LV_USE_THEME_DEFAULT 0`. Keep it only if the screens look unchanged. | Possible small flash and RAM saving, and a clearer "one theme" story. | small | Build all envs, then Wokwi parts 3 and 6. Costs CI minutes, and the monthly Wokwi quota may be exhausted: do this one when it resets. |
 | R-07 | Replace the `CLARITY_BINDING` macro with a template or member-pointer binding, if it removes more code than it adds. | Core Guidelines ES.30 (avoid macros). Cosmetic. Skip if the result is longer. | small | `pio test -e native` (316 cases, with sanitizers), including `test_settings_menu` and `test_settings_store`. |
 | R-09 | **Done 2026-12-07.** Removed the diagrams whose topic has a prose doc or is derivable from code: 01 (architecture), 02 (hardware), 10 (settings), 11 (config menu), 14 (logging and test contract), 15 (class maps). Nine flow diagrams remain (03 to 09, 12, 13). Trimming those further is optional and needs a judgement on who reads them. | Fewer files to keep aligned with the code. | done | Greps found no remaining links to the deleted files. |
 
-Phase A order: R-05, R-10, R-07, then R-06 when Wokwi quota allows. R-09 and R-11 are done. Record each size result in this file.
+Phase A order: R-05, R-10, R-07, then R-06 when Wokwi quota allows. R-08, R-09 and R-11 are done. Record each size result in this file.
 
 ### Phase B: after bench testing and profiling
 
@@ -89,7 +90,6 @@ Phase A order: R-05, R-10, R-07, then R-06 when Wokwi quota allows. R-09 and R-1
 | R-02 | On the bench, log loop pass time, heap (free, min free, largest block) over a long run, and ADC jitter. Decide R-03 and R-04 from the numbers. | Every performance item in 1.4 is a guess until then. `LogHeapBudget` already exists. | small | R-01 setup. |
 | R-03 | If R-02 shows the loop is busy, limit ADC reads to one per 2 to 5 ms inside `AnalogChannel` (keep the averaging window as is). | Up to 1 kHz reads for a signal that changes in seconds. | small | R-02 data and a new `Q-` decision, because it touches Q-21. |
 | R-04 | Compare heap fragmentation under `LV_STDLIB_CLIB` and `LV_STDLIB_BUILTIN` (pool) if R-02 shows a shrinking largest block. | Deterministic memory for a long-running device. | small | R-02 data. `[T]` strings are unaffected. |
-| R-08 | Archive `docs/restructure.md` (move to `docs/archive/` or delete). Update `CLAUDE.md`, which points at it. | Biggest single doc, and it is history. The hardware issues use its item IDs, so keep it until they close. | trivial | R-01 done. |
 
 ## 3. Not recommended
 
