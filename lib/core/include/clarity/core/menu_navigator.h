@@ -13,7 +13,7 @@ enum class MenuLevel : uint8_t
     Options
 };
 
-/// Menu-level navigation for the Config panel, with no LVGL. The static menu table (Q-14, 6.3) supplies the
+/// Menu-level navigation for the Config panel, with no LVGL. The static menu table (Q-14) supplies the
 /// section and item counts; the panel only draws what this reports.
 ///
 /// Back rule (Q-09): from an option list go to its section menu; from a section menu go to the main menu.

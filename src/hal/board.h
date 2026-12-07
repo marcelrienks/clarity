@@ -8,7 +8,7 @@
 /// Target: NodeMCU-32S (ESP32-WROOM-32) with a 1.28" round GC9A01 240x240 display.
 ///
 /// Everything is `constexpr` in a namespace, so nothing here can collide with Arduino names such as
-/// `SPI`, `MOSI` or `CS` the way the old `device_provider.h` macros could.
+/// `SPI`, `MOSI` or `CS` the way macros could.
 ///
 /// GPIO 36 and 39 are input only and have no pull-up or pull-down. All analog reads use the 12-bit
 /// ADC range (0 to 4095).

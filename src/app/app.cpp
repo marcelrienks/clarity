@@ -320,7 +320,7 @@ void App::ApplySettingsOnChange()
 void App::ReportDebugErrors()
 {
 #ifdef CLARITY_DEBUG
-    // Three test errors with unique timestamps, as the old debug trigger generated
+    // Three test errors, one per level, each with the time in its text
     const std::string stamp = std::to_string(millis());
     ReportError(errors_, core::ErrorLevel::Warning, "DebugTest",
                 ("Test warning from debug error trigger @" + stamp).c_str());

@@ -15,7 +15,7 @@
                 "clear": false
             },
             "problemMatcher": [],
-            "detail": "Runs the eight Wokwi scenario parts in order (requires WOKWI_CLI_TOKEN and a build of each test-wokwi env)"
+            "detail": "Runs the nine Wokwi scenario parts in order (requires WOKWI_CLI_TOKEN and a build of each test-wokwi env)"
         },
         {
             "label": "Build for Wokwi Testing",
@@ -65,7 +65,7 @@
             "problemMatcher": [
                 "$platformio"
             ],
-            "detail": "Builds all three environments for verification"
+            "detail": "Builds the default environments (debug-local, debug-upload, release) for verification"
         },
         {
             "label": "Start Terminal Logging",

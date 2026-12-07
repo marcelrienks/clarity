@@ -816,7 +816,7 @@
 #define LV_USE_IMGFONT 0
 
 /*1: Enable an observer pattern implementation*/
-#define LV_USE_OBSERVER 1
+#define LV_USE_OBSERVER 0
 
 /*1: Enable Pinyin input method*/
 /*Requires: lv_keyboard*/

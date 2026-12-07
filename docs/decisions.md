@@ -26,7 +26,7 @@ One line per resolved decision. Q-01 to Q-17 were raised in the restructure plan
 | Q-20 | A failed `nvs_flash_init()` (or a failed recovery erase) raises one `Warning` with a new `Fault::NvsUnavailable` at boot, "Storage unavailable - using default settings, changes are not saved". A separate code from `NvsWriteFailed`, which stays for a failed save. | 2026-12-02 |
 | Q-21 | The oil sensors are sampled on every loop pass whatever panel is shown (`OilSensors` in `src/app`, readings handed to the oil panel by value). A sensor warning can therefore raise the error panel over Key, Lock or Config, and the `[T] Pressure reading` and `[T] Temperature reading` lines print on every panel, including during the splash (Wokwi part 1 updated). | 2026-12-02 |
 
-## Q-11 toolchain findings (task 0.1)
+## Q-11 toolchain findings
 
 Source: `pio run -v` on PlatformIO Core 6.2.0, 2026-11-05.
 
@@ -41,7 +41,7 @@ Source: `pio run -v` on PlatformIO Core 6.2.0, 2026-11-05.
 | Exceptions | `-fexceptions` on, no `-fno-exceptions`. RTTI off (`-fno-rtti`). |
 | `lib/core` consequences | C++20 is available: `std::span`, designated initialisers, float `std::from_chars` (GCC 14). |
 
-## Library compatibility (task 0.1)
+## Library compatibility
 
 The floating ranges that `platformio.ini` had at the time (before the libraries were pinned) resolved to LVGL 9.6.0, LovyanGFX 1.2.36, ArduinoJson 7.4.3 and Unity 2.6.1. With them, `release` does not build:
 

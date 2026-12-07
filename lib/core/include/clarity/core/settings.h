@@ -24,7 +24,7 @@ inline constexpr uint16_t LONG_PRESS_MS[] = {1000, 1500, 2000, 3000};
 inline constexpr uint16_t SPLASH_MS[] = {1500, 1750, 2000, 2500};
 } // namespace setting_options
 
-/// Settings of one analogue sensor. Offset and scale apply to the base-unit reading (6.5).
+/// Settings of one analogue sensor. Offset and scale apply to the base-unit reading.
 template <typename UnitT> struct SensorSettings
 {
     UnitT unit{};

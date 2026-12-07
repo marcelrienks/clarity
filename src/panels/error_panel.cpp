@@ -26,7 +26,7 @@ void ErrorPanel::Update(uint32_t now)
     }
 
     // Draws only when the log or the entry changed. Warnings that expire while the panel is open do not close
-    // it: it leaves on a press (2.6)
+    // it: it leaves on a press
     view_.Show(log_, NextToView());
 }
 

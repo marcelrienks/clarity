@@ -19,7 +19,7 @@ inline constexpr const char *PRESSURE = "cfg_oil_pressur";
 inline constexpr const char *TEMPERATURE = "cfg_oil_tempera";
 inline constexpr const char *BUTTON = "cfg_button_sens";
 inline constexpr const char *SPLASH = "cfg_splash_pane";
-inline constexpr const char *STYLE = "cfg_style_manag"; ///< the old style_manager section: brightness only
+inline constexpr const char *STYLE = "cfg_style_manag"; ///< brightness only; the name is kept so stored values still load
 inline constexpr const char *META = "cfg_meta";
 
 inline constexpr const char *DEFAULT_PANEL = "default_panel"; ///< string

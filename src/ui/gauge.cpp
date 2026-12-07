@@ -11,7 +11,7 @@
 namespace clarity
 {
 
-// The two specs keep the behaviour of the old pressure and temperature components
+// Danger limits and needle direction of the two gauge specs
 static_assert(PRESSURE_GAUGE.InDanger(5) && !PRESSURE_GAUGE.InDanger(6), "pressure: danger at 0.5 bar and below");
 static_assert(TEMPERATURE_GAUGE.InDanger(100) && !TEMPERATURE_GAUGE.InDanger(99), "temperature: danger from 100");
 static_assert(PRESSURE_GAUGE.Position(40) == 40, "pressure is not mirrored");
