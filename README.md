@@ -84,7 +84,3 @@ CI prints the flash and RAM size for every build.
 - **[PlatformIO](https://platformio.org/)** - Cross-platform build system
 - **[Wokwi](https://wokwi.com/)** - ESP32 hardware simulation platform
 - **[GitHub Actions](https://github.com/features/actions)** - Lint, static analysis, host tests, builds and Wokwi scenarios
-
-## 📝 **Project Philosophy**
-
-_**Note:** A learning project in applying testable software structure to an embedded gauge: a pure, host-tested core, a thin hardware layer, and simulated end-to-end tests. It is more structured than a simple gauge needs, on purpose._
