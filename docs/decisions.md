@@ -25,6 +25,11 @@ One line per resolved decision. Q-01 to Q-17 were raised in the restructure plan
 | Q-19 | The boot-loop guard (`core::BootGuard`) also covers crash loops: a panic or watchdog reset before 30 s of uptime counts as a failed start, and the count returns to zero only after 30 s of uptime (not at the end of `Begin()`). At 3 failed starts the device stays on the fault screen with `F03` (`FaultCode::CrashLoop`). A power-on reset clears the state explicitly. No new `[T]` line: the existing boot-loop line is printed when the device stays. Not covered by Wokwi (no crash injection); covered by `test_boot_guard`. | 2026-12-02 |
 | Q-20 | A failed `nvs_flash_init()` (or a failed recovery erase) raises one `Warning` with a new `Fault::NvsUnavailable` at boot, "Storage unavailable - using default settings, changes are not saved". A separate code from `NvsWriteFailed`, which stays for a failed save. | 2026-12-02 |
 | Q-21 | The oil sensors are sampled on every loop pass whatever panel is shown (`OilSensors` in `src/app`, readings handed to the oil panel by value). A sensor warning can therefore raise the error panel over Key, Lock or Config, and the `[T] Pressure reading` and `[T] Temperature reading` lines print on every panel, including during the splash (Wokwi part 1 updated). | 2026-12-02 |
+| Q-22 | v2.1: the installation is chosen by one runtime setting, the mount (`Cluster` or `Dash`, where `Dash` is any install outside the cluster), plus screen toggles inside each mount. A device is installed in one place only. | 2026-12-07 |
+| Q-23 | v2.1: choosing the other mount opens a confirmation view that highlights what changes, with Cancel first; on confirm the mount is saved and the device restarts at once. No restart if the save failed. | 2026-12-07 |
+| Q-24 | v2.1: in the Dash mount the key and lock lines are ignored; the lights still set the theme and errors behave as v2. | 2026-12-07 |
+| Q-26 | v2.1: no return-to-Oil timer. Which screen shows is the user's choice; the oil alarms (Q-36) cover safety. | 2026-12-07 |
+| Q-36 | v2.1: an oil pressure override and an oil temperature override, active in both mounts, with thresholds set by the user. Priority, arming and clearing are Q-37 to Q-40. | 2026-12-07 |
 
 ## Q-11 toolchain findings
 

@@ -1,12 +1,12 @@
 # v2.1 screens
 
-Every screen the user can view by choice, what it shows and which mount may show it. Overrides (Key, Lock), Error, Config and Splash are unchanged from v2 and are not screens in this sense ([README.md](README.md#terms)).
+Every screen the user can view by choice, what it shows and which mount may show it, and the new oil alarm panel. Overrides (Key, Lock), Error, Config and Splash are unchanged from v2. They and the oil alarm panel are not screens in this sense ([README.md](README.md#terms)).
 
-Layouts are for the 240 x 240 round display (Q-32). The usable area is the inscribed circle; text stays within about 200 px of width at the centre line and less towards the top and bottom. Colours come from the active theme (Day, Night) exactly as the v2 panels do; danger colouring uses the v2 thresholds (pressure 0.5 bar and below, temperature 100 °C and above).
+Layouts are for the 240 x 240 round display (Q-32). The usable area is the inscribed circle; text stays within about 200 px of width at the centre line and less towards the top and bottom. Colours come from the active theme (Day, Night) exactly as the v2 panels do; danger colouring uses the alarm thresholds `Alarm Below` and `Alarm Above` (Q-40; defaults are the v2 values, pressure 0.5 bar and below, temperature 100 °C and above).
 
 ## Catalogue
 
-Rotation order is fixed (Q-25). The mask bit is the screen's bit in the stored enable mask.
+Screen order is fixed (Q-25). The mask bit is the screen's bit in the stored enable mask.
 
 | Order | `PanelId` | Panel class | Shows | Cluster | Dash | Bit | Default on |
 |---|---|---|---|---|---|---|---|
@@ -19,7 +19,9 @@ Rotation order is fixed (Q-25). The mask bit is the screen's bit in the stored e
 
 Default masks: Cluster `0b000001` (Oil only, so v2 behaviour), Dash `0b110011` (Oil, Readout, Warm-up, Session).
 
-Every screen: short press goes to the next enabled screen (wrapping), long press opens Config (Q-28). None has its own button action in v2.1.
+Every screen: short press goes to the next enabled screen (wrapping), long press opens Config (Q-28). None has its own button action until the timing screens (phase 6).
+
+The timing screens (stopwatch, lap timer) take the next order positions and mask bits once Q-28 and Q-42 are agreed.
 
 ## Shared rules
 
@@ -73,13 +75,13 @@ One gauge for pressure only, larger than on the Oil panel, with its number in th
             '-........-'
 ```
 
-- Arc 270° (from 135° to 45°, clockwise), 0 to 6.0 bar in 0.1 bar units, major ticks every 1 bar with labels, danger zone 0 to 0.5 bar. Uses the v2 `Gauge` widget with a new `GaugeSpec` (`PRESSURE_FULL_GAUGE`); the widget may need a label option if it has none (V-13).
+- Arc 270° (from 135° to 45°, clockwise), 0 to 6.0 bar in 0.1 bar units, major ticks every 1 bar with labels, danger zone 0 to `Alarm Below` (Q-40). Uses the v2 `Gauge` widget with a new `GaugeSpec` (`PRESSURE_FULL_GAUGE`); the widget may need a label option if it has none (V-17).
 - Number: digits font 56 px, unit below in Montserrat 16. Shown in the selected unit; the scale stays in bar (Q-33).
 - Needle: v2 `GaugeMotion` (dead-band from the pressure setting, 750 ms animation).
 
 ## 4. Temperature
 
-As Pressure, for temperature: 0 to 120 °C on the scale (the v2 range), danger from 100 °C, ticks every 20 °C. `GaugeSpec` `TEMPERATURE_FULL_GAUGE`. Number in the selected unit.
+As Pressure, for temperature: 0 to 120 °C on the scale (the v2 range), danger from `Alarm Above` (Q-40), ticks every 20 °C. `GaugeSpec` `TEMPERATURE_FULL_GAUGE`. Number in the selected unit.
 
 ## 5. Warm-up
 
@@ -133,11 +135,39 @@ The current (or last) engine run.
 - Minimum and maximum are collected after the settle time (Q-30); until then the rows show `--`.
 - A maximum in the danger zone (temperature) or a minimum in the danger zone (pressure, while running) is shown in the danger colour, so a past excursion is visible after the fact.
 
+## Oil alarm panel
+
+Not a screen: an override, shown in both mounts when an oil alarm fires (requirements section 3), in the Error theme.
+
+```
+            .-""""""""-.
+         .'  OIL PRESSURE '.
+        /                  \
+       |      0.2  bar      |
+       |        LOW         |
+       |                    |
+        \  press: acknowledge/
+         '.             .'
+            '-........-'
+```
+
+| Element | Notes |
+|---|---|
+| Label | `OIL PRESSURE` or `OIL TEMP`, Montserrat 16 |
+| Value | Digits font 56 px (Montserrat 24 until V-16), in the selected unit, live |
+| State | `LOW` (pressure) or `HIGH` (temperature) |
+| Both alarms | Two smaller rows, pressure first: `P 0.2 bar LOW`, `T 118 °C HIGH` |
+| Hint | `press: acknowledge`, Montserrat 12 |
+| Icon | The v2 oil can (pressure) or oil temperature icon, red |
+
+## Timing screens (phase 6)
+
+Required in v2.1 ([decisions.md](decisions.md#scope-agreed-2026-12-07)). At least a stopwatch and a lap timer, Sport Chrono style. Layouts are drawn once Q-28 (button grammar) and Q-42 (what they do) are agreed.
+
 ## Later screens (not in v2.1)
 
 | Screen | Needs |
 |---|---|
-| Stopwatch, lap timer (Sport Chrono style) | A button grammar with a screen action (Q-28, V-16) |
 | Clock | Time of day: an RTC module with a backup cell, or GPS |
 | Oil pressure at hot idle | Engine speed or a reliable idle detection; with oil pressure only it is guesswork |
 | History graph of the last minutes | Fixed ring buffer in RAM (no flash), `lv_chart`; possible but not planned |

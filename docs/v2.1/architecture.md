@@ -1,5 +1,7 @@
 # v2.1 architecture
 
+> **Out of date.** Written before the product review of 2026-12-07. It does not yet cover the mount confirmation, the oil alarms or the timing screens, and still describes the return timer, which was dropped (Q-26). It is revised in V-00 once the open product decisions are agreed; [requirements.md](requirements.md) and [decisions.md](decisions.md) are current.
+
 How the two mounts, the screen rotation and the session metrics fit into the v2 code. Read [../architecture.md](../architecture.md) first: every v2 principle holds (functional core and imperative shell, explicit composition, one owner per resource, one transition point, no heap churn in steady state, one thread). This page describes only what is new or changes.
 
 Rules marked with a `Q-` ID follow the recommended option in [decisions.md](decisions.md) and change if the decision does.
