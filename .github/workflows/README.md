@@ -20,7 +20,7 @@ Job timeouts: lint 5 min, native tests 10, build 20, static analysis 30, Wokwi 2
 
 ## Not in CI yet
 
-There is no size regression gate until a baseline policy exists (`docs/baseline/size.md`).
+There is no size regression gate. The `build` job prints the size of every env in its job summary.
 
 `pio check` does not run clang-tidy here: PlatformIO's own invocation cannot parse the xtensa toolchain headers and reports false positives from half-parsed standard library types. `tools/run_clang_tidy.sh` builds a compile database clang can use (`tools/make_tidy_db.py`) and runs the same `.clang-tidy`. Run it locally with `clang-tidy` and `pio` on `PATH`.
 

@@ -53,7 +53,7 @@ bash test/wokwi/wokwi_test_automation.sh        # all 9 parts
 bash test/wokwi/wokwi_test_automation.sh 6      # one part
 ```
 
-The pre-restructure flash size baseline is in `docs/baseline/size.md`; CI prints the current size for every build.
+CI prints the flash and RAM size for every build.
 
 ## Architecture in brief
 

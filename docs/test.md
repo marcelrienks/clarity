@@ -37,7 +37,7 @@ Wokwi cuts a session at 5 minutes of wall-clock time and the simulator is slow, 
 | 6 | `6_error_release` | `test-wokwi-release` | Invalid stored default panel falls back; injected error, then a short press on the only error restores (a release-only lock-up regression) and Config still opens |
 | 7 | `7_splash_interrupt_splash` | `test-wokwi-splash` | Splash destroyed mid fade-in; the UI keeps running and Config opens (LVGL asserts on) |
 | 8 | `8_init_failure_failinit` | `test-wokwi-failinit` | Failed init restarts twice (10 s each), the third failed start stays on the fault screen (`BootGuard`, state in RTC memory) |
-| 9 | `9_deadband_save` | `test-wokwi` | Saving the dead-band setting (D-05e) raises no error: `Settings: applied`, and Config still answers a press |
+| 9 | `9_deadband_save` | `test-wokwi` | Saving the dead-band setting raises no error: `Settings: applied`, and Config still answers a press |
 
 ### Running
 
