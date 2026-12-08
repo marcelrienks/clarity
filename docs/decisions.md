@@ -30,6 +30,25 @@ One line per resolved decision. Q-01 to Q-17 were raised in the restructure plan
 | Q-24 | v2.1: in the Dash mount the key and lock lines are ignored; the lights still set the theme and errors behave as v2. | 2026-12-07 |
 | Q-26 | v2.1: no return-to-Oil timer. Which screen shows is the user's choice; the oil alarms (Q-36) cover safety. | 2026-12-07 |
 | Q-36 | v2.1: an oil pressure override and an oil temperature override, active in both mounts, with thresholds set by the user. Priority, arming and clearing are Q-37 to Q-40. | 2026-12-07 |
+| Q-25 | v2.1: screens have a fixed order and one enable bit each, one mask per mount (`SCREEN_ORDER` append-only). The screen order is the enabled screens, then Config (Q-43). Cluster: Oil always first and on, extras off by default. Dash: every screen but Config is a toggle, default Oil, Readout, Warm-up, Session; none enabled leaves Config alone. No position indicator. | 2026-12-08 |
+| Q-27 | v2.1: both mounts start on the first screen of the screen order (Cluster: Oil; Dash: the first enabled screen, else Config), in view mode, behind the splash if on. Not remembered across boots. | 2026-12-08 |
+| Q-28 | v2.1: the button grammar on screens is replaced by the view and active model (Q-44). | 2026-12-08 |
+| Q-29 | v2.1: the engine counts as running at 0.3 bar or more for 2 s and stopped below 0.2 bar for 5 s; no valid reading blocks a start and freezes a run. Bench check later. | 2026-12-08 |
+| Q-31 | v2.1: `Warm At` under Oil Temp., 60, 70, 80 or 90 °C, default 80. | 2026-12-08 |
+| Q-32 | v2.1: the pod uses the same 240 x 240 GC9A01; a larger display is a later project. | 2026-12-08 |
+| Q-33 | v2.1: Pressure Unit and Temperature Unit apply to every number shown and to the alarm threshold options; gauge scales stay in bar and °C; stored values stay in bar and °C. Supersedes Q-03 once it lands. | 2026-12-08 |
+| Q-34 | v2.1: large digits come from a generated digits-only font, 56 px. | 2026-12-08 |
+| Q-35 | v2.1: a `Night Brightness` setting, used while the lights line is on, both mounts, default 100 %. | 2026-12-08 |
+| Q-37 | v2.1: display priority is oil pressure alarm, oil temperature alarm, errors, key, lock. | 2026-12-08 |
+| Q-38 | v2.1: the pressure alarm arms once the engine has run since power-on, then fires after 1 s at or below the threshold. | 2026-12-08 |
+| Q-39 | v2.1: an oil alarm clears by itself after 2 s past a margin (+0.2 bar, -5 °C) or is acknowledged by any press; an acknowledged alarm re-fires only after recovering and crossing again. | 2026-12-08 |
+| Q-40 | v2.1: `Alarm Below` 0.3, 0.5, 0.8, 1.0, 1.5 bar (default 0.5); `Alarm Above` 90, 100, 110, 120 °C (default 100); no Off; the gauge danger zones follow them; display only, no buzzer or light output. | 2026-12-08 |
+| Q-41 | v2.1: ignition power only; power from the key and lock signals is not in v2.1. | 2026-12-08 |
+| Q-42 | v2.1: a Stopwatch and a Lap Timer screen. Long press in resets and waits; short presses start and stop (stopwatch) or start and mark laps (lap timer); long press out, or an override, stops all timing. Lap timer keeps current, last and best; an open lap at stop is not counted. RAM only, not linked to sessions. | 2026-12-08 |
+| Q-43 | v2.1: Config is a screen, always last and always on, in both mounts. View mode shows a card; long press opens the v2 menu; Exit and Back from the main menu return to the card. The Default Panel setting is removed (NVS key no longer read). A long press during the splash no longer opens Config (changes Q-08). | 2026-12-08 |
+| Q-44 | v2.1: one button model on every screen, both mounts. Short press: next screen. Long press: activates a screen with actions, otherwise a grey ring flash. An edge ring shows active mode. An override deactivates an active screen; it returns in view mode. Wokwi parts 3 to 7 and 9 change their Config entry. | 2026-12-08 |
+| Q-45 | v2.1: a short press on the Key or Lock panel (Cluster) dismisses that override until its line goes off and on again or the key state changes; restoration skips dismissed overrides. Refined by Q-46. | 2026-12-08 |
+| Q-46 | v2.1: two display concepts, screens (user-driven, ordered, view and active mode) and notifications (system-driven, by priority). Key, lock, the two oil alarms and every error entry are notifications: held (while a condition holds) or latched (until dismissed). The top undismissed notification shows, else the current screen. Short press dismisses the one shown, long press dismisses all (also Key and Lock behind an error: changes Wokwi part 2 step 11). Held ones re-arm only on a condition change. The shown notification sets the theme. Only the error panel shows a count. Panels stay separate classes; existing `[T]` strings kept. | 2026-12-08 |
 
 ## Q-11 toolchain findings
 

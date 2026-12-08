@@ -1,21 +1,21 @@
 # v2.1 behavioural specification
 
-What v2.1 adds or changes, as changes to the v2 specification in [../requirements.md](../requirements.md). Anything not mentioned here behaves as in v2. Where a rule depends on an open decision, the decision ID is given; the rule is the recommended option.
+What v2.1 adds or changes, as changes to the v2 specification in [../requirements.md](../requirements.md). Anything not mentioned here behaves as in v2. Every product decision is agreed ([decisions.md](decisions.md)) except Q-30 (sessions), which is deferred; its provisional rules are given.
 
 The parts marked (W) get a Wokwi check ([plan.md](plan.md#testing)).
 
 ## 1. Mount
 
-1. The mount is a setting: `Cluster` (default) or `Dash` (Q-22, agreed). It is under Config, System. A device is installed in one place only.
+1. The mount is a setting: `Cluster` (default) or `Dash` (Q-22). It is under Config, System. A device is installed in one place only.
 2. The mount is read once at boot, after the settings load, and stays fixed until the next boot. Boot logs `[T] Mount: Cluster` or `[T] Mount: Dash` (W).
 3. Choosing the other mount in Config does not save it straight away. It opens a confirmation (section 1a). Choosing the mount already in use changes nothing.
-4. On confirm, the device saves the mount. If the save succeeded it logs `[T] Mount change: restarting` and restarts at once; it boots in the new mount, with the splash if Show Splash is on (Q-23, agreed) (W). If the save failed, the device does not restart, the "Saving settings failed" warning shows, and the mount in use does not change.
+4. On confirm, the device saves the mount. If the save succeeded it logs `[T] Mount change: restarting` and restarts at once; it boots in the new mount, with the splash if Show Splash is on (Q-23) (W). If the save failed, the device does not restart, the "Saving settings failed" warning shows, and the mount in use does not change.
 5. A software restart for a mount change queues no reset warning and does not count towards the crash-loop guard (v2: a software restart is not an unexpected reset).
 6. A device with no stored mount (every device updated from v2) runs as Cluster.
 
 ### 1a. Mount confirmation
 
-The confirmation is a Config view, drawn so it cannot be mistaken for an ordinary option list (W):
+The confirmation is a Config menu view, drawn so it cannot be mistaken for an ordinary option list (W):
 
 - Title `Change mount?`, in the warning colour (the `WARN` colour of the error panel).
 - A highlighted block, with a warning-colour border and text, that says what changes:
@@ -23,76 +23,125 @@ The confirmation is a Config view, drawn so it cannot be mistaken for an ordinar
 | Change | Block text |
 |---|---|
 | Cluster to Dash | `DASH: key and lock warnings off. Screens: your Dash set.` |
-| Dash to Cluster | `CLUSTER: key and lock warnings on. Oil screen is home.` |
+| Dash to Cluster | `CLUSTER: key and lock warnings on. Oil screen always first.` |
 
 - Two rows: `Cancel` and `Restart as Dash` (or `Restart as Cluster`). `Cancel` is row 0 and highlighted when the view opens, so a careless long press cancels.
 - Short press moves between the two rows. Long press on `Cancel` returns to the System section, saves nothing and logs `[T] Mount change: cancelled`. Long press on `Restart as ...` continues with section 1 item 4.
-- An override (oil alarm, error, key, lock) during the confirmation closes Config as in v2. Nothing is saved.
+- A notification (oil alarm, error, key, lock) during the confirmation deactivates the Config screen (section 2.3). Nothing is saved.
 
-## 2. Display priority
+## 2. Screens and the button
 
-| Priority | Source | Cluster | Dash |
-|---|---|---|---|
-| 1 | Oil pressure alarm (section 3) | Oil alarm panel, Error theme (W) | Same |
-| 2 | Oil temperature alarm (section 3) | Oil alarm panel, Error theme (W) | Same |
-| 3 | Any error entry | Error panel, Error theme | Same |
-| 4 | Key present, key not present | Key panel (v2) | Ignored (Q-24, agreed) (W) |
-| 5 | Lock | Lock panel (v2) | Ignored (Q-24, agreed) |
-| style | Lights | Night on, Day off | Same |
-| base | User screen | The current enabled screen | Same |
+### 2.1 Screen order
 
-- The order of the oil alarms against errors, key and lock is Q-37.
-- "User panel" in v2 becomes "user screen": the enabled screen that is current. Config exit and restoration return to it, as v2 returns to the user panel.
-- In the Dash mount the key and lock lines are not acted on at all: no override, no `[T] Override` line, no restoration step for them. They are still sampled.
-- Key not present and Lock only show while the device has power. Powered from the ignition, they cannot show with the ignition off. This is an accepted limit (Q-41).
+1. Each mount has a fixed list of screens it may show, in a fixed order ([screens.md](screens.md#catalogue)). The **screen order** of a mount is its enabled screens in that order, followed by Config (Q-25, Q-43).
+2. Config is always the last screen and always enabled, in both mounts. It has no toggle.
+3. Cluster: Oil is always first and always enabled; it has no toggle. The extra screens (Readout, Pressure, Temperature, Warm-up, Session, Stopwatch, Lap Timer) are toggles, off by default. Default screen order: Oil, Config.
+4. Dash: every screen except Config is a toggle. Default enabled: Oil, Readout, Warm-up, Session. With none enabled the screen order is Config alone, and that is allowed.
+5. Each mount keeps its own set of toggles. Switching the mount and back restores them.
+6. Toggles are changed in the Config menu, so the screen shown while they change is always Config. The next short press after leaving the menu goes to the first screen of the new order.
+7. The device never changes the screen by itself. Only a short press changes it; a notification covers it while it shows (section 3) (Q-26: no return timer).
 
-## 3. Oil alarms
+### 2.2 Start screen
 
-Agreed (Q-36): an oil pressure alarm and an oil temperature alarm, active in both mounts, with thresholds the user sets. The details are recommendations (Q-37 to Q-40).
+- Both mounts start on the first screen of the screen order (Q-27), in view mode, behind the splash if Show Splash is on: Oil in the Cluster mount; the first enabled screen in the Dash mount, or Config if nothing else is enabled (W).
+- The v2 Default Panel setting is removed (Q-43). A v2 device that had Default Panel set to Config starts on Oil.
+- Cluster: key or lock active at boot shows its panel at once, with no splash, as v2. Dash: key and lock at boot are ignored.
 
-1. **Pressure low.** Fires when the pressure has been at or below `Alarm Below` for 1 s, but only once the engine has run since power-on (section 8). So the alarm does not show with the ignition on and the engine off before the first start. A stall or a loss of oil pressure while driving fires it (Q-38). Logs `[T] Oil alarm: pressure low` (W).
-2. **Temperature high.** Fires when the temperature has been at or above `Alarm Above` for 2 s, at any time. Logs `[T] Oil alarm: temperature high` (W).
-3. **Clearing.** An alarm clears by itself once its value has recovered past the threshold plus a margin: pressure above `Alarm Below` + 0.2 bar, temperature below `Alarm Above` - 5 °C, each for 2 s. Logs `[T] Oil alarm: cleared` and restores the panel below it (Q-39) (W).
-4. **Acknowledge.** A short or long press on the alarm panel acknowledges the alarms shown. They hide, the panel below shows again, and `[T] Oil alarm: acknowledged` is logged. An acknowledged alarm fires again only after its value has recovered (item 3) and crossed the threshold again. The screens still show the value in the danger colour (Q-39) (W).
-5. **No reading.** Without a valid reading (sensor not ready, or implausible) an alarm cannot fire, and a fired alarm stays as it is. The sensor warning goes to the error panel as in v2.
-6. **The alarm panel** shows the alarming value(s) in large digits, in the selected unit, with `LOW` or `HIGH` ([screens.md](screens.md#oil-alarm-panel)). If both alarms are active, it shows both, pressure first.
-7. **Danger colouring.** The gauge danger zones and the danger colour of every value use the same thresholds as the alarms, so "danger" means one thing everywhere (Q-40).
-8. **Interrupts.** An oil alarm interrupts Config (closing it, as a v2 override does), the error panel, the key and lock panels and every screen. It waits for the splash to finish, as v2 overrides do (Q-06).
+### 2.3 View and active mode
 
-## 4. Screens
+1. Every screen is in **view mode** when it is shown (Q-44).
+2. A screen either has actions (Config, Stopwatch, Lap Timer) or has none (Oil, Readout, Pressure, Temperature, Warm-up, Session).
+3. A long press on a screen with actions makes it **active**: `[T] Screen: active`. While it is active, its presses belong to it (section 2.4).
+4. A long press on a screen with no actions changes nothing but flashes the mode ring grey for about 0.5 s: `[T] Screen: no actions` (W).
+5. A screen leaves active mode by its own deactivation (long press on a timer; the Exit row or Back from the main menu on Config), or because a notification shows. Either way it logs `[T] Screen: view`.
+6. A notification (section 3) that shows over an active screen deactivates it: when no notification is left, the screen returns in view mode. A running timer is stopped at the moment the notification showed. An open Config menu is closed; nothing is lost because Config saves every choice at once.
+7. **Mode ring**, at the edge of the round display ([screens.md](screens.md#mode-ring)): none in view mode; solid in the theme's accent colour while active; a grey flash for "no actions".
 
-1. Each mount has a fixed list of screens it may show, in a fixed order ([screens.md](screens.md#catalogue)). Each screen is enabled or disabled by a toggle in Config, Screens (Q-25). What is enabled is the user's choice.
-2. Cluster: Oil is home and always enabled; it has no toggle. The extra screens (Readout, Pressure, Temperature, Warm-up, Session, and the timing screens from phase 6) are off by default. With none enabled, the Cluster mount behaves as v2 plus the oil alarms (W: the 9 v2 parts pass unchanged).
-3. Dash: every screen has a toggle. Default enabled: Oil, Readout, Warm-up, Session. Turning off the last enabled screen is refused: the toggle stays on and `[T] Screens: last screen kept` is logged.
-4. Each mount keeps its own set of toggles. Switching the mount and back restores them.
-5. Disabling the screen that is shown does not change the screen while Config is open; Config exit then goes to home (Cluster: Oil; Dash: the first enabled screen).
-6. The device never changes the screen by itself. Only a short press, an override and its restoration change it (Q-26, agreed: no return timer).
-
-## 5. Start screen
-
-- Cluster: as v2. The Default Panel setting (Oil or Config) chooses the first panel, behind the splash if on. Key and lock at boot still show their panel at once.
-- Dash: the first enabled screen in screen order, behind the splash if on (Q-27). Default Panel is not shown in the Dash menu and not used. Key and lock at boot are ignored.
-
-## 6. Buttons
+### 2.4 Buttons
 
 | Where | Short press | Long press |
 |---|---|---|
-| Any screen, either mount | Next enabled screen, wrapping; logs `[T] Screen: next` and then `Panel loaded: <name>` (W) | Open Config |
-| A screen when it is the only one enabled (Cluster with no extras, or Dash with one screen) | Nothing (as v2's Oil panel) | Open Config |
-| Oil alarm panel | Acknowledge (section 3) | Acknowledge |
+| Any screen, view mode | Next screen in the screen order, wrapping; logs `[T] Screen: next`, then `Panel loaded: <name>`. Nothing if it is the only screen (W) | Has actions: activate (`[T] Screen: active`). No actions: grey ring flash (`[T] Screen: no actions`) (W) |
+| Config screen, active (the menu) | Next row, as v2 | Select, as v2. The Exit row and Back from the main menu deactivate: the Config screen shows in view mode, `[T] Screen: view` (W) |
+| Stopwatch, active | Start, or stop (time accumulates) | Stop, deactivate (`[T] Screen: view`) |
+| Lap Timer, active | First press: start lap 1. Then: end the lap, start the next | Stop, deactivate (`[T] Screen: view`) |
+| Any notification (oil alarm, error, key, lock) | Dismiss the one shown; the next notification shows, or the current screen (section 3) | Dismiss all notifications (`[T] Notifications: dismissed all`) |
+| Splash | Skip to the start screen (v2, Q-08) | Ignored (v2: opened Config) |
 | Mount confirmation | Next row | Choose the row (section 1a) |
-| Splash, Key, Lock, Error, Config | As v2 | As v2 |
 
-No screen has its own button action until the timing screens (section 11). The button grammar for those is Q-28, which must be decided in v2.1.
+For the error panel this is the v2 behaviour (short: the viewed error goes, the next shows; long: clear all), now extended to every notification.
 
-## 7. Power
+The `ButtonFsm` is unchanged: short on release, long once while held.
 
-- The device is powered from the ignition. With the ignition off it is off, so Key not present and Lock do not show then. Accepted for v2.1 (non-goal in [README.md](README.md#non-goals-for-v21)).
-- Powering the device from the key and lock signals, and whether it boots fast enough to show just the override, is investigated in Q-41. The boot already skips the splash when key or lock is active at power-on (v2). The time from power-on to the first panel is measured on the bench (V-26) before Q-41 is decided.
+## 3. Notifications
 
-## 8. Engine running and sessions
+What the system puts on the display, over the screens (Q-46). v2's overrides and error panel, and v2.1's oil alarms, are all notifications.
 
-1. The engine counts as running once oil pressure has been at least 0.3 bar for 2 s, and as stopped once it has been below 0.2 bar for 5 s (Q-29). Logs `[T] Engine: running` and `[T] Engine: stopped`. The pressure alarm (section 3) uses "has run since power-on" to arm.
+### 3.1 Sources and priority
+
+| Priority | Notification | Lifetime | Panel and theme | Cluster | Dash |
+|---|---|---|---|---|---|
+| 1 | Oil pressure low (section 4) | Held | Oil alarm panel, Error theme (W) | yes | yes |
+| 2 | Oil temperature high (section 4) | Held | Oil alarm panel, Error theme (W) | yes | yes |
+| 3 | Each error log entry, most severe first, then oldest | Latched | Error panel (v2), Error theme | yes | yes |
+| 4 | Key present, key not present | Held | Key panel (v2), lights theme | yes | no (Q-24) (W) |
+| 5 | Lock | Held | Lock panel (v2), lights theme | yes | no (Q-24) |
+
+- **Held**: exists while its condition holds (its line is active, or its alarm has fired and not cleared). **Latched**: exists until dismissed.
+- The mount profile switches sources on or off. In the Dash mount the key and lock lines are not acted on at all: no notification, no `[T] Override` line. They are still sampled.
+- The two oil alarms are separate notifications: with both active, pressure shows first, temperature after it is dismissed.
+- Key not present and Lock only show while the device has power. Powered from the ignition, they cannot show with the ignition off (Q-41: accepted for v2.1).
+
+### 3.2 What shows
+
+1. Every pass, the display shows the highest-priority notification that is active and not dismissed. With none, it shows the current screen (in view mode, section 2.3). There is no separate restoration step: when a notification goes, whatever is next by this rule shows (`[T] Restore: ...` as v2).
+2. The theme is the shown notification's theme; with no notification, the lights theme (Day or Night).
+3. Notifications wait for the splash to finish (Q-06).
+4. A notification that shows over an active screen deactivates it (section 2.3).
+5. Only the error panel shows a count (`errors: N`, as v2).
+
+### 3.3 Dismissing
+
+1. **Short press** dismisses the notification shown; the next one shows, or the current screen (W).
+   - A held notification stays dismissed until its condition clears and comes back. For Key, a change of key state (present to not present, or back) also brings it back. No timeout.
+   - A latched notification (an error entry) leaves the error log; a critical error is acknowledged and stays listed until the log is cleared (v2, Q-12).
+2. **Long press** dismisses every notification: held ones are dismissed (they re-arm as above), the error log is cleared. Logs `[T] Notifications: dismissed all` (W).
+3. A notification that becomes active while another is dismissed still shows.
+4. Log lines per kind, as before: Key and Lock `[T] Override dismissed: Key` or `Lock`; oil alarm `[T] Oil alarm: acknowledged`; errors the v2 `ErrorPanel: ...` lines.
+5. Lights and the theme are not affected by dismissing.
+
+## 4. Oil alarms
+
+An oil pressure alarm and an oil temperature alarm, active in both mounts, with thresholds the user sets (Q-36 to Q-40).
+
+1. **Pressure low.** Fires when the pressure has been at or below `Alarm Below` for 1 s, but only once the engine has run since power-on (section 6). So the alarm does not show with the ignition on and the engine off before the first start. A stall or a loss of oil pressure while driving fires it (Q-38). Logs `[T] Oil alarm: pressure low` (W).
+2. **Temperature high.** Fires when the temperature has been at or above `Alarm Above` for 2 s, at any time. Logs `[T] Oil alarm: temperature high` (W).
+3. **Clearing.** An alarm clears by itself once its value has recovered past the threshold plus a margin: pressure above `Alarm Below` + 0.2 bar, temperature below `Alarm Above` - 5 °C, each for 2 s. Logs `[T] Oil alarm: cleared` and restores the panel below it (Q-39) (W).
+4. **Acknowledge.** The alarms are held notifications (section 3). A short press on the alarm panel dismisses (acknowledges) the alarm shown, logs `[T] Oil alarm: acknowledged`, and the next notification or the current screen shows; a long press dismisses all notifications. An acknowledged alarm fires again only after its value has recovered (item 3) and crossed the threshold again. The screens still show the value in the danger colour (Q-39, Q-46) (W).
+5. **No reading.** Without a valid reading (sensor not ready, or implausible) an alarm cannot fire, and a fired alarm stays as it is. The sensor warning goes to the error panel as in v2.
+6. **The alarm panel** shows the alarming value in large digits, in the selected unit, with `LOW` or `HIGH` ([screens.md](screens.md#oil-alarm-panel)). One alarm per panel; with both active, pressure shows first.
+7. **Danger colouring.** The gauge danger zones and the danger colour of every value use the same thresholds as the alarms, so "danger" means one thing everywhere (Q-40).
+8. **Priority.** The oil alarms are the top two notifications, above errors, key and lock (Q-37): an alarm covers the error panel and the key and lock panels as well as every screen. It waits for the splash to finish (Q-06).
+9. **Output.** The display only. No buzzer or warning-light output (Q-40).
+10. **No Off option.** The alarms cannot be switched off (Q-40).
+
+## 5. Timing screens
+
+Stopwatch and Lap Timer, in both mounts, off by default (Q-42).
+
+1. **Activate** (long press in view mode): the timer resets to zero and waits; `[T] Timer: reset`. Nothing runs until the first short press.
+2. **Stopwatch, active.** Short press starts (`[T] Timer: start`) or stops (`[T] Timer: stop`); a start after a stop continues from the stopped time (W).
+3. **Lap Timer, active.** The first short press starts lap 1 (`[T] Timer: start`). Each further short press ends the current lap and starts the next (`[T] Timer: lap`). Shown: current lap time, last lap, best lap, lap number.
+4. **Deactivate** (long press while active): all timing stops (`[T] Timer: stop` if it was running), then `[T] Screen: view`. The final values stay shown in view mode until the next activation.
+5. A lap in progress when the Lap Timer stops is shown but not counted: it is not the last lap and not a candidate for the best lap.
+6. **Notifications.** A notification showing over an active timer stops it at that moment (`[T] Timer: stop` if it was running) and the screen returns in view mode (section 2.3) (W).
+7. A timer runs only while its screen is active. Leaving the screen needs a deactivation first, which stops it.
+8. Timers are independent of engine sessions (section 6). RAM only; a power cycle starts empty.
+9. A lap or a stop is timed when the short press is recognised (on release).
+
+## 6. Engine running and sessions
+
+1. The engine counts as running once oil pressure has been at least 0.3 bar for 2 s, and as stopped once it has been below 0.2 bar for 5 s (Q-29). Logs `[T] Engine: running` and `[T] Engine: stopped`. The pressure alarm (section 4) uses "has run since power-on" to arm.
 2. While no valid pressure reading exists, the engine cannot start running; a running engine stays running while the reading is invalid.
 3. A session starts when the engine starts running and ends when it stops. When a session resets (a new start, a short stop, a power cycle) is decided after the core of v2.1 is complete (Q-30, deferred). Until then: a new start resets the session.
 4. Per session: run time; minimum and maximum pressure and temperature, collected from 10 s after the start.
@@ -100,36 +149,45 @@ No screen has its own button action until the timing screens (section 11). The b
 6. Nothing is saved to NVS; a power cycle starts with no session.
 7. Sessions are tracked in both mounts, whichever panel is shown (as the sensors are sampled on every panel, Q-21).
 
-## 9. Units
+## 7. Units
 
-Every numeric value on a screen, on the oil alarm panel and in the alarm threshold options is shown in the Pressure Unit (bar with one decimal, PSI, kPa) and Temperature Unit (C, F) settings (Q-33). Gauge scales stay in bar and °C. The `[T] Pressure reading` and `[T] Temperature reading` lines stay in bar and °C.
+Every numeric value on a screen, on the oil alarm panel and in the alarm threshold options is shown in the Pressure Unit (bar with one decimal, PSI, kPa) and Temperature Unit (C, F) settings (Q-33). Gauge scales stay in bar and °C. Thresholds are stored in bar and °C. The `[T] Pressure reading` and `[T] Temperature reading` lines stay in bar and °C. Q-03 is superseded.
 
-## 10. Config
+## 8. Config
 
-Changes to the menu in [../config.md](../config.md):
+Config is the last screen (section 2). In view mode it shows a card; long press opens the menu, which works as in v2. Changes to the menu in [../config.md](../config.md):
 
 | Section | Field | Options | Default | Mounts | Effect |
 |---|---|---|---|---|---|
 | System | Mount | Cluster, Dash | Cluster | both | Confirmation, then saved and restart (section 1) |
-| System | Default Panel | Oil, Config | Oil | Cluster only | As v2 |
+| System | ~~Default Panel~~ | | | | Removed (Q-43) |
 | Screens (new) | Oil | on, off (toggle) | on | Dash only | Screen order |
 | Screens | Readout, Pressure, Temperature, Warm-up, Session | on, off (toggle) | Cluster off; Dash Readout, Warm-up, Session on | both | Screen order |
-| Screens | Timing screens (phase 6, Q-42) | on, off (toggle) | off | both | Screen order |
-| Oil Press. | Alarm Below | 0.3, 0.5, 0.8, 1.0, 1.5 bar | 0.5 bar | both | Section 3 (Q-40) |
-| Oil Temp. | Alarm Above | 90, 100, 110, 120 °C | 100 °C | both | Section 3 (Q-40) |
-| Oil Temp. | Warm At | 60, 70, 80, 90 (°C) | 80 | both | Section 8 |
-| Display | Night Brightness | 0% to 100% | 100% | both | Optional, Q-35 |
+| Screens | Stopwatch, Lap Timer | on, off (toggle) | off | both | Screen order |
+| Oil Press. | Alarm Below | 0.3, 0.5, 0.8, 1.0, 1.5 bar | 0.5 bar | both | Section 4 (Q-40) |
+| Oil Temp. | Alarm Above | 90, 100, 110, 120 °C | 100 °C | both | Section 4 (Q-40) |
+| Oil Temp. | Warm At | 60, 70, 80, 90 (°C) | 80 | both | Section 6 |
+| Display | Night Brightness | 0% to 100% | 100% | both | Backlight while the lights line is on (Q-35) |
 
 - Sections stay sorted by title: Button, Display, Oil Press., Oil Temp., Screens, Splash Scr., System, then About and Exit.
+- Config never appears in Screens.
 - A row that does not apply to the running mount is not shown. A section with no rows for the mount is not shown (none today).
 - About gains a row `Mount: Cluster` or `Mount: Dash`, the mount in use.
+- Exit, and Back from the main menu, return to the Config screen in view mode (v2: to the user panel).
+- Threshold options are shown in the selected unit (Q-33).
 - Every other rule of the v2 menu holds: saved and applied at once (except Mount, which confirms and restarts), Back rules (Q-09), row 0 highlighted.
+- The NVS key `cfg_system/default_panel` is no longer read. It is left in place.
 
-## 11. Timing screens
+## 9. Brightness at night
 
-Required in v2.1, as the last phase of screens (phase 6 in [plan.md](plan.md)), so later value can be built on them. At least a stopwatch and a lap timer, in both mounts. What they do and how the button drives them is decided in Q-28 and Q-42 before phase 6 starts; this section is filled in then.
+`Night Brightness` (Q-35) is the backlight level while the lights line is on; `Brightness` applies while it is off. Both mounts. Default 100 %, so a default device is unchanged.
 
-## 12. Install guide
+## 10. Power
+
+- The device is powered from the ignition. With the ignition off it is off, so Key not present and Lock do not show then. Accepted for v2.1 (Q-41).
+- Power from the key and lock signals is not part of v2.1.
+
+## 11. Install guide
 
 Required in v2.1: `docs/install.md`, covering both mounts. It must cover:
 
@@ -138,14 +196,17 @@ Required in v2.1: `docs/install.md`, covering both mounts. It must cover:
 3. Power: the ignition feed, fuse, regulator, ground point.
 4. Cluster mount: removing the stock oil pressure gauge, fitting the display in its place, tapping the key present, key not present, lock and lights signals, where the button goes.
 5. Dash mount: the pod, where it sits, routing the wiring from the engine bay and the fuse box, the lights signal (key and lock not needed), where the button goes.
-6. First power-on: choosing the mount (with the confirmation), setting the alarm thresholds and units, checking the readings against a reference gauge.
-7. Checks before driving: the alarm fires (sender unplugged gives a sensor warning; a known low or high value gives the alarm), the theme follows the lights.
+6. Using the button: short press moves on, long press activates (section 2); Config is the last screen.
+7. First power-on: choosing the mount (with the confirmation), setting the alarm thresholds and units, checking the readings against a reference gauge.
+8. Checks before driving: the alarm fires (sender unplugged gives a sensor warning; a known low or high value gives the alarm), the theme follows the lights.
 
-## 13. Unchanged
+## 12. Unchanged
 
-Errors and the error panel (except their priority, section 2), themes and their colours, sensing and the sensor warnings, the splash, the boot guard and fault screens, the button timing, the build envs.
+Error reporting and the error panel's look and count (its priority and presses follow section 3), the Key and Lock panels' look, themes and their colours, sensing and the sensor warnings, the splash (except that a long press no longer opens Config), the boot guard and fault screens, the button timing (`ButtonFsm`), the build envs.
 
-## 14. New `[T]` lines
+## 13. `[T]` lines
+
+New:
 
 | Line | When |
 |---|---|
@@ -153,12 +214,19 @@ Errors and the error panel (except their priority, section 2), themes and their 
 | `Mount change: restarting` | A confirmed mount change was saved; the restart follows |
 | `Mount change: cancelled` | Cancel chosen in the mount confirmation |
 | `Screen: next` | A short press moves to the next screen |
-| `Screens: last screen kept` | A toggle that would leave the Dash screens empty was refused |
+| `Screen: active` | A long press activated a screen with actions (for Config: the menu opens) |
+| `Screen: view` | An active screen was deactivated (its own long press or Exit, or a notification) |
+| `Screen: no actions` | A long press on a screen with no actions |
+| `Override dismissed: %s` (`Key`, `Lock`) | A short press dismissed the Key or Lock notification |
+| `Notifications: dismissed all` | A long press on any notification |
 | `Oil alarm: pressure low` | The pressure alarm fired |
 | `Oil alarm: temperature high` | The temperature alarm fired |
 | `Oil alarm: cleared` | An alarm cleared by itself |
-| `Oil alarm: acknowledged` | A press acknowledged the alarms shown |
-| `Engine: running`, `Engine: stopped` | Engine state change (section 8) |
+| `Oil alarm: acknowledged` | A short press dismissed the alarm shown |
+| `Engine: running`, `Engine: stopped` | Engine state change (section 6) |
 | `Warm-up: reached` | Oil reached Warm At in this session |
+| `Timer: reset`, `Timer: start`, `Timer: stop`, `Timer: lap` | Timing screens (section 5) |
 
-Each goes into `include/utilities/test_events.h`; a scenario that waits for one is changed in the same commit as the string (CLAUDE.md).
+Changed flows (same strings, different order): opening Config is now `Screen: next` and `Panel loaded: ConfigPanel`, then `Button: long` and `Screen: active`; leaving it logs `Screen: view` and no panel load (v2: `Panel loaded: OemOilPanel`). Wokwi parts 3, 4, 5, 6, 7 and 9 change with this. A long press on the error panel now also dismisses Key and Lock, so part 2 step 11 ends on the screen instead of the Key panel.
+
+Each new line goes into `include/utilities/test_events.h`; a scenario that waits for one is changed in the same commit as the string (CLAUDE.md).
