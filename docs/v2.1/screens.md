@@ -29,7 +29,7 @@ Every screen in view mode: short press goes to the next screen (wrapping), long 
 - **Values** come from `OilReadings` (v2), `SessionSnapshot` and the timer state (new), handed to the panel by value every pass, as v2 does for the Oil panel.
 - **Units** follow Pressure Unit and Temperature Unit (Q-33): bar with one decimal, PSI and kPa with none; °C and °F with none. Conversion with `core::units.h`.
 - **No value yet** (sensor not ready, `has_pressure` or `has_temperature` false): `--` in the text colour, never 0.
-- **Implausible sender**: the sensor holds its last good value (v2 rule), so the screen shows that value; the warning goes to the error panel as in v2.
+- **Implausible sender** (Q-48): numbers show `--`, as with no value yet; gauge needles hold the last good value (v2 rule). The warning goes to the error panel as in v2.
 - **Number updates**: a number is redrawn only when its displayed text changes (compare the formatted string), so the label is not rebuilt every pass. The number has no dead-band of its own; the sensor filter (alpha 0.25) already smooths it. Gauges keep the v2 dead-band and 750 ms animation.
 - **Theme change**: restyle in `Update()` when the theme id changed, like `OemOilPanel`.
 - **Mode**: every screen loads in view mode and draws the mode ring for its mode.
@@ -170,8 +170,8 @@ Has actions (Q-42). Long press activates (and resets), short presses start and s
 |---|---|
 | Title | `STOPWATCH`, Montserrat 16 |
 | Time | `mm:ss.t` in digits font 56 px; from one hour `h:mm:ss` |
-| State | `hold to start` (view, never run), `ready` (active, reset), `running`, `stopped` (active or view, after a stop) |
-| Hint | View: `long: start`. Active: `short: start/stop` or `long: stop` as fits. Montserrat 12 |
+| State | `hold for ready` (view, never run), `ready` (active, reset), `running`, `stopped` (active or view, after a stop) |
+| Hint | View: `long: ready`. Active: `short: start/stop` or `long: stop` as fits. Montserrat 12 |
 
 The time updates every pass while running; the label is redrawn only when the shown tenth changes.
 
@@ -194,10 +194,10 @@ Has actions (Q-42). Long press activates (and resets), the first short press sta
 | Element | Shows |
 |---|---|
 | Lap number | `LAP n`, the lap in progress (or the last one started, once stopped) |
-| Current lap | `m:ss.t` in digits font 56 px |
-| `LAST` | The last completed lap, `--` before the first |
+| Current lap | `m:ss.t` in digits font 56 px; `mm:ss.t` from 10 minutes; `h:mm:ss` from one hour (as the Stopwatch) |
+| `LAST` | The last completed lap, `--` before the first, same format |
 | `BEST` | The fastest completed lap, `--` before the first; the theme's accent colour |
-| State | `hold to start` (view, never run), `ready` (active, reset), running (no label), `stopped` |
+| State | `hold for ready` (view, never run), `ready` (active, reset), running (no label), `stopped` |
 
 A lap in progress when the timer stops stays on screen as the current lap but is not counted (requirements section 5 item 5).
 
@@ -234,15 +234,15 @@ Notifications are not screens (Q-46): they have no view or active mode and no mo
 | Notification | Panel | Look |
 |---|---|---|
 | Oil pressure low, oil temperature high | `OilAlarmPanel` (new) | Below |
-| Error entry | `ErrorPanel` (v2) | As v2, with the count `errors: N` and the hint `short: next, long: exit` |
-| Key present, key not present | `KeyPanel` (v2) | As v2: key icon, green when present, red when not |
-| Lock | `LockPanel` (v2) | As v2: lock icon, red |
+| Error entry | `ErrorPanel` (v2) | As v2, with the count `errors: N`; hint `short: next, long: all` (v2: `long: exit`) |
+| Key present, key not present | `KeyPanel` (v2) | As v2: key icon, green when present, red when not; new hint `short: hide, long: all` |
+| Lock | `LockPanel` (v2) | As v2: lock icon, red; new hint `short: hide, long: all` |
 
-Only the error panel shows a count.
+Only the error panel shows a count. Every hint is Montserrat 12 at the bottom, in the same place on each panel.
 
 ### Oil alarm panel
 
-Shown in both mounts when an oil alarm fires (requirements section 4), in the Error theme. One alarm per panel; with both active, pressure first.
+Shown in both mounts when an oil alarm fires (requirements section 4), in the Error theme, with the backlight at least 50 % (Q-51). One alarm per panel; with both active, pressure first.
 
 ```
             .-""""""""-.
@@ -259,7 +259,7 @@ Shown in both mounts when an oil alarm fires (requirements section 4), in the Er
 | Element | Notes |
 |---|---|
 | Label | `OIL PRESSURE` or `OIL TEMP`, Montserrat 16 |
-| Value | Digits font 56 px (Montserrat 24 until V-20), in the selected unit, live |
+| Value | Digits font 56 px (Montserrat 24 until V-20), in the selected unit, live; `--` while the sender is implausible (Q-48) |
 | State | `LOW` (pressure) or `HIGH` (temperature) |
 | Hint | `short: ok, long: all`, Montserrat 12 |
 | Icon | The v2 oil can (pressure) or oil temperature icon, red |

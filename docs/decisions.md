@@ -49,6 +49,11 @@ One line per resolved decision. Q-01 to Q-17 were raised in the restructure plan
 | Q-44 | v2.1: one button model on every screen, both mounts. Short press: next screen. Long press: activates a screen with actions, otherwise a grey ring flash. An edge ring shows active mode. An override deactivates an active screen; it returns in view mode. Wokwi parts 3 to 7 and 9 change their Config entry. | 2026-12-08 |
 | Q-45 | v2.1: a short press on the Key or Lock panel (Cluster) dismisses that override until its line goes off and on again or the key state changes; restoration skips dismissed overrides. Refined by Q-46. | 2026-12-08 |
 | Q-46 | v2.1: two display concepts, screens (user-driven, ordered, view and active mode) and notifications (system-driven, by priority). Key, lock, the two oil alarms and every error entry are notifications: held (while a condition holds) or latched (until dismissed). The top undismissed notification shows, else the current screen. Short press dismisses the one shown, long press dismisses all (also Key and Lock behind an error: changes Wokwi part 2 step 11). Held ones re-arm only on a condition change. The shown notification sets the theme. Only the error panel shows a count. Panels stay separate classes; existing `[T]` strings kept. | 2026-12-08 |
+| Q-47 | v2.1: a warning expires 10 s after it first shows, not after it is reported; a warning that has not shown does not expire; a warning on screen stays until a press. | 2026-12-08 |
+| Q-48 | v2.1: while a sender is implausible, every number on a screen and on the oil alarm panel shows `--`; gauge needles hold the last good value (v2). Alarms, engine detection and session extremes ignore implausible values. | 2026-12-08 |
+| Q-49 | v2.1: only oil alarms, key and lock deactivate an active screen. Error notifications wait while a screen is active (as for the splash) and do not expire meanwhile. Refines Q-44. | 2026-12-08 |
+| Q-50 | v2.1: the key present, key not present and lock lines count as on until they have been off for 2 s, so a blinking lamp reads as steady and a dismiss sticks. Clearing is 2 s later than in v2. | 2026-12-08 |
+| Q-51 | v2.1: while an oil alarm shows, the backlight is at least 50 %. | 2026-12-08 |
 
 ## Q-11 toolchain findings
 

@@ -53,6 +53,11 @@ From the product reviews of 2026-12-07 and 2026-12-08:
 | Q-44 | One button model for every screen? | **Agreed** 2026-12-08 | View and active mode, long press switches; an edge ring shows the mode; both mounts | V-02, V-05 |
 | Q-45 | How are the Key and Lock panels left? | **Agreed** 2026-12-08 | A short press dismisses the override until its line changes (now a case of Q-46) | V-02 |
 | Q-46 | Are overrides, oil alarms and errors one concept? | **Agreed** 2026-12-08 | Yes: notifications, a priority layer over the screens. Short press dismisses the one shown, long press dismisses all; held notifications re-arm on a condition change | V-01, V-02, V-15 |
+| Q-47 | When does a warning expire? | **Agreed** 2026-12-08 | 10 s after it first shows, not after it is reported; a warning on screen stays until pressed | V-01 |
+| Q-48 | What does a screen show for an implausible sender? | **Agreed** 2026-12-08 | Numbers show `--`; gauge needles hold the last good value (v2) | V-17, V-20 |
+| Q-49 | Which notifications deactivate an active screen? | **Agreed** 2026-12-08 | Oil alarms, key and lock. Errors wait while a screen is active | V-02 |
+| Q-50 | Do the key and lock lines need a blink filter? | **Agreed** 2026-12-08 | Yes: a line counts as on until it has been off for 2 s | V-30 |
+| Q-51 | Can an oil alarm be hidden by a low backlight? | **Agreed** 2026-12-08 (default, no objection) | No: while an oil alarm shows, the backlight is at least 50 % | V-15 |
 
 ## Q-22: how the installation is chosen (agreed)
 
@@ -285,7 +290,7 @@ v2 opens Config with a long press on Splash, Oil, Key or Lock, and Config is mod
 - **Long press on a screen with actions** activates it: **active mode**. While active, short and long presses belong to the screen. For the timers, long press deactivates (Q-42). For Config, long press is Select, and the Exit row or Back from the main menu deactivates (Q-43).
 - **Long press on a screen without actions** does nothing but show it: the edge ring flashes grey for about 0.5 s.
 - **The mode ring** shows the mode, at the edge of the round display, so it takes no layout space: none in view mode; a solid ring in the theme's accent colour while active; a grey flash for "no actions".
-- **Overrides** (oil alarm, error, key, lock) taking over an active screen deactivate it: the screen comes back in view mode, a timer is stopped, the Config menu is closed (nothing is lost: Config saves every choice at once). A press meant for an alarm cannot land on a timer.
+- **Overrides** (oil alarm, error, key, lock) taking over an active screen deactivate it: the screen comes back in view mode, a timer is stopped, the Config menu is closed (nothing is lost: Config saves every choice at once). A press meant for an alarm cannot land on a timer. Refined by Q-49: errors no longer deactivate; they wait while a screen is active.
 - Applies to the Cluster mount too, so the default Cluster device changes from v2: a short press on Oil goes to the Config screen (v2: nothing), and a long press on Oil flashes the ring (v2: opens Config). Wokwi parts 3, 4, 5, 6, 7 and 9 change their Config entry to a short press then a long press, in the same commit as the navigator change.
 
 ## Q-45: leaving the Key and Lock panels (agreed)
@@ -337,3 +342,70 @@ v2 has two mechanisms for what the system puts on the display: overrides (key, l
 - **Log lines**: the existing `[T]` strings stay where the event is the same (`Override: ...`, `Override cleared: ...`, `Restore: ...`, `ErrorPanel: ...`), so Wokwi part 1 does not change. A long press logs `Notifications: dismissed all` in addition.
 - **Consequence for v2 behaviour**: a long press on the error panel used to clear the errors and then show an override that was still active (Key or Lock). It now dismisses those too, and the current screen shows. Wokwi part 2 step 11 changes with this; a held override comes back on its next condition change.
 - Outside the model: the splash (a boot phase) and the fault screen (the device has stopped).
+
+## Q-47: warning expiry (agreed)
+
+v2 removes a warning 10 s after it is reported, but a warning on the error panel stays until a press. In v2.1 the oil alarms rank above errors (Q-37) and errors wait while a screen is active (Q-49), so a warning can be reported while it cannot show. A sender fault raises one warning per episode, so a warning that expired unseen does not come back.
+
+| Option | For | Against |
+|---|---|---|
+| A. **Expire 10 s after the warning first shows** | No warning is lost behind an alarm or an active screen | `ErrorLog` keeps a "first shown" time per entry |
+| B. Keep v2: 10 s after it is reported | No change | A warning hidden behind an alarm or a lap timer run can go unseen |
+| C. Never expire | Simplest rule | More presses after every passing glitch |
+
+**Agreed: A.**
+
+- A warning's 10 s starts when it first shows on the error panel. A warning that has never shown does not expire.
+- A warning on screen stays until a press, as v2 (the panel does not close under the user).
+- When the log is full, the v2 drop rule (lowest severity, then oldest) still applies, shown or not.
+- Changes `ErrorLog::Expire` in `lib/core` (a `shown_at` per entry, set by the notification layer when the entry becomes the shown one). Host-tested.
+
+## Q-48: implausible sender on the screens (agreed)
+
+v2 holds the last good value when a sender reads implausible (open or shorted), so the needle does not drop to zero on a glitch. On a numeric screen a held value looks live: a broken wire would show a normal pressure with no alarm (an implausible reading cannot fire one).
+
+| Option | For | Against |
+|---|---|---|
+| A. Hold everywhere, as v2 | No change | A stale number looks live |
+| B. **Numbers show `--`, needles hold** | A stale number is never shown; gauges keep the v2 look | Two rules for one reading |
+| C. Numbers `--`, needles drop to the scale minimum | One rule | Changes the v2 gauge; a dropped needle looks like a real zero |
+
+**Agreed: B.**
+
+- Every number on a screen and on the oil alarm panel shows `--` while its sender is implausible, as it does before the first reading. Gauge needles (Oil, Pressure, Temperature) hold the last good value, as v2.
+- `OilReadings` gains `pressure_plausible` and `temperature_plausible`, copied from `AnalogChannel::Plausible()`; `has_pressure` and `has_temperature` keep meaning "a value exists". A value is valid when both are true. The alarm (requirements section 4 item 5), the engine detector (Q-29) and the session extremes use validity.
+- Session minimum and maximum are not updated while a value is invalid.
+
+## Q-49: which notifications deactivate an active screen (agreed)
+
+Q-44 had every notification deactivate an active screen. Errors include passing device warnings: a sensor glitch would stop a lap timer run, and the "Saving settings failed" warning raised by Config's own save would close the Config menu.
+
+| Option | For | Against |
+|---|---|---|
+| A. All notifications, as Q-44 | One rule | A device warning ends a lap run or closes Config |
+| B. **Oil alarms, key and lock; errors wait** | Engine hazards and car warnings still take over at once; device warnings show when the user is done | Errors have a second hold-back rule (as for the splash, Q-06) |
+| C. Oil alarms only | Least interruption | A key or lock warning waits behind a running timer |
+
+**Agreed: B.**
+
+- While a screen is active, error notifications are held back, as they are during the splash (Q-06). They show once the screen is deactivated (its own long press, Exit, or an oil alarm, key or lock notification).
+- An oil alarm, key or lock notification deactivates an active screen as in Q-44.
+- Held-back warnings do not expire (Q-47).
+- The mount confirmation's failed save: the warning shows after the user leaves Config.
+
+## Q-50: blinking key and lock lines (agreed)
+
+The car's lock lamp (and possibly a key lamp) blinks. In v2 the lines have a 30 ms debounce, so a blinking line shows and hides its panel at the blink rate. In v2.1 a dismissed held notification re-arms when its line goes off and on again (Q-45, Q-46), so a dismiss would never stick on a blinking line.
+
+**Agreed:** a hold on the key present, key not present and lock lines: a line counts as on from its first debounced edge until it has been off for 2 s (`LINE_OFF_HOLD_MS` in `lib/core`). The lights line is not held.
+
+- A blinking line therefore reads as one steady "on", shows its panel steadily, and a dismiss sticks until the lamp has been dark for 2 s.
+- Clearing is 2 s later than in v2: `[T] Override cleared: ...` comes 2 s after the line drops. Key present to not present shows the green key for up to 2 s more (present wins while both read on, v2).
+- Both mounts sample the lines; only the Cluster profile acts on them (Q-24).
+- The blink period of the real lamp is measured on the bench (V-29); 2 s must exceed the longest off phase.
+
+## Q-51: backlight floor during an oil alarm (agreed by default)
+
+`Brightness` and `Night Brightness` allow 0 % (backlight off). An oil alarm on a dark display is not seen.
+
+**Agreed:** while an oil alarm shows, the backlight is at least 50 %; it returns to the setting when no alarm shows. Other notifications use the setting. Raised in the review of 2026-12-08 as a default; no objection.

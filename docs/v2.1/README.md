@@ -25,13 +25,13 @@ With the default settings a v2.1 device in the Cluster mount shows what v2 shows
 |---|---|
 | [requirements.md](requirements.md) | What v2.1 does, as changes to [../requirements.md](../requirements.md) |
 | [screens.md](screens.md) | Every screen, the mode ring and the oil alarm panel: purpose, layout, data, actions, which mount may show it |
-| [decisions.md](decisions.md) | Agreed scope, and decisions `Q-22` to `Q-46`, each with options and the outcome |
-| [plan.md](plan.md) | Work items `V-00` to `V-29`, in phases, with tests and verification |
+| [decisions.md](decisions.md) | Agreed scope, and decisions `Q-22` to `Q-51`, each with options and the outcome |
+| [plan.md](plan.md) | Work items `V-00` to `V-30`, in phases, with tests and verification |
 | [architecture.md](architecture.md) | How it fits the v2 code. Written before the product reviews; revised in V-00 |
 
 ## Status
 
-Proposal, started 2026-12-07 on branch `v2.1` (from `v2` at `ad0312d`). Product reviews on 2026-12-07 and 2026-12-08: every product decision is agreed except Q-30 (when a session resets), which is deferred until the core of v2.1 is complete. Agreed decisions are in [../decisions.md](../decisions.md). Nothing is implemented. Next: V-00, revising [architecture.md](architecture.md).
+Proposal, started 2026-12-07 on branch `v2.1` (from `v2` at `ad0312d`). Product reviews on 2026-12-07 and 2026-12-08, and a plan review on 2026-12-08 (Q-47 to Q-51): every product decision is agreed except Q-30 (when a session resets), which is deferred until the core of v2.1 is complete. Agreed decisions are in [../decisions.md](../decisions.md). Nothing is implemented. Next: V-00, revising [architecture.md](architecture.md).
 
 v2 is not merged yet. Its hardware checks (#57 to #63) are still open. `v2.1` should be rebased onto `v2` whenever `v2` changes, and should not merge before `v2` does.
 
@@ -42,7 +42,7 @@ v2 is not merged yet. Its hardware checks (#57 to #63) are still open. `v2.1` sh
 | Mount | Where the device is installed: `Cluster` or `Dash`. `Dash` means any install outside the cluster. A setting, read once at boot. |
 | Profile | The fixed rules that follow from a mount: which notification sources apply, which screens are allowed and forced. Pure data in `lib/core`. |
 | Screen | A panel the user can view by choice (Oil, Readout, Pressure, ..., Stopwatch, Lap Timer, Config). Notifications and the Splash are panels but not screens. |
-| Notification | What the system puts over the screens, by priority: oil pressure low, oil temperature high, each error, key, lock (Q-46). Short press dismisses one, long press dismisses all. |
+| Notification | What the system puts over the screens, by priority: oil pressure low, oil temperature high, each error, key, lock (Q-46). Short press dismisses one, long press dismisses all. Oil alarms, key and lock deactivate an active screen; errors wait (Q-49). |
 | Held, latched | A held notification exists while its condition holds (key, lock, oil alarms) and, once dismissed, comes back when the condition clears and returns. A latched one (an error) exists until dismissed. |
 | Screen order | The enabled screens of the current mount in a fixed order, then Config. A short press moves to the next. The device starts on the first. |
 | View mode | How every screen is shown: a short press moves on. |
@@ -60,7 +60,7 @@ v2 is not merged yet. Its hardware checks (#57 to #63) are still open. `v2.1` sh
 5. One button model everywhere: short press moves on, long press activates; Config is reached like any other screen.
 6. An install guide for both mounts ships with v2.1.
 7. Everything that decides something stays in `lib/core` and is host-tested, as in v2.
-8. The Wokwi suite stays green after every phase. Parts 1 and 8 are unchanged; parts 3, 4, 5, 6, 7 and 9 change only in how they open and leave Config, and part 2 in one step (dismiss all) (phase 1).
+8. The Wokwi suite stays green after every phase. Parts 1 and 8 are unchanged (part 1 runs a few seconds longer with the key and lock line hold, Q-50); parts 3, 4, 5, 6, 7 and 9 change only in how they open and leave Config, and part 2 in one step (dismiss all) (phase 1).
 
 ## Non-goals for v2.1
 

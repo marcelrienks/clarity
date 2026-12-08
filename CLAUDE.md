@@ -4,7 +4,7 @@
 
 - The restructure (main to v2) is complete; its plan, `docs/restructure.md`, was removed and is in git history (commit `0b6449b` and earlier). Remaining hardware checks (M-1 to M-7) are GitHub issues #57 to #63.
 - `docs/todo.md` holds the post-restructure review of `main` against `v2` (items `R-01` to `R-11`, in two phases). Phase A can be done now; Phase B waits for the bench tests and profiling.
-- v2.1 (branch `v2.1`, based on `v2`): the Cluster and Dash mounts, oil alarms, user-chosen screens with Config as the last screen, one view/active button model, notifications (key, lock, oil alarms, errors), session metrics, timing screens and an install guide. Scope, plan and decisions (`Q-22` to `Q-46`, all agreed except Q-30; work items `V-00` to `V-29`) are in `docs/v2.1/`; `docs/v2.1/architecture.md` predates the product reviews and is revised in V-00. Rebase onto `v2` when `v2` changes.
+- v2.1 (branch `v2.1`, based on `v2`): the Cluster and Dash mounts, oil alarms, user-chosen screens with Config as the last screen, one view/active button model, notifications (key, lock, oil alarms, errors), session metrics, timing screens and an install guide. Scope, plan and decisions (`Q-22` to `Q-51`, all agreed except Q-30; work items `V-00` to `V-30`) are in `docs/v2.1/`; `docs/v2.1/architecture.md` predates the product reviews and is revised in V-00. Rebase onto `v2` when `v2` changes.
 - Decision IDs (`Q-`) are defined in `docs/decisions.md`. Older restructure item IDs (`D-`, `A-`, `C-`, `B-`, `T-`, `H-`, `X-`) are no longer documented.
 - Behaviour-changing items are gated on their `Q-` decision. Record outcomes in `docs/decisions.md`.
 - Any change to a `[T]` log string updates the Wokwi scenario in the same commit.
