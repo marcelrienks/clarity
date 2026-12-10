@@ -20,8 +20,57 @@ struct RawInputs
     bool debug_error = false; ///< Leave false on builds without the debug line
 };
 
+/// Holds a debounced line on until it has read off for `hold_ms` (Q-50), so a blinking lamp reads as one steady on.
+/// The hold starts when the debounced line goes off and restarts if it comes back on. Elapsed time uses unsigned
+/// subtraction, so it is correct across the 32-bit millisecond wrap.
+class LineHold
+{
+  public:
+    explicit constexpr LineHold(uint32_t hold_ms) noexcept : hold_ms_(hold_ms)
+    {
+    }
+
+    constexpr void Update(uint32_t now, bool debounced) noexcept
+    {
+        if (debounced)
+        {
+            held_ = true;
+            off_timing_ = false;
+            return;
+        }
+        if (!held_)
+        {
+            return;
+        }
+        if (!off_timing_)
+        {
+            off_timing_ = true;
+            off_since_ = now;
+        }
+        if (now - off_since_ >= hold_ms_)
+        {
+            held_ = false;
+            off_timing_ = false;
+        }
+    }
+
+    /// The held value: on from the first debounced on until debounced off for `hold_ms`
+    constexpr bool State() const noexcept
+    {
+        return held_;
+    }
+
+  private:
+    uint32_t hold_ms_;
+    uint32_t off_since_ = 0;
+    bool held_ = false;
+    bool off_timing_ = false;
+};
+
 /// Debounces the vehicle lines and the button and turns the button into press events.
 /// Begin() seeds every input from its first read, so a line active at boot is seen at once.
+/// Key present, key not present and lock are held on after the debounce until they have been off for
+/// `LINE_OFF_HOLD_MS` (Q-50); the lights line is not held.
 /// The debug line is not debounced by time: it counts as a rising edge after `debug_stable_samples`
 /// consecutive high samples (it floats without an external pull-down), and a line already high at
 /// Begin() is not an edge.
@@ -33,6 +82,7 @@ class InputSampler
     static constexpr uint32_t DEFAULT_MIN_SHORT_MS = 50;
     static constexpr uint32_t DEFAULT_LONG_PRESS_MS = 1500;
     static constexpr uint8_t DEBUG_STABLE_SAMPLES = 3;
+    static constexpr uint32_t LINE_OFF_HOLD_MS = 2000;
 
     void Begin(uint32_t now, const RawInputs &raw) noexcept
     {
@@ -65,7 +115,7 @@ class InputSampler
 
     constexpr VehicleInputs Vehicle() const noexcept
     {
-        return {key_present_.State(), key_not_present_.State(), lock_.State(), lights_.State()};
+        return {key_present_hold_.State(), key_not_present_hold_.State(), lock_hold_.State(), lights_.State()};
     }
 
     /// The event completed by the last Sample(); None on most passes
@@ -111,6 +161,9 @@ class InputSampler
         lock_.Sample(now, raw.lock);
         lights_.Sample(now, raw.lights);
         button_.Sample(now, raw.button);
+        key_present_hold_.Update(now, key_present_.State());
+        key_not_present_hold_.Update(now, key_not_present_.State());
+        lock_hold_.Update(now, lock_.State());
     }
 
     DebouncedInput key_present_{VEHICLE_DEBOUNCE_MS};
@@ -118,6 +171,9 @@ class InputSampler
     DebouncedInput lock_{VEHICLE_DEBOUNCE_MS};
     DebouncedInput lights_{VEHICLE_DEBOUNCE_MS};
     DebouncedInput button_{BUTTON_DEBOUNCE_MS};
+    LineHold key_present_hold_{LINE_OFF_HOLD_MS};
+    LineHold key_not_present_hold_{LINE_OFF_HOLD_MS};
+    LineHold lock_hold_{LINE_OFF_HOLD_MS};
     ButtonFsm button_fsm_{DEFAULT_MIN_SHORT_MS, DEFAULT_LONG_PRESS_MS};
     ButtonEvent button_event_ = ButtonEvent::None;
     uint8_t debug_count_ = 0;

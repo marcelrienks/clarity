@@ -6,6 +6,8 @@
 
 using clarity::core::ButtonEvent;
 using clarity::core::InputSampler;
+using clarity::core::KeyState;
+using clarity::core::OverridePanel;
 using clarity::core::RawInputs;
 using clarity::core::VehicleInputs;
 
@@ -20,6 +22,7 @@ namespace
 {
 constexpr uint32_t VEHICLE_MS = InputSampler::VEHICLE_DEBOUNCE_MS;
 constexpr uint32_t BUTTON_MS = InputSampler::BUTTON_DEBOUNCE_MS;
+constexpr uint32_t HOLD_MS = InputSampler::LINE_OFF_HOLD_MS;
 
 RawInputs With(bool kp, bool knp, bool lock, bool lights, bool button = false, bool debug = false)
 {
@@ -322,6 +325,112 @@ void test_press_start_is_the_debounced_press_down_time()
     TEST_ASSERT_EQUAL_UINT32(100 + BUTTON_MS, s.PressStart());
 }
 
+// Q-50: a blinking lamp, 0.5 s on and 0.5 s off, reads as one steady on for key present, key not present and lock
+void test_blinking_held_line_reads_steady_on()
+{
+    for (int line = 0; line < 3; ++line)
+    {
+        InputSampler s;
+        s.Begin(0, RawInputs{});
+        bool seen_on = false;
+        for (uint32_t t = 10; t < 10000; t += 10)
+        {
+            const bool on = ((t / 500) % 2) == 1;
+            s.Sample(t, With(line == 0 && on, line == 1 && on, line == 2 && on, false));
+            const VehicleInputs v = s.Vehicle();
+            const bool held = line == 0 ? v.key_present : (line == 1 ? v.key_not_present : v.lock);
+            if (seen_on)
+            {
+                TEST_ASSERT_TRUE(held);
+            }
+            seen_on = seen_on || held;
+        }
+        TEST_ASSERT_TRUE(seen_on);
+    }
+}
+
+// The held line clears once it has been debounced off for the hold: the raw drop plus the debounce plus the hold
+void test_held_line_clears_after_off_for_the_hold()
+{
+    InputSampler s;
+    s.Begin(0, With(false, false, true, false));
+    AssertVehicle(false, false, true, false, s.Vehicle());
+    const uint32_t drop = 100;
+    const uint32_t off_at = drop + VEHICLE_MS; // the debounced line goes off here
+    for (uint32_t t = drop; t < off_at + HOLD_MS; t += 10)
+    {
+        s.Sample(t, RawInputs{});
+        AssertVehicle(false, false, true, false, s.Vehicle());
+    }
+    s.Sample(off_at + HOLD_MS, RawInputs{});
+    AssertVehicle(false, false, false, false, s.Vehicle());
+}
+
+// A line that comes back on during the hold restarts it: the clear needs a full hold of off from the last drop
+void test_held_line_on_again_restarts_the_hold()
+{
+    InputSampler s;
+    s.Begin(0, With(true, false, false, false));
+    s.Sample(10, RawInputs{});
+    s.Sample(10 + VEHICLE_MS, RawInputs{}); // debounced off at 40
+    s.Sample(1500, With(true, false, false, false));
+    s.Sample(1500 + VEHICLE_MS, With(true, false, false, false)); // debounced on again at 1530
+    s.Sample(1600, RawInputs{});
+    s.Sample(1600 + VEHICLE_MS, RawInputs{}); // debounced off at 1630
+    s.Sample(1630 + HOLD_MS - 1, RawInputs{});
+    AssertVehicle(true, false, false, false, s.Vehicle());
+    s.Sample(1630 + HOLD_MS, RawInputs{});
+    AssertVehicle(false, false, false, false, s.Vehicle());
+}
+
+// The lights line is not held: it follows the 30 ms debounce both ways
+void test_lights_line_is_not_held()
+{
+    InputSampler s;
+    s.Begin(0, With(false, false, false, true));
+    s.Sample(100, RawInputs{});
+    s.Sample(100 + VEHICLE_MS, RawInputs{});
+    AssertVehicle(false, false, false, false, s.Vehicle());
+    s.Sample(200, With(false, false, false, true));
+    s.Sample(200 + VEHICLE_MS, With(false, false, false, true));
+    AssertVehicle(false, false, false, true, s.Vehicle());
+}
+
+// Key present to not present: both read on during the hold and present wins (ResolveDisplay), then not present shows
+void test_key_present_to_not_present_present_wins_during_the_hold()
+{
+    InputSampler s;
+    s.Begin(0, With(true, false, false, false));
+    const uint32_t swap = 100;
+    const uint32_t off_at = swap + VEHICLE_MS;
+    for (uint32_t t = swap; t < off_at + HOLD_MS; t += 10)
+    {
+        s.Sample(t, With(false, true, false, false));
+        const auto request = clarity::core::ResolveDisplay(s.Vehicle(), false);
+        TEST_ASSERT_EQUAL(OverridePanel::Key, request.panel);
+        TEST_ASSERT_EQUAL(KeyState::Present, request.key);
+    }
+    s.Sample(off_at + HOLD_MS, With(false, true, false, false));
+    AssertVehicle(false, true, false, false, s.Vehicle());
+    const auto request = clarity::core::ResolveDisplay(s.Vehicle(), false);
+    TEST_ASSERT_EQUAL(OverridePanel::Key, request.panel);
+    TEST_ASSERT_EQUAL(KeyState::NotPresent, request.key);
+}
+
+// The hold is timed with unsigned subtraction, so it clears on time across the millis wrap
+void test_line_hold_across_the_millis_wrap()
+{
+    InputSampler s;
+    const uint32_t start = 0xFFFFFF00u;
+    s.Begin(start, With(false, false, true, false));
+    s.Sample(start + 10, RawInputs{});
+    s.Sample(start + 10 + VEHICLE_MS, RawInputs{});
+    s.Sample(start + 10 + VEHICLE_MS + HOLD_MS - 1, RawInputs{});
+    AssertVehicle(false, false, true, false, s.Vehicle());
+    s.Sample(start + 10 + VEHICLE_MS + HOLD_MS, RawInputs{});
+    AssertVehicle(false, false, false, false, s.Vehicle());
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -344,5 +453,11 @@ int main()
     RUN_TEST(test_button_debounce_does_not_touch_vehicle_lines);
     RUN_TEST(test_cancel_press_drops_the_press_in_progress);
     RUN_TEST(test_press_start_is_the_debounced_press_down_time);
+    RUN_TEST(test_blinking_held_line_reads_steady_on);
+    RUN_TEST(test_held_line_clears_after_off_for_the_hold);
+    RUN_TEST(test_held_line_on_again_restarts_the_hold);
+    RUN_TEST(test_lights_line_is_not_held);
+    RUN_TEST(test_key_present_to_not_present_present_wins_during_the_hold);
+    RUN_TEST(test_line_hold_across_the_millis_wrap);
     return UNITY_END();
 }

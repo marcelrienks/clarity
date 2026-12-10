@@ -22,7 +22,9 @@ With Show Splash off, the default panel shows at once.
 2. Key not present: the Key panel with a red icon replaces the Lock panel.
 3. Key present: the Key panel recolours to green. If both lines are active, present wins.
 4. Lock released: nothing changes while a key line is still active.
-5. Key line released: the Oil panel returns, without splash.
+5. Key line released: the Oil panel returns 2 s later, without splash.
+
+Key and lock lines count as on until they have been off for 2 s, so a blinking lamp keeps its panel steady and every key or lock change that clears a line shows 2 s after the line drops. Key present to not present keeps the green icon for those 2 s (present wins while both read on). The lights line follows at once.
 
 If key or lock is already active at power-on, that panel shows directly, with no splash and no Oil panel.
 

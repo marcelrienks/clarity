@@ -105,14 +105,15 @@ steps:
       part-id: trigger_btn3  # GPIO 27 - Lock
       control: pressed
       value: 0  # Deactivate
-  # When lock disengages, KeyNotPresent (still active) immediately takes over
+  # Key Present and Lock are held on until off for 2 s (Q-50): Key Present clears about 2 s after its release
+  # and KeyNotPresent (still active) takes over; Lock clears 200 ms later behind it
   - wait-serial: '[T] Override: key not present'
   - wait-serial: '[T] Panel transition requested: KeyPanel'
   - wait-serial: '[T] Panel loaded: KeyPanel'
   - delay: 200ms
   
   # Now we need to clear all triggers to get back to Oil panel
-  # Deactivate KeyNotPresent sensor to allow restoration to Oil panel
+  # Deactivate KeyNotPresent sensor to allow restoration to Oil panel (about 2 s later, Q-50)
   - set-control:
       part-id: trigger_btn2  # GPIO 26 - Key Not Present
       control: pressed

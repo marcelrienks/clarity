@@ -97,6 +97,8 @@ steps:
   # Step 8: Priority-Based Restoration Chain
   # - Key Present deactivates → KeyNotPresent automatically activates (same type)
   # - Key panel reloads with red icon
+  # - Key Present is held on until it has been off for 2 s (Q-50), so the red icon comes about 2 s after the
+  #   release; wait-serial has no per-step timeout, only the part's 120 s simulation timeout
   # Note: Both key triggers are mutually exclusive by sensor design
   - set-control:
       part-id: trigger_btn1  # GPIO 25 - Key Present

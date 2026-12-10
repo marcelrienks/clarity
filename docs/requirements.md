@@ -22,7 +22,7 @@ What the device does. The Wokwi scenarios in `test/wokwi/` check the parts marke
 | base | User panel | The default panel |
 
 - A higher override hides lower ones; their state is tracked.
-- When an override clears, the next one shows. With none left, the user panel shows again, without splash.
+- When an override clears, the next one shows. With none left, the user panel shows again, without splash. A key or lock override clears 2 s after its line goes off (the line hold, see Button).
 - A change between key present and not present recolours the key panel.
 - Overrides wait for the splash to finish. Config is modal: an override during Config returns to the user panel, not to Config.
 - Debug builds: GPIO 34 reports one warning, one error and one critical error. `test-wokwi-release` reports one error per press instead.
@@ -43,7 +43,7 @@ Buttons and overrides act in the pass they arrive, also while a gauge animates.
 ## Button
 
 - GPIO 32, active high, pull-down.
-- Contact debounce from settings: 20, 50 (default) or 100 ms. The key, lock and lights lines use a fixed 30 ms debounce. The long-press time applies to a press already in progress.
+- Contact debounce from settings: 20, 50 (default) or 100 ms. The key, lock and lights lines use a fixed 30 ms debounce. The key present, key not present and lock lines are then held: each counts as on from its first debounced rise until it has been off for 2 s (`LINE_OFF_HOLD_MS`, Q-50), so a blinking lamp reads as one steady on. The lights line is not held. The long-press time applies to a press already in progress.
 - Short press: released after at least 50 ms and before the long-press time.
 - Long press: fires once, while the button is still held, at the long-press time (default 1500 ms; 1000, 1500, 2000 or 3000).
 - No maximum press time.
