@@ -284,6 +284,44 @@ void test_button_debounce_does_not_touch_vehicle_lines()
     AssertVehicle(true, false, false, false, s.Vehicle());
 }
 
+void test_cancel_press_drops_the_press_in_progress()
+{
+    InputSampler s;
+    s.Begin(0, RawInputs{});
+    TEST_ASSERT_FALSE(s.CancelPress());
+    uint32_t t = 100;
+    for (; t <= 400; t += 10)
+    {
+        s.Sample(t, With(false, false, false, false, true));
+    }
+    TEST_ASSERT_TRUE(s.CancelPress());
+    for (; t <= 3000; t += 10)
+    {
+        s.Sample(t, t < 2500 ? With(false, false, false, false, true) : RawInputs{});
+        TEST_ASSERT_EQUAL(ButtonEvent::None, s.Button());
+    }
+}
+
+void test_press_start_is_the_debounced_press_down_time()
+{
+    InputSampler s;
+    s.Begin(0, RawInputs{});
+    uint32_t t = 100;
+    for (; t <= 400; t += 10)
+    {
+        s.Sample(t, With(false, false, false, false, true));
+    }
+    ButtonEvent seen = ButtonEvent::None;
+    for (; t <= 600 && seen == ButtonEvent::None; t += 10)
+    {
+        s.Sample(t, RawInputs{});
+        seen = s.Button();
+    }
+    TEST_ASSERT_EQUAL(ButtonEvent::Short, seen);
+    // Raw press at 100; the debounced level goes down once it has been stable for BUTTON_MS
+    TEST_ASSERT_EQUAL_UINT32(100 + BUTTON_MS, s.PressStart());
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -304,5 +342,7 @@ int main()
     RUN_TEST(test_vehicle_debounce_across_the_millis_wrap);
     RUN_TEST(test_button_debounce_period_is_settable);
     RUN_TEST(test_button_debounce_does_not_touch_vehicle_lines);
+    RUN_TEST(test_cancel_press_drops_the_press_in_progress);
+    RUN_TEST(test_press_start_is_the_debounced_press_down_time);
     return UNITY_END();
 }

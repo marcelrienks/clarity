@@ -74,6 +74,18 @@ class InputSampler
         return button_event_;
     }
 
+    /// Drops the button press in progress (ButtonFsm::Cancel). True when a press was in progress
+    constexpr bool CancelPress() noexcept
+    {
+        return button_fsm_.Cancel();
+    }
+
+    /// When the button went down for the press last reported (valid with a Short or Long event)
+    constexpr uint32_t PressStart() const noexcept
+    {
+        return button_fsm_.PressStart();
+    }
+
     /// True for the one Sample() that saw a stable rising edge on the debug line
     constexpr bool DebugErrorEdge() const noexcept
     {

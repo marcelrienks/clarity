@@ -198,6 +198,119 @@ void test_bounce_through_debouncer_gives_one_short()
     TEST_ASSERT_EQUAL_INT(0, others);
 }
 
+void test_cancel_while_pressed_gives_no_short_on_release()
+{
+    ButtonFsm fsm(MIN_SHORT, LONG_PRESS);
+    fsm.Update(0, true);
+    TEST_ASSERT_EQUAL(ButtonEvent::None, fsm.Update(200, true));
+    TEST_ASSERT_TRUE(fsm.Cancel());
+    TEST_ASSERT_EQUAL(ButtonEvent::None, fsm.Update(400, false));
+    TEST_ASSERT_EQUAL(ButtonEvent::None, fsm.Update(500, false));
+}
+
+void test_cancel_while_pressed_gives_no_long_while_held()
+{
+    ButtonFsm fsm(MIN_SHORT, LONG_PRESS);
+    fsm.Update(0, true);
+    fsm.Update(1000, true);
+    TEST_ASSERT_TRUE(fsm.Cancel());
+    for (uint32_t t = 1010; t <= 5000; t += 10)
+    {
+        TEST_ASSERT_EQUAL(ButtonEvent::None, fsm.Update(t, true));
+    }
+    TEST_ASSERT_EQUAL(ButtonEvent::None, fsm.Update(5010, false));
+}
+
+void test_cancel_after_long_fired_gives_nothing_more()
+{
+    ButtonFsm fsm(MIN_SHORT, LONG_PRESS);
+    fsm.Update(0, true);
+    TEST_ASSERT_EQUAL(ButtonEvent::Long, fsm.Update(1500, true));
+    TEST_ASSERT_TRUE(fsm.Cancel());
+    for (uint32_t t = 1510; t <= 4000; t += 10)
+    {
+        TEST_ASSERT_EQUAL(ButtonEvent::None, fsm.Update(t, true));
+    }
+    TEST_ASSERT_EQUAL(ButtonEvent::None, fsm.Update(4010, false));
+}
+
+void test_cancel_while_idle_changes_nothing()
+{
+    ButtonFsm fsm(MIN_SHORT, LONG_PRESS);
+    TEST_ASSERT_FALSE(fsm.Cancel());
+    fsm.Update(0, true);
+    TEST_ASSERT_EQUAL(ButtonEvent::Short, fsm.Update(100, false));
+    // After the release the press has completed: nothing left to cancel
+    TEST_ASSERT_FALSE(fsm.Cancel());
+    fsm.Update(200, true);
+    TEST_ASSERT_EQUAL(ButtonEvent::Long, fsm.Update(1700, true));
+}
+
+void test_cancel_twice_reports_the_press_once()
+{
+    ButtonFsm fsm(MIN_SHORT, LONG_PRESS);
+    fsm.Update(0, true);
+    TEST_ASSERT_TRUE(fsm.Cancel());
+    TEST_ASSERT_FALSE(fsm.Cancel());
+}
+
+void test_next_press_after_cancel_works()
+{
+    ButtonFsm fsm(MIN_SHORT, LONG_PRESS);
+    fsm.Update(0, true);
+    fsm.Update(300, true);
+    fsm.Cancel();
+    TEST_ASSERT_EQUAL(ButtonEvent::None, fsm.Update(400, false));
+    TEST_ASSERT_EQUAL(ButtonEvent::None, fsm.Update(500, true));
+    TEST_ASSERT_EQUAL(ButtonEvent::Short, fsm.Update(600, false));
+    TEST_ASSERT_EQUAL(ButtonEvent::None, fsm.Update(700, true));
+    TEST_ASSERT_EQUAL(ButtonEvent::Long, fsm.Update(2200, true));
+}
+
+void test_press_start_is_the_press_down_time_for_short()
+{
+    ButtonFsm fsm(MIN_SHORT, LONG_PRESS);
+    fsm.Update(1000, true);
+    fsm.Update(1200, true);
+    TEST_ASSERT_EQUAL(ButtonEvent::Short, fsm.Update(1400, false));
+    TEST_ASSERT_EQUAL_UINT32(1000, fsm.PressStart());
+}
+
+void test_press_start_is_the_press_down_time_for_long()
+{
+    ButtonFsm fsm(MIN_SHORT, LONG_PRESS);
+    fsm.Update(2000, true);
+    TEST_ASSERT_EQUAL(ButtonEvent::Long, fsm.Update(3500, true));
+    TEST_ASSERT_EQUAL_UINT32(2000, fsm.PressStart());
+    // Still the reported press after the release and while a new press is held
+    fsm.Update(4000, false);
+    fsm.Update(5000, true);
+    TEST_ASSERT_EQUAL_UINT32(2000, fsm.PressStart());
+    TEST_ASSERT_EQUAL(ButtonEvent::Short, fsm.Update(5100, false));
+    TEST_ASSERT_EQUAL_UINT32(5000, fsm.PressStart());
+}
+
+void test_press_start_ignores_cancelled_and_too_short_presses()
+{
+    ButtonFsm fsm(MIN_SHORT, LONG_PRESS);
+    fsm.Update(100, true);
+    TEST_ASSERT_EQUAL(ButtonEvent::Short, fsm.Update(300, false));
+    fsm.Update(400, true);
+    fsm.Cancel();
+    fsm.Update(600, false);
+    fsm.Update(700, true);
+    TEST_ASSERT_EQUAL(ButtonEvent::None, fsm.Update(710, false));
+    TEST_ASSERT_EQUAL_UINT32(100, fsm.PressStart());
+}
+
+void test_press_start_across_millis_wrap()
+{
+    ButtonFsm fsm(MIN_SHORT, LONG_PRESS);
+    fsm.Update(UINT32_MAX - 500, true);
+    TEST_ASSERT_EQUAL(ButtonEvent::Long, fsm.Update(999, true));
+    TEST_ASSERT_EQUAL_UINT32(UINT32_MAX - 500, fsm.PressStart());
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -218,5 +331,15 @@ int main()
     RUN_TEST(test_press_and_long_across_millis_wrap);
     RUN_TEST(test_short_across_millis_wrap);
     RUN_TEST(test_bounce_through_debouncer_gives_one_short);
+    RUN_TEST(test_cancel_while_pressed_gives_no_short_on_release);
+    RUN_TEST(test_cancel_while_pressed_gives_no_long_while_held);
+    RUN_TEST(test_cancel_after_long_fired_gives_nothing_more);
+    RUN_TEST(test_cancel_while_idle_changes_nothing);
+    RUN_TEST(test_cancel_twice_reports_the_press_once);
+    RUN_TEST(test_next_press_after_cancel_works);
+    RUN_TEST(test_press_start_is_the_press_down_time_for_short);
+    RUN_TEST(test_press_start_is_the_press_down_time_for_long);
+    RUN_TEST(test_press_start_ignores_cancelled_and_too_short_presses);
+    RUN_TEST(test_press_start_across_millis_wrap);
     return UNITY_END();
 }
