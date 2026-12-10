@@ -2,7 +2,7 @@
 
 Every screen the user can view by choice, what it shows, which mount may show it and whether it has actions; the mode ring; and the notification panels, including the new oil alarm panel. The Key, Lock and Error panels look as in v2; their presses follow the notification rules ([requirements.md](requirements.md#3-notifications)). Notifications and the splash are not screens ([README.md](README.md#terms)).
 
-Layouts are for the 240 x 240 round display (Q-32). The usable area is the inscribed circle; text stays within about 200 px of width at the centre line and less towards the top and bottom. The outer 6 px are kept free for the mode ring. Colours come from the active theme (Day, Night) exactly as the v2 panels do; danger colouring uses the alarm thresholds `Alarm Below` and `Alarm Above` (Q-40; defaults are the v2 values, pressure 0.5 bar and below, temperature 100 °C and above).
+Layouts are for the 240 x 240 round display (Q-32). Large numbers use the generated digits font at 56 px; a text wider than 190 px at 56 px uses the same font at 40 px instead (Q-34, measured in V-20). The tables below name the size each element starts from. The usable area is the inscribed circle; text stays within about 200 px of width at the centre line and less towards the top and bottom. The outer 6 px are kept free for the mode ring. Colours come from the active theme (Day, Night) exactly as the v2 panels do; danger colouring uses the alarm thresholds `Alarm Below` and `Alarm Above` (Q-40; defaults are the v2 values, pressure 0.5 bar and below, temperature 100 °C and above).
 
 ## Catalogue
 
@@ -142,7 +142,7 @@ The current (or last) engine run. No actions in v2.1 (a reset could become its a
 
 | Element | Shows |
 |---|---|
-| Run time | `h:mm:ss` from engine start, digits font 40 px (or 56 px if it fits) |
+| Run time | `h:mm:ss` from engine start, digits font (56 px; 40 px if it does not fit, Q-34) |
 | `P` row | Session minimum and maximum pressure in the selected unit |
 | `T` row | Session minimum and maximum temperature in the selected unit |
 | State | `running`, `last run` (engine stopped) or `no session yet` |
@@ -169,7 +169,7 @@ Has actions (Q-42). Long press activates (and resets), short presses start and s
 | Element | Shows |
 |---|---|
 | Title | `STOPWATCH`, Montserrat 16 |
-| Time | `mm:ss.t` in digits font 56 px; from one hour `h:mm:ss` |
+| Time | `mm:ss.t`; from one hour `h:mm:ss`. Digits font 56 px; 40 px for a format that does not fit (Q-34) |
 | State | `hold for ready` (view, never run), `ready` (active, reset), `running`, `stopped` (active or view, after a stop) |
 | Hint | View: `long: ready`. Active: `short: start/stop` or `long: stop` as fits. Montserrat 12 |
 
@@ -194,7 +194,7 @@ Has actions (Q-42). Long press activates (and resets), the first short press sta
 | Element | Shows |
 |---|---|
 | Lap number | `LAP n`, the lap in progress (or the last one started, once stopped) |
-| Current lap | `m:ss.t` in digits font 56 px; `mm:ss.t` from 10 minutes; `h:mm:ss` from one hour (as the Stopwatch) |
+| Current lap | `m:ss.t`; `mm:ss.t` from 10 minutes; `h:mm:ss` from one hour (as the Stopwatch). Digits font 56 px; 40 px for a format that does not fit (Q-34) |
 | `LAST` | The last completed lap, `--` before the first, same format |
 | `BEST` | The fastest completed lap, `--` before the first; the theme's accent colour |
 | State | `hold for ready` (view, never run), `ready` (active, reset), running (no label), `stopped` |

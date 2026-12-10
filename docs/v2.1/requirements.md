@@ -9,7 +9,7 @@ The parts marked (W) get a Wokwi check ([plan.md](plan.md#testing)).
 1. The mount is a setting: `Cluster` (default) or `Dash` (Q-22). It is under Config, System. A device is installed in one place only.
 2. The mount is read once at boot, after the settings load, and stays fixed until the next boot. Boot logs `[T] Mount: Cluster` or `[T] Mount: Dash` (W).
 3. Choosing the other mount in Config does not save it straight away. It opens a confirmation (section 1a). Choosing the mount already in use changes nothing.
-4. On confirm, the device saves the mount. If the save succeeded it logs `[T] Mount change: restarting` and restarts at once; it boots in the new mount, with the splash if Show Splash is on (Q-23) (W). If the save failed, the device does not restart and the mount in use does not change; the "Saving settings failed" warning shows once the user leaves Config (Q-49).
+4. On confirm, the device saves the mount. If the save succeeded it logs `[T] Mount change: restarting` and restarts at once; it boots in the new mount, with the splash if Show Splash is on (Q-23) (W). If the save failed, the device does not restart and the mount in use does not change: the in-memory mount setting goes back to the mount in use, so a later save of another setting does not store the new mount. The "Saving settings failed" warning shows at once and deactivates the Config screen (Q-53).
 5. A software restart for a mount change queues no reset warning and does not count towards the crash-loop guard (v2: a software restart is not an unexpected reset).
 6. A device with no stored mount (every device updated from v2) runs as Cluster.
 
@@ -27,7 +27,7 @@ The confirmation is a Config menu view, drawn so it cannot be mistaken for an or
 
 - Two rows: `Cancel` and `Restart as Dash` (or `Restart as Cluster`). `Cancel` is row 0 and highlighted when the view opens, so a careless long press cancels.
 - Short press moves between the two rows. Long press on `Cancel` returns to the System section, saves nothing and logs `[T] Mount change: cancelled`. Long press on `Restart as ...` continues with section 1 item 4.
-- An oil alarm, key or lock notification during the confirmation deactivates the Config screen (section 2.3). Nothing is saved. An error waits (Q-49).
+- Any notification during the confirmation deactivates the Config screen (section 2.3, Q-53) and cancels the press in progress (section 2.5). Nothing is saved.
 
 ## 2. Screens and the button
 
@@ -53,8 +53,8 @@ The confirmation is a Config menu view, drawn so it cannot be mistaken for an or
 2. A screen either has actions (Config, Stopwatch, Lap Timer) or has none (Oil, Readout, Pressure, Temperature, Warm-up, Session).
 3. A long press on a screen with actions makes it **active**: `[T] Screen: active`. While it is active, its presses belong to it (section 2.4).
 4. A long press on a screen with no actions changes nothing but flashes the mode ring grey for about 0.5 s: `[T] Screen: no actions` (W).
-5. A screen leaves active mode by its own deactivation (long press on a timer; the Exit row or Back from the main menu on Config), or because an oil alarm, key or lock notification shows. Either way it logs `[T] Screen: view`.
-6. An oil alarm, key or lock notification (section 3) that shows over an active screen deactivates it: when no notification is left, the screen returns in view mode. A running timer is stopped at the moment the notification showed. An open Config menu is closed; nothing is lost because Config saves every choice at once. Error notifications do not deactivate: they wait while a screen is active (Q-49, section 3.2).
+5. A screen leaves active mode by its own deactivation (long press on a timer; the Exit row or Back from the main menu on Config), or because a notification shows. Either way it logs `[T] Screen: view`.
+6. Any notification (section 3), errors included, that shows over an active screen deactivates it (Q-53): when no notification is left, the screen returns in view mode. A running timer is stopped at the moment the notification showed. An open Config menu is closed; nothing is lost because Config saves every choice at once. No screen, active or not, holds a notification back.
 7. **Mode ring**, at the edge of the round display ([screens.md](screens.md#mode-ring)): none in view mode; solid in the theme's accent colour while active; a grey flash for "no actions".
 
 ### 2.4 Buttons
@@ -71,7 +71,20 @@ The confirmation is a Config menu view, drawn so it cannot be mistaken for an or
 
 For the error panel this is the v2 behaviour (short: the viewed error goes, the next shows; long: clear all), now extended to every notification.
 
-The `ButtonFsm` is unchanged: short on release, long once while held.
+The `ButtonFsm` timing is unchanged: short on release, long once while held. It gains a cancel (section 2.5) and reports when the completed press started (for the timers, section 5).
+
+### 2.5 A press acts only on what was shown when it started
+
+1. When what is shown changes in a way the press in progress did not cause, that press is cancelled (Q-52, Q-58): no short press on its release, no long press while it is still held. Logs `[T] Button: cancelled` (W). Such changes are:
+   - a notification shows, over a screen or in place of another notification;
+   - the notification shown is replaced: another source, another error entry (for example the shown one expired), or a key state change on the Key panel;
+   - the notification shown leaves by itself (its condition cleared, or an error expired) and the screen or the next notification shows;
+   - the splash ends by itself.
+2. Changes the press caused do not cancel anything: what shows after a dismiss, the next screen after a short press, a mode change.
+3. A press that completes in the same loop pass as such a change is dropped too. The `[T] Button: short` or `Button: long` line for it is still logged, followed by `Button: cancelled`.
+4. The user releases the button and presses again on what is now shown to act on it.
+5. Whatever the cancelled press was for is not done: a lap is not marked, a timer is not started or stopped by it, a Config row is not chosen, a notification is not dismissed, a screen is not activated.
+6. A long press that fired before the change has already acted.
 
 ## 3. Notifications
 
@@ -98,22 +111,22 @@ What the system puts on the display, over the screens (Q-46). v2's overrides and
 1. Every pass, the display shows the highest-priority notification that is active and not dismissed. With none, it shows the current screen (in view mode, section 2.3). There is no separate restoration step: when a notification goes, whatever is next by this rule shows (`[T] Restore: ...` as v2).
 2. The theme is the shown notification's theme; with no notification, the lights theme (Day or Night).
 3. Notifications wait for the splash to finish (Q-06).
-4. An oil alarm, key or lock notification that shows over an active screen deactivates it (section 2.3).
-5. Error notifications wait while a screen is active, as they wait for the splash (Q-49). They show once the screen is deactivated. An acknowledged critical error (section 3.3) is not an active notification.
+4. Every notification that shows over an active screen deactivates it (section 2.3, Q-53). Any change of what is shown that a press did not cause cancels the press in progress (section 2.5, Q-52, Q-58).
+5. Only the splash holds notifications back (item 3); no screen does (Q-53).
 6. Only the error panel shows a count (`errors: N`, as v2).
 
-### 3.2a Warning expiry
+### 3.2a Error expiry
 
-A warning expires 10 s after it first shows on the error panel, not 10 s after it is reported (Q-47). A warning that has not shown yet (behind an oil alarm, an active screen or the splash) does not expire. A warning on screen stays until a press (v2). When the log is full the v2 drop rule applies (lowest severity, then oldest).
+An error entry expires by level, counted from when it first shows on the error panel, not from when it is reported (Q-56): warning 3 s, error 5 s, critical never. An entry on screen expires too; the next one shows, or the current screen. An entry that has not shown yet (behind an oil alarm or the splash) does not expire. When the log is full the v2 drop rule applies (lowest severity, then oldest).
 
 ### 3.3 Dismissing
 
 1. **Short press** dismisses the notification shown; the next one shows, or the current screen (W).
    - A held notification stays dismissed until its condition clears and comes back. For Key, a change of key state (present to not present, or back) also brings it back. No timeout.
-   - A latched notification (an error entry) leaves the error log; a critical error is acknowledged and stays listed until the log is cleared (v2, Q-12).
+   - A latched notification (an error entry) leaves the error log, a critical error included (Q-57; v2 kept it listed, Q-12).
 2. **Long press** dismisses every notification: held ones are dismissed (they re-arm as above), the error log is cleared. Logs `[T] Notifications: dismissed all` (W).
 3. A notification that becomes active while another is dismissed still shows.
-4. Log lines per kind, as before: Key and Lock `[T] Override dismissed: Key` or `Lock`; oil alarm `[T] Oil alarm: acknowledged`; errors the v2 `ErrorPanel: ...` lines.
+4. Log lines per kind, as before: Key and Lock `[T] Override dismissed: Key` or `Lock`; oil alarm `[T] Oil alarm: acknowledged`; errors the v2 `ErrorPanel: ...` lines. A long press logs `[T] Notifications: dismissed all` whatever is shown; over an oil alarm it logs no `Oil alarm: acknowledged` line, and over the error panel the v2 `ErrorPanel: long press, clearing all` comes first.
 5. Lights and the theme are not affected by dismissing.
 6. Every notification panel shows the same hint for the same presses: error panel `short: next, long: all` (v2: `long: exit`), oil alarm panel `short: ok, long: all`, Key and Lock panels `short: hide, long: all` (new).
 
@@ -122,6 +135,7 @@ A warning expires 10 s after it first shows on the error panel, not 10 s after i
 An oil pressure alarm and an oil temperature alarm, active in both mounts, with thresholds the user sets (Q-36 to Q-40).
 
 1. **Pressure low.** Fires when the pressure has been at or below `Alarm Below` for 1 s, but only once the engine has run since power-on (section 6). So the alarm does not show with the ignition on and the engine off before the first start. A stall or a loss of oil pressure while driving fires it (Q-38). Logs `[T] Oil alarm: pressure low` (W).
+   - **Caveat (Q-54, accepted):** an engine that never reaches 0.3 bar for 2 s after power-on (no oil, a failed pump, a sender wired wrong) never arms the pressure alarm. The gauges and numbers still show the low value in the danger colour. The install guide says to confirm the pressure rises after every start (section 11).
 2. **Temperature high.** Fires when the temperature has been at or above `Alarm Above` for 2 s, at any time. Logs `[T] Oil alarm: temperature high` (W).
 3. **Clearing.** An alarm clears by itself once its value has recovered past the threshold plus a margin: pressure above `Alarm Below` + 0.2 bar, temperature below `Alarm Above` - 5 °C, each for 2 s. Logs `[T] Oil alarm: cleared` and restores the panel below it (Q-39) (W).
 4. **Acknowledge.** The alarms are held notifications (section 3). A short press on the alarm panel dismisses (acknowledges) the alarm shown, logs `[T] Oil alarm: acknowledged`, and the next notification or the current screen shows; a long press dismisses all notifications. An acknowledged alarm fires again only after its value has recovered (item 3) and crossed the threshold again. The screens still show the value in the danger colour (Q-39, Q-46) (W).
@@ -141,10 +155,10 @@ Stopwatch and Lap Timer, in both mounts, off by default (Q-42).
 3. **Lap Timer, active.** The first short press starts lap 1 (`[T] Timer: start`). Each further short press ends the current lap and starts the next (`[T] Timer: lap`). Shown: current lap time, last lap, best lap, lap number.
 4. **Deactivate** (long press while active): all timing stops (`[T] Timer: stop` if it was running), then `[T] Screen: view`. The final values stay shown in view mode until the next activation.
 5. A lap in progress when the Lap Timer stops is shown but not counted: it is not the last lap and not a candidate for the best lap.
-6. **Notifications.** An oil alarm, key or lock notification showing over an active timer stops it at that moment (`[T] Timer: stop` if it was running) and the screen returns in view mode (section 2.3) (W). An error waits until the timer is deactivated (Q-49).
+6. **Notifications.** Any notification, errors included, showing over an active timer stops it at that moment (`[T] Timer: stop` if it was running) and the screen returns in view mode (section 2.3, Q-53) (W). A press in progress is cancelled and not timed (section 2.5).
 7. A timer runs only while its screen is active. Leaving the screen needs a deactivation first, which stops it.
 8. Timers are independent of engine sessions (section 6). RAM only; a power cycle starts empty.
-9. A lap or a stop is timed when the short press is recognised (on release).
+9. Every timer event (start, stop, lap, and the stop on a deactivating long press) is timed at the moment the button went down for that press, not when the press is recognised (Q-55). The hold time therefore does not enter lap times, and a long press that stops the stopwatch does not add the long-press time.
 
 ## 6. Engine running and sessions
 
@@ -159,6 +173,16 @@ Stopwatch and Lap Timer, in both mounts, off by default (Q-42).
 ## 7. Units
 
 Every numeric value on a screen, on the oil alarm panel, in the alarm threshold options and in the Warm At options is shown in the Pressure Unit (bar with one decimal, PSI, kPa) and Temperature Unit (C, F) settings (Q-33). Gauge scales stay in bar and °C. Thresholds are stored in bar and °C. The `[T] Pressure reading` and `[T] Temperature reading` lines stay in bar and °C. Q-03 is superseded.
+
+Values are converted and rounded to the shown precision (bar to one decimal; PSI, kPa, °C and °F to whole numbers). The option lists, as shown:
+
+| Setting | Stored | bar | PSI | kPa | C | F |
+|---|---|---|---|---|---|---|
+| Alarm Below | 0.3, 0.5, 0.8, 1.0, 1.5 bar | 0.3, 0.5, 0.8, 1.0, 1.5 | 4, 7, 12, 15, 22 | 30, 50, 80, 100, 150 | | |
+| Alarm Above | 90, 100, 110, 120 °C | | | | 90, 100, 110, 120 | 194, 212, 230, 248 |
+| Warm At | 60, 70, 80, 90 °C | | | | 60, 70, 80, 90 | 140, 158, 176, 194 |
+
+The danger colour and the alarms use the stored value, not the rounded label.
 
 ## 8. Config
 
@@ -202,14 +226,15 @@ Required in v2.1: `docs/install.md`, covering both mounts. It must cover:
 2. Sender: where it is fitted in the oil system, thread and adapter, sealing.
 3. Power: the ignition feed, fuse, regulator, ground point.
 4. Cluster mount: removing the stock oil pressure gauge, fitting the display in its place, tapping the key present, key not present, lock and lights signals, where the button goes.
-5. Dash mount: the pod, where it sits, routing the wiring from the engine bay and the fuse box, the lights signal (key and lock not needed), where the button goes.
+5. Dash mount: fitting the board, display and button into a pod and where the pod sits (the pod itself is not part of v2.1, Q-59), routing the wiring from the engine bay and the fuse box, the lights signal (key and lock not needed), where the button goes.
 6. Using the button: short press moves on, long press activates (section 2); Config is the last screen.
 7. First power-on: choosing the mount (with the confirmation), setting the alarm thresholds and units, checking the readings against a reference gauge.
 8. Checks before driving: the alarm fires (sender unplugged gives a sensor warning; a known low or high value gives the alarm), the theme follows the lights.
+9. The pressure alarm caveat (Q-54): the alarm arms only after the engine has built oil pressure once, so after every start, and above all after an oil change or engine work, confirm the pressure reading rises.
 
 ## 12. Unchanged
 
-Error reporting and the error panel's look and count (its priority and presses follow section 3, warning expiry section 3.2a, its hint section 3.3), the Key and Lock panels' look, themes and their colours, sensing and the sensor warnings, the splash (except that a long press no longer opens Config), the boot guard and fault screens, the button timing (`ButtonFsm`), the build envs.
+Error reporting and the error panel's look and count (its priority and presses follow section 3, expiry section 3.2a, its hint section 3.3; a critical error no longer stays listed once pressed, Q-57), the Key and Lock panels' look, themes and their colours, sensing and the sensor warnings, the splash (except that a long press no longer opens Config), the boot guard and fault screens, the button timing (`ButtonFsm` thresholds and debounce; it gains a cancel and the press start time, section 2.4), the build envs.
 
 ## 13. `[T]` lines
 
@@ -226,6 +251,7 @@ New:
 | `Screen: no actions` | A long press on a screen with no actions |
 | `Override dismissed: %s` (`Key`, `Lock`) | A short press dismissed the Key or Lock notification |
 | `Notifications: dismissed all` | A long press on any notification |
+| `Button: cancelled` | What is shown changed, not by the press, while a press was in progress or in the pass it completed (section 2.5) |
 | `Oil alarm: pressure low` | The pressure alarm fired |
 | `Oil alarm: temperature high` | The temperature alarm fired |
 | `Oil alarm: cleared` | An alarm cleared by itself |

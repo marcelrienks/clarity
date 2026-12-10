@@ -25,13 +25,13 @@ With the default settings a v2.1 device in the Cluster mount shows what v2 shows
 |---|---|
 | [requirements.md](requirements.md) | What v2.1 does, as changes to [../requirements.md](../requirements.md) |
 | [screens.md](screens.md) | Every screen, the mode ring and the oil alarm panel: purpose, layout, data, actions, which mount may show it |
-| [decisions.md](decisions.md) | Agreed scope, and decisions `Q-22` to `Q-51`, each with options and the outcome |
-| [plan.md](plan.md) | Work items `V-00` to `V-30`, in phases, with tests and verification |
-| [architecture.md](architecture.md) | How it fits the v2 code. Written before the product reviews; revised in V-00 |
+| [decisions.md](decisions.md) | Agreed scope, and decisions `Q-22` to `Q-59`, each with options and the outcome |
+| [plan.md](plan.md) | Work items `V-00` to `V-32`, in phases, with tests and verification |
+| [architecture.md](architecture.md) | How it fits the v2 code: profile, screens, notifications, the navigator's press routing and pass order, alarms, sessions, timers, settings, the Wokwi inputs (V-00) |
 
 ## Status
 
-Proposal, started 2026-12-07 on branch `v2.1` (from `v2` at `ad0312d`). Product reviews on 2026-12-07 and 2026-12-08, and a plan review on 2026-12-08 (Q-47 to Q-51): every product decision is agreed except Q-30 (when a session resets), which is deferred until the core of v2.1 is complete. Agreed decisions are in [../decisions.md](../decisions.md). Nothing is implemented. Next: V-00, revising [architecture.md](architecture.md).
+Planned and specified, started 2026-12-07 on branch `v2.1` (from `v2` at `ad0312d`). Product reviews on 2026-12-07 and 2026-12-08, plan reviews on 2026-12-08 (Q-47 to Q-51) and 2026-12-09 (Q-52 to Q-57; Q-53 supersedes Q-49, Q-56 supersedes Q-47), and the docs completion of 2026-12-10 (Q-58, Q-59, Q-34 amended). Every product decision is agreed except Q-30 (when a session resets), which is deferred until the core of v2.1 is complete. Agreed decisions are in [../decisions.md](../decisions.md). Phase 0 is done: the Wokwi spike (V-31) and the architecture (V-00), both 2026-12-10. No firmware is implemented. Next: V-01.
 
 v2 is not merged yet. Its hardware checks (#57 to #63) are still open. `v2.1` should be rebased onto `v2` whenever `v2` changes, and should not merge before `v2` does.
 
@@ -42,7 +42,7 @@ v2 is not merged yet. Its hardware checks (#57 to #63) are still open. `v2.1` sh
 | Mount | Where the device is installed: `Cluster` or `Dash`. `Dash` means any install outside the cluster. A setting, read once at boot. |
 | Profile | The fixed rules that follow from a mount: which notification sources apply, which screens are allowed and forced. Pure data in `lib/core`. |
 | Screen | A panel the user can view by choice (Oil, Readout, Pressure, ..., Stopwatch, Lap Timer, Config). Notifications and the Splash are panels but not screens. |
-| Notification | What the system puts over the screens, by priority: oil pressure low, oil temperature high, each error, key, lock (Q-46). Short press dismisses one, long press dismisses all. Oil alarms, key and lock deactivate an active screen; errors wait (Q-49). |
+| Notification | What the system puts over the screens, by priority: oil pressure low, oil temperature high, each error, key, lock (Q-46). Short press dismisses one, long press dismisses all. Every notification takes over any screen and deactivates an active one (Q-53). Any change of what is shown that a press did not cause cancels that press (Q-52, Q-58). |
 | Held, latched | A held notification exists while its condition holds (key, lock, oil alarms) and, once dismissed, comes back when the condition clears and returns. A latched one (an error) exists until dismissed. |
 | Screen order | The enabled screens of the current mount in a fixed order, then Config. A short press moves to the next. The device starts on the first. |
 | View mode | How every screen is shown: a short press moves on. |
@@ -73,3 +73,4 @@ v2 is not merged yet. Its hardware checks (#57 to #63) are still open. `v2.1` sh
 - A screen position indicator (page dots or a name label) (Q-25).
 - Timers that run in the background while another screen is shown (Q-42).
 - Key and lock warnings with the ignition off, and power from the key and lock signals (Q-41).
+- The Dash pod itself (enclosure, bezel, mount, button position). The install guide covers fitting the device into a pod (Q-59).

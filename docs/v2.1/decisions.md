@@ -4,7 +4,7 @@ The scope of v2.1 and the decisions it needs, each with its options and the outc
 
 IDs continue from v2 (the last v2 decision is Q-21).
 
-## Scope (agreed 2026-12-07, refined 2026-12-08)
+## Scope (agreed 2026-12-07, refined 2026-12-08 and 2026-12-10)
 
 From the product reviews of 2026-12-07 and 2026-12-08:
 
@@ -14,15 +14,16 @@ From the product reviews of 2026-12-07 and 2026-12-08:
 | Installs | A device is installed in one place only: in the cluster, or outside it (on the dash most likely, but not limited to it). Never both, never two devices sharing a sender. |
 | Cluster mount | Replicates the stock gauge position: the Oil screen is always first and always on. Extras (such as more oil screens) are the user's choice. |
 | Dash mount | Does not replicate the cluster. Only new and extra screens, one of which is the oil pressure and temperature screen. |
-| Screens | The user enables the screens they want; a short press moves between them. Config is a screen too, always the last one and always on (Q-43). The device does not change screens by itself, except for overrides. |
+| Screens | The user enables the screens they want; a short press moves between them. Config is a screen too, always the last one and always on (Q-43). The device does not change screens by itself; notifications cover them while they show. |
 | Button | One model on every screen and in both mounts: short press moves on, long press switches a screen with actions between view and active mode (Q-44). |
-| Oil alarms | An oil pressure and an oil temperature override, in both mounts, with user-set thresholds (Q-36 to Q-40). Shown on the display only. |
+| Oil alarms | An oil pressure and an oil temperature notification, in both mounts, with user-set thresholds (Q-36 to Q-40). Shown on the display only. |
 | Notifications | Key, lock, the oil alarms and errors are one concept, notifications: system-raised, shown by priority over the screens, dismissed with the same presses (Q-46). |
 | Key and lock | With the ignition off they cannot show: accepted. A short press dismisses them (Q-45, Q-46). Power from the key and lock signals is not in v2.1 (Q-41). |
 | Install guide | Part of v2.1, a requirement, not a prerequisite ([requirements.md](requirements.md#11-install-guide)). |
 | Timing screens | A stopwatch and a lap timer, part of v2.1 as its last screen phase (Q-42). |
 | Sessions | When a session resets is decided after the core of v2.1 is complete (Q-30). |
 | Night brightness | In scope (Q-35). |
+| Dash pod | Not part of v2.1: the enclosure is made or bought outside this project; the install guide covers fitting the device into one (Q-59). |
 
 ## Summary
 
@@ -40,7 +41,7 @@ From the product reviews of 2026-12-07 and 2026-12-08:
 | Q-31 | When is the oil "warm"? | **Agreed** 2026-12-08 | A setting: 60, 70, 80, 90 °C, default 80 | V-19 |
 | Q-32 | Does the pod use the same display? | **Agreed** 2026-12-08 | Yes, 240 x 240 GC9A01; a larger display is a later project | V-20 onwards |
 | Q-33 | Do the unit settings apply now? | **Agreed** 2026-12-08 | Yes, to every number shown and to the alarm options; gauges stay in bar and °C. Supersedes Q-03 | V-15, V-17 |
-| Q-34 | Where do the large digits come from? | **Agreed** 2026-12-08 | A generated digits-only font, 56 px | V-20 |
+| Q-34 | Where do the large digits come from? | **Agreed** 2026-12-08, amended 2026-12-10 | A generated digits-only font, 56 px; a second size at 40 px for any text that does not fit at 56 px | V-20 |
 | Q-35 | Separate brightness at night? | **Agreed** 2026-12-08 | Yes, a Night Brightness setting, in scope | V-27 |
 | Q-36 | Oil pressure and temperature overrides? | **Agreed** 2026-12-07 | Yes, both mounts, thresholds set by the user | phase 3 |
 | Q-37 | Where do the oil alarms sit in the display priority? | **Agreed** 2026-12-08 | Above errors, key and lock; pressure above temperature | V-15 |
@@ -48,16 +49,24 @@ From the product reviews of 2026-12-07 and 2026-12-08:
 | Q-39 | How does an oil alarm clear? | **Agreed** 2026-12-08 | By itself on recovery with a margin, or by any press (acknowledge) | V-13, V-15 |
 | Q-40 | Alarm thresholds: options, defaults, link to the gauges | **Agreed** 2026-12-08 | Pressure 0.3 to 1.5 bar, default 0.5; temperature 90 to 120 °C, default 100; no Off; gauge danger zones follow them; display only | V-14 |
 | Q-41 | Should the device get power from the key and lock signals? | **Agreed** 2026-12-08 | Not in v2.1: ignition power only | — |
-| Q-42 | Which timing screens, and what do they do? | **Agreed** 2026-12-08 | A stopwatch and a lap timer, driven in active mode; deactivating or an override stops them | V-23 to V-25 |
+| Q-42 | Which timing screens, and what do they do? | **Agreed** 2026-12-08 | A stopwatch and a lap timer, driven in active mode; deactivating or a notification stops them | V-23 to V-25 |
 | Q-43 | Is Config a screen? | **Agreed** 2026-12-08 | Yes: always the last screen, always on, no toggle. Default Panel is removed | V-01 to V-04 |
 | Q-44 | One button model for every screen? | **Agreed** 2026-12-08 | View and active mode, long press switches; an edge ring shows the mode; both mounts | V-02, V-05 |
 | Q-45 | How are the Key and Lock panels left? | **Agreed** 2026-12-08 | A short press dismisses the override until its line changes (now a case of Q-46) | V-02 |
 | Q-46 | Are overrides, oil alarms and errors one concept? | **Agreed** 2026-12-08 | Yes: notifications, a priority layer over the screens. Short press dismisses the one shown, long press dismisses all; held notifications re-arm on a condition change | V-01, V-02, V-15 |
-| Q-47 | When does a warning expire? | **Agreed** 2026-12-08 | 10 s after it first shows, not after it is reported; a warning on screen stays until pressed | V-01 |
+| Q-47 | When does a warning expire? | Superseded by Q-56 (2026-12-09) | Was: 10 s after it first shows; a warning on screen stays until pressed | — |
 | Q-48 | What does a screen show for an implausible sender? | **Agreed** 2026-12-08 | Numbers show `--`; gauge needles hold the last good value (v2) | V-17, V-20 |
-| Q-49 | Which notifications deactivate an active screen? | **Agreed** 2026-12-08 | Oil alarms, key and lock. Errors wait while a screen is active | V-02 |
+| Q-49 | Which notifications deactivate an active screen? | Superseded by Q-53 (2026-12-09) | Was: oil alarms, key and lock; errors wait while a screen is active | — |
 | Q-50 | Do the key and lock lines need a blink filter? | **Agreed** 2026-12-08 | Yes: a line counts as on until it has been off for 2 s | V-30 |
 | Q-51 | Can an oil alarm be hidden by a low backlight? | **Agreed** 2026-12-08 (default, no objection) | No: while an oil alarm shows, the backlight is at least 50 % | V-15 |
+| Q-52 | What happens to a press in progress when a notification shows? | **Agreed** 2026-12-09 | It is cancelled. The user presses again on the notification; what the press was for on the previous screen is not done | V-02, V-32 |
+| Q-53 | Can a screen hold a notification back? | **Agreed** 2026-12-09 | No. Every notification, errors included, takes over any screen at once and deactivates an active one. Supersedes Q-49 | V-01, V-02 |
+| Q-54 | What if the engine never builds oil pressure after power-on? | **Agreed** 2026-12-09 (caveat) | The pressure alarm never arms. Accepted and documented | V-13, V-26 |
+| Q-55 | When is a timer press timed? | **Agreed** 2026-12-09 | When the button went down for that press, not when the press is recognised | V-23, V-24, V-32 |
+| Q-56 | When does an error notification expire? | **Agreed** 2026-12-09 | By level, from when it first shows, also while on screen: warning 3 s, error 5 s, critical never. Supersedes Q-47 | V-01 |
+| Q-57 | What does a press do to a critical error? | **Agreed** 2026-12-09 | Removes it, as for any other error. Drops Q-12's acknowledged state in v2.1 | V-01 |
+| Q-58 | What happens to a press in progress when what is shown changes in another way? | **Agreed** 2026-12-10 | Any change of what is shown that the press did not cause cancels it: a notification showing, being replaced or leaving, and the splash ending. Extends Q-52 | V-02, V-32 |
+| Q-59 | Is the Dash pod part of v2.1? | **Agreed** 2026-12-10 | No: a non-goal. The install guide covers fitting the device into a pod | V-26 |
 
 ## Q-22: how the installation is chosen (agreed)
 
@@ -86,6 +95,7 @@ The mount changes which panels may be shown, which overrides act, and which Conf
 - Choosing the other mount opens a `Change mount?` view in the warning colour, with a highlighted block saying what changes (key and lock warnings on or off, whether Oil is forced) and two rows, `Cancel` (highlighted first) and `Restart as <mount>`.
 - The confirmation is a `ConfigMenu` state, so it is host-tested with the rest of the menu.
 - The restart happens only after the save succeeded. If the save failed (`NvsWriteFailed` or `NvsUnavailable`), a restart would come back in the old mount, so the device stays up and the usual "Saving settings failed" warning shows.
+- After a failed save the in-memory mount setting goes back to the mount in use (agreed 2026-12-09). `SettingsStore::Save()` writes a failed field again on the next save, so without this a later save of any other setting would store the new mount, and the next boot would change mount with no confirmation.
 - Log `[T] Mount change: cancelled` on Cancel, `[T] Mount change: restarting` before the restart, and `[T] Mount: Cluster` or `[T] Mount: Dash` at every boot.
 
 ## Q-24: vehicle lines in the Dash mount (agreed)
@@ -184,6 +194,8 @@ The largest font enabled today is Montserrat 24. A readout readable at a glance 
 
 **Agreed:** the generated font, one size (56 px) for the main value. Until it exists (phase 6), the oil alarm panel and the plain Readout use Montserrat 24.
 
+**Amended 2026-12-10:** at 56 px the long formats (`h:mm:ss` on the Session screen and on the timers from one hour, `mm:ss.t` on the Stopwatch) come out at about 190 to 235 px wide, depending on the font, against about 200 px of usable width at the centre line. V-20 measures every format at 56 px. Any text wider than 190 px uses a second size of the same generated font at 40 px (a few KB more). Short values (Readout, the oil alarm panel, Warm-up) stay at 56 px. The formats themselves do not change.
+
 ## Q-35: night brightness (agreed)
 
 The pod sits in sunlight by day and in the driver's view at night, more so than the cluster.
@@ -198,7 +210,7 @@ The pod sits in sunlight by day and in the driver's view at night, more so than 
 
 | Option | For | Against |
 |---|---|---|
-| A. **Oil pressure, oil temperature, errors, key, lock** | A live engine hazard is never hidden. The error panel needs a press to clear and can hold a warning about the device (a reset, a failed save) for a long time; it should not hide low oil pressure | A sensor warning and an alarm at once: the alarm hides the warning until it clears or is acknowledged |
+| A. **Oil pressure, oil temperature, errors, key, lock** | A live engine hazard is never hidden. The error panel can hold a warning about the device (a reset, a failed save) for a while (a critical one until a press, Q-56); it should not hide low oil pressure | A sensor warning and an alarm at once: the alarm hides the warning until it clears or is acknowledged |
 | B. Errors, oil alarms, key, lock | Device faults first, as v2 | A queued warning (for example a reset warning from earlier) hides a live alarm until the user clears it |
 | C. Errors, key, lock, oil alarms | Least change to v2 | Key not present or lock (Cluster) hides the alarm |
 
@@ -215,6 +227,8 @@ Oil pressure is near 0 bar whenever the engine is off, so "pressure below the th
 | C. **Only once the engine has run since power-on; then whenever pressure is low** | No alarm before the first start. A stall or a loss of pressure while driving fires it and it stays | After a normal stop with the ignition still on, the alarm shows until acknowledged or the ignition goes off. With ignition power, key off and engine stop happen together, so this is rare |
 
 **Agreed: C**, with a 1 s confirmation time so a single noisy sample does not fire it. After an acknowledged alarm, it fires again only once the pressure has recovered and dropped again (Q-39), so a stalled engine does not re-fire it every second.
+
+Caveat (Q-54): an engine that never reaches 0.3 bar for 2 s after power-on never arms the alarm.
 
 ## Q-39: clearing an oil alarm (agreed)
 
@@ -261,11 +275,11 @@ With the ignition off the device is off, so Key not present and Lock cannot show
 - **Stopwatch, active:** short press starts, short press stops, short press starts again (time accumulates). Shows `mm:ss.t`.
 - **Lap Timer, active:** the first short press starts lap 1; each further short press ends the current lap and starts the next. Shows the current lap time, the last lap, the best lap and the lap number.
 - **Deactivate** (long press while active): stops all timing. The final values stay shown in view mode until the next activation resets them. A lap in progress when the lap timer stops is shown but not counted as a lap and not used for the best lap.
-- **Overrides:** an override taking over an active timer stops it at that moment, as a deactivation; the screen returns in view mode (Q-44).
+- **Notifications:** a notification taking over an active timer stops it at that moment, as a deactivation; the screen returns in view mode (Q-44, Q-53).
 - Timers do not run in the background: a timer only runs while its screen is active.
 - Not linked to engine sessions (Q-30): timers start and stop only by button.
 - RAM only; a power cycle starts empty. Lap history is current, last and best only (no list).
-- A lap is marked when the short press is recognised, which is on release (`ButtonFsm`): every lap carries the same small offset, so lap times are unaffected.
+- ~~A lap is marked when the short press is recognised, which is on release (`ButtonFsm`): every lap carries the same small offset, so lap times are unaffected.~~ Wrong: the offset is the hold time, which differs per press. Replaced by Q-55: every timer event is timed when the button went down.
 
 ## Q-43: Config as a screen (agreed)
 
@@ -290,7 +304,7 @@ v2 opens Config with a long press on Splash, Oil, Key or Lock, and Config is mod
 - **Long press on a screen with actions** activates it: **active mode**. While active, short and long presses belong to the screen. For the timers, long press deactivates (Q-42). For Config, long press is Select, and the Exit row or Back from the main menu deactivates (Q-43).
 - **Long press on a screen without actions** does nothing but show it: the edge ring flashes grey for about 0.5 s.
 - **The mode ring** shows the mode, at the edge of the round display, so it takes no layout space: none in view mode; a solid ring in the theme's accent colour while active; a grey flash for "no actions".
-- **Overrides** (oil alarm, error, key, lock) taking over an active screen deactivate it: the screen comes back in view mode, a timer is stopped, the Config menu is closed (nothing is lost: Config saves every choice at once). A press meant for an alarm cannot land on a timer. Refined by Q-49: errors no longer deactivate; they wait while a screen is active.
+- **Overrides** (oil alarm, error, key, lock) taking over an active screen deactivate it: the screen comes back in view mode, a timer is stopped, the Config menu is closed (nothing is lost: Config saves every choice at once). A press meant for an alarm cannot land on a timer. Refined by Q-49 (errors wait while a screen is active), which Q-53 then superseded: every notification deactivates, as written here. Q-52 adds the reverse: a press meant for the screen cannot land on the notification.
 - Applies to the Cluster mount too, so the default Cluster device changes from v2: a short press on Oil goes to the Config screen (v2: nothing), and a long press on Oil flashes the ring (v2: opens Config). Wokwi parts 3, 4, 5, 6, 7 and 9 change their Config entry to a short press then a long press, in the same commit as the navigator change.
 
 ## Q-45: leaving the Key and Lock panels (agreed)
@@ -331,7 +345,7 @@ v2 has two mechanisms for what the system puts on the display: overrides (key, l
 - **Priority** (Q-37): oil pressure low, oil temperature high, errors (most severe first, then oldest), key, lock. The two alarms are separate notifications, shown one at a time, pressure first.
 - **Short press**: dismisses the notification shown; the next one shows, or the current screen.
   - Held: dismissed until its condition clears and comes back (for Key also a change of key state). This is the one re-arm rule (Q-39, Q-45). No timeout.
-  - Latched: the entry leaves the error log; a critical error keeps the Q-12 rule (acknowledged, listed until the log is cleared).
+  - Latched: the entry leaves the error log; a critical error keeps the Q-12 rule (acknowledged, listed until the log is cleared). Refined by Q-57: a press removes a critical error too. Latched entries also expire by level (Q-56).
 - **Long press**: dismisses every notification (v2's error "clear all" and the alarm acknowledge as one gesture). Held ones re-arm as above. A long press on an alarm therefore also clears queued errors; accepted.
 - **Theme**: the shown notification's theme (Error for the oil alarms and errors; the lights theme for key and lock), otherwise the lights theme. One pure function; the error panel no longer forces the theme itself.
 - **Mount**: the profile switches sources on or off (Dash: key and lock off). Not in Config.
@@ -343,7 +357,7 @@ v2 has two mechanisms for what the system puts on the display: overrides (key, l
 - **Consequence for v2 behaviour**: a long press on the error panel used to clear the errors and then show an override that was still active (Key or Lock). It now dismisses those too, and the current screen shows. Wokwi part 2 step 11 changes with this; a held override comes back on its next condition change.
 - Outside the model: the splash (a boot phase) and the fault screen (the device has stopped).
 
-## Q-47: warning expiry (agreed)
+## Q-47: warning expiry (superseded by Q-56)
 
 v2 removes a warning 10 s after it is reported, but a warning on the error panel stays until a press. In v2.1 the oil alarms rank above errors (Q-37) and errors wait while a screen is active (Q-49), so a warning can be reported while it cannot show. A sender fault raises one warning per episode, so a warning that expired unseen does not come back.
 
@@ -359,6 +373,8 @@ v2 removes a warning 10 s after it is reported, but a warning on the error panel
 - A warning on screen stays until a press, as v2 (the panel does not close under the user).
 - When the log is full, the v2 drop rule (lowest severity, then oldest) still applies, shown or not.
 - Changes `ErrorLog::Expire` in `lib/core` (a `shown_at` per entry, set by the notification layer when the entry becomes the shown one). Host-tested.
+
+Superseded by Q-56 (2026-12-09): the start at first show stays; the time depends on the level, and a notification on screen also expires.
 
 ## Q-48: implausible sender on the screens (agreed)
 
@@ -376,7 +392,9 @@ v2 holds the last good value when a sender reads implausible (open or shorted), 
 - `OilReadings` gains `pressure_plausible` and `temperature_plausible`, copied from `AnalogChannel::Plausible()`; `has_pressure` and `has_temperature` keep meaning "a value exists". A value is valid when both are true. The alarm (requirements section 4 item 5), the engine detector (Q-29) and the session extremes use validity.
 - Session minimum and maximum are not updated while a value is invalid.
 
-## Q-49: which notifications deactivate an active screen (agreed)
+## Q-49: which notifications deactivate an active screen (superseded by Q-53)
+
+Agreed 2026-12-08, superseded 2026-12-09 by Q-53: every notification takes over at once. Kept for the record.
 
 Q-44 had every notification deactivate an active screen. Errors include passing device warnings: a sensor glitch would stop a lap timer run, and the "Saving settings failed" warning raised by Config's own save would close the Config menu.
 
@@ -409,3 +427,118 @@ The car's lock lamp (and possibly a key lamp) blinks. In v2 the lines have a 30 
 `Brightness` and `Night Brightness` allow 0 % (backlight off). An oil alarm on a dark display is not seen.
 
 **Agreed:** while an oil alarm shows, the backlight is at least 50 %; it returns to the setting when no alarm shows. Other notifications use the setting. Raised in the review of 2026-12-08 as a default; no objection.
+
+## Q-52: a press in progress when a notification shows (agreed)
+
+`ButtonFsm` reports a short press on release and a long press while the button is still held. A press that starts on a screen can therefore complete on a notification that showed meanwhile: a lap press released onto a pressure alarm acknowledges the alarm before the driver has seen it, and a long press held through an alarm dismisses every notification. Q-44 kept a press meant for an alarm off the timer, but not the reverse.
+
+**Agreed:** any notification cancels the press in progress.
+
+- When a notification shows, over a screen or in place of another notification, the press in progress is cancelled: no short press on its release, no long press while it is still held. The button must be released and pressed again.
+- A press that completes in the same loop pass as the notification shows is cancelled too.
+- Whatever the press was for on the screen or notification before is not done: a lap is not marked, a timer is not started or stopped by it, a Config choice is not made, a notification is not dismissed. Actions left unfinished stay unfinished (a running timer is stopped by the notification itself, Q-53).
+- A long press that fired before the notification showed has already acted; there is nothing left to cancel.
+- `ButtonFsm` gains a cancel: the press in progress is dropped and nothing is reported until the button is released. The button timing is unchanged. Logs `[T] Button: cancelled` when a press was in progress.
+
+Extended by Q-58 to every change of what is shown that the press did not cause.
+
+## Q-53: notifications take over every screen (agreed)
+
+Q-49 held errors back while a screen was active, so a device warning would not end a lap run or close Config. In the review of 2026-12-09 that was reversed for safety: with errors held back, a sender fault during a lap timer run gave no sign at all (an implausible reading cannot fire an alarm, and the Lap Timer screen shows no oil values).
+
+**Agreed:** no screen, active or not, holds a notification back.
+
+- Every notification (oil alarms, errors, key, lock) shows over any screen as soon as it is the top notification, and deactivates an active screen: a running timer stops, the Config menu closes (Config saves every choice at once, so nothing is lost). The screen returns in view mode when no notification is left.
+- Accepted costs: a passing sensor warning ends a lap timer run; the "Saving settings failed" warning closes the Config menu that caused it, including after a failed mount save.
+- The splash is a boot phase, not a screen: notifications still wait for it to finish (Q-06).
+- Supersedes Q-49. Q-44's original rule (every notification deactivates) stands.
+
+## Q-54: no oil pressure after power-on (agreed caveat)
+
+The pressure alarm arms only once the engine has run since power-on (Q-38), and "running" needs at least 0.3 bar for 2 s (Q-29). An engine that never builds that pressure (no oil after an oil change, a failed pump, a sender wired wrong) therefore never arms the alarm: the case it should catch most is the one it cannot see. Oil pressure alone cannot tell this from an engine that has not been started.
+
+**Agreed:** accepted as a documented caveat for v2.1.
+
+- Stated in the requirements (section 4) and in the install guide's checks before driving (V-26): after starting, confirm the pressure reading rises.
+- The gauges and numbers still show the low value in the danger colour, since danger colouring uses the threshold and not the arming (Q-40).
+- `test_oil_alarm` has a case that documents it: an engine that never reaches 0.3 bar never fires the alarm.
+
+## Q-55: when a timer press is timed (agreed)
+
+Q-42 marked a lap when the short press is recognised, on release. The time between press and release (the hold) differs per press, from about 50 ms up to the long-press time, so lap times carried that difference, which shows at tenths. A long press that stops the stopwatch added the whole long-press time.
+
+**Agreed:** every timer event (start, stop, lap, and the stop on a deactivating long press) is timed at the moment the button went down for that press. `ButtonFsm` reports when the completed press started. A press cancelled by a notification is not timed (Q-52); the notification stops the timer at the moment it shows.
+
+## Notification review of 2026-12-09
+
+The creator's summary of the model (screens; notifications as held or latched; latched expiry by level; a list ordered by level) was checked against Q-44 to Q-55. It matches, with these outcomes:
+
+- **Held notifications keep the short-press dismiss (Q-45, Q-46), confirmed.** Without it, an oil alarm that never clears (a threshold or calibration set wrong, a hot idle at the threshold) would block Config, where it is fixed; a blinking lock lamp or a flat key fob battery would block the screens for the whole drive. The dismiss does not loop: a dismissed held notification stays hidden while its condition holds, and re-arms only when the condition clears by its clearing rule (oil: the margin for 2 s, Q-39; key and lock: line off for 2 s, Q-50) and then comes back. The same clearing rule closes a notification that was not dismissed.
+- **Long press dismisses every notification (Q-46), confirmed.**
+- **Priority (Q-37), confirmed:** oil pressure, oil temperature, errors (most severe first, then oldest), key, lock.
+- Latched expiry changes (Q-56), and so does the press on a critical error (Q-57).
+
+## Q-56: error notification expiry by level (agreed)
+
+Q-47 expired warnings only, 10 s after they first show, and kept a warning on screen until a press. The creator's model expires every latched notification by level, so a passing fault does not need a press.
+
+| Option | For | Against |
+|---|---|---|
+| A. Keep Q-47 | No change | Every error needs a press; a warning on screen waits for one |
+| B. **By level, from first show, also on screen: warning 3 s, error 5 s, critical never** | Passing faults clear themselves; a critical one still needs the user | The error panel can close while the user reads it; errors expire for the first time (v2: never) |
+| C. By level, from when it is reported | Simplest timing | An entry behind an oil alarm or the splash expires unseen |
+
+**Agreed: B.**
+
+- The time starts when the entry first shows on the error panel (`shown_at`, as Q-47). An entry that has not shown yet (behind an oil alarm or the splash) does not expire.
+- Warning: 3 s. Error: 5 s. Critical: never; it leaves only by a press (Q-57).
+- An entry on screen expires too; the next one shows, or the current screen. Logs as a v2 expiry.
+- A press before the time is up dismisses as before (Q-46).
+- When the log is full, the v2 drop rule (lowest severity, then oldest) still applies, shown or not.
+- Changes `ErrorLog::Expire` in `lib/core`: a time per level, errors expire too. `test_error_log` cases change (v2: errors and criticals never expire). Host-tested.
+- Wokwi: parts 2 and 6 press on the error panel about 1 s after it shows, inside the 5 s; check during V-01 that the slow simulated loop keeps that margin.
+
+## Q-57: a press on a critical error (agreed)
+
+v2 (Q-12) acknowledges a critical error on a press: it stays listed until the log is cleared, and an acknowledged critical is not shown again.
+
+| Option | For | Against |
+|---|---|---|
+| A. Keep Q-12 | A critical fault stays on record in the log | A third entry state (acknowledged) in the log and the notification layer |
+| B. **A press removes it, as any other error** | One rule for every latched notification; no acknowledged state | A critical fault leaves no trace once pressed, except the serial log |
+
+**Agreed: B.**
+
+- A short press removes the critical error shown; a long press removes every entry (Q-46).
+- A critical error never expires (Q-56): it leaves only by a press.
+- The acknowledged state goes from `ErrorLog` and from the notification layer. Q-12 stays the v2 rule; in v2.1 only its "short press removes the viewed error" part remains.
+
+## Q-58: a press in progress when what is shown changes (agreed)
+
+Q-52 cancels a press when a notification shows. The reverse was open: a press started on a notification that completes after the notification has gone lands on the screen underneath. A long press held to dismiss all from an oil alarm that clears itself during the hold would activate the screen below: on the Stopwatch in view mode that resets it, on Config it opens the menu. The same happens when an error entry expires during a press (Q-56), or when the splash ends during a long press.
+
+| Option | For | Against |
+|---|---|---|
+| A. **Any change of what is shown that the press did not cause cancels it** | One rule: a press acts only on what was on screen when it went down. Covers alarms clearing, errors expiring or being replaced, the key state changing, the splash ending | The user presses again more often in rare cases |
+| B. Only a notification showing (Q-52 as written) | No change | A press can land on a screen the user did not press on; accepted as an edge case |
+
+**Agreed: A.** Extends Q-52.
+
+- What is shown is the panel on screen and, for a notification, which one: its source, the error entry (by its serial) and the key state. A change in any of these that the press did not cause cancels the press in progress, and drops a press that completes in the same pass.
+- Changes caused by the press do not cancel anything: the next notification or the screen after a dismiss, the next screen after a short press, a mode change.
+- The splash ending (by itself) is such a change. A short press skipping the splash has already completed, so there is nothing to cancel.
+- Logged as `[T] Button: cancelled`, as Q-52.
+- Implemented in the navigator's pass order: the notification decision without the press first, then the press ([architecture.md](architecture.md#the-pass-in-order)).
+
+## Q-59: the Dash pod (agreed: not in v2.1)
+
+The Dash mount assumes the device sits in its own round pod on the dashboard, but nothing in v2.1 designs the pod: no enclosure, display bezel, mount or button position.
+
+| Option | For | Against |
+|---|---|---|
+| A. **Non-goal; the install guide covers fitting the device into a pod** | v2.1 stays a firmware and wiring release; the pod can be bought or made to taste | No reference enclosure |
+| B. A pod design work item (enclosure, bezel, mount, printable files) | Complete kit | Mechanical design is a different project, with its own iterations at the car |
+| C. Requirements for a pod only (display opening, button reach, cable entry, shading) | Guides whoever makes one | Still no pod |
+
+**Agreed: A.** Listed under the non-goals in [README.md](README.md). The install guide (V-26) covers fitting the board, display and button into a pod, and routing and connecting the wiring.
+

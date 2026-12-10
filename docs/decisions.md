@@ -10,7 +10,7 @@ One line per resolved decision. Q-01 to Q-17 were raised in the restructure plan
 | Q-09 | Back from a Config option list returns one level up, to its section menu (was: the main menu). Back from a section menu still goes to the main menu. | 2026-11-19 |
 | Q-10 | Remove `DiagnosticPanel` from the default panel options (`PANEL_OPTIONS`) and `PanelNames`; no such panel exists. A stored selection that is no longer an allowed option falls back to the default on load. | 2026-11-09 |
 | Q-11 | Stay on `platformio/platform-espressif32` 8.0.0 (Arduino core 3.3.12, IDF 5.5.5, GCC 14.2.0). It already gives the C++20 toolchain pioarduino was meant to provide, so no switch. LVGL 9.3.0 and LovyanGFX 1.2.7 build and link on it with the flag changes below. Pin the platform exactly in 0.4. | 2026-11-05 |
-| Q-12 | Keep the code's error panel behaviour: a short press removes the viewed error and the last one clears the log and restores the previous panel (a critical error is acknowledged and stays listed until cleared). The docs that said a short press only cycles are fixed. | 2026-11-19 |
+| Q-12 | Keep the code's error panel behaviour: a short press removes the viewed error and the last one clears the log and restores the previous panel (a critical error is acknowledged and stays listed until cleared; in v2.1 a press removes it, Q-57). The docs that said a short press only cycles are fixed. | 2026-11-19 |
 | Q-06 | Overrides (error, key, lock) wait for the splash to finish instead of interrupting it. A short press still skips the splash (Q-08). Kept today's behaviour; implemented as an explicit `Panel::Finished()` check in 4.3. | not dated |
 | Q-04 | `debounce_ms` becomes contact debounce with options 20/50/100 ms (default 50). Any stored value outside those options (such as the old 200/400/600) loads as the default 50: migration 1 (Q-15) drops it, and `LoadChoice` rewrites an invalid one. | 2026-11-27 |
 | Q-14 | The settings menu is a static `constexpr` descriptor table, not run-time registration. Menu-level navigation is `clarity::core::MenuNavigator`; `ConfigPanel` only draws it. | 2026-11-27 |
@@ -37,7 +37,7 @@ One line per resolved decision. Q-01 to Q-17 were raised in the restructure plan
 | Q-31 | v2.1: `Warm At` under Oil Temp., 60, 70, 80 or 90 °C, default 80. | 2026-12-08 |
 | Q-32 | v2.1: the pod uses the same 240 x 240 GC9A01; a larger display is a later project. | 2026-12-08 |
 | Q-33 | v2.1: Pressure Unit and Temperature Unit apply to every number shown and to the alarm threshold options; gauge scales stay in bar and °C; stored values stay in bar and °C. Supersedes Q-03 once it lands. | 2026-12-08 |
-| Q-34 | v2.1: large digits come from a generated digits-only font, 56 px. | 2026-12-08 |
+| Q-34 | v2.1: large digits come from a generated digits-only font, 56 px. Amended 2026-12-10: any text wider than 190 px at 56 px (V-20 measures) uses a second size of the same font at 40 px. | 2026-12-08 |
 | Q-35 | v2.1: a `Night Brightness` setting, used while the lights line is on, both mounts, default 100 %. | 2026-12-08 |
 | Q-37 | v2.1: display priority is oil pressure alarm, oil temperature alarm, errors, key, lock. | 2026-12-08 |
 | Q-38 | v2.1: the pressure alarm arms once the engine has run since power-on, then fires after 1 s at or below the threshold. | 2026-12-08 |
@@ -49,11 +49,19 @@ One line per resolved decision. Q-01 to Q-17 were raised in the restructure plan
 | Q-44 | v2.1: one button model on every screen, both mounts. Short press: next screen. Long press: activates a screen with actions, otherwise a grey ring flash. An edge ring shows active mode. An override deactivates an active screen; it returns in view mode. Wokwi parts 3 to 7 and 9 change their Config entry. | 2026-12-08 |
 | Q-45 | v2.1: a short press on the Key or Lock panel (Cluster) dismisses that override until its line goes off and on again or the key state changes; restoration skips dismissed overrides. Refined by Q-46. | 2026-12-08 |
 | Q-46 | v2.1: two display concepts, screens (user-driven, ordered, view and active mode) and notifications (system-driven, by priority). Key, lock, the two oil alarms and every error entry are notifications: held (while a condition holds) or latched (until dismissed). The top undismissed notification shows, else the current screen. Short press dismisses the one shown, long press dismisses all (also Key and Lock behind an error: changes Wokwi part 2 step 11). Held ones re-arm only on a condition change. The shown notification sets the theme. Only the error panel shows a count. Panels stay separate classes; existing `[T]` strings kept. | 2026-12-08 |
-| Q-47 | v2.1: a warning expires 10 s after it first shows, not after it is reported; a warning that has not shown does not expire; a warning on screen stays until a press. | 2026-12-08 |
+| Q-47 | v2.1: a warning expires 10 s after it first shows, not after it is reported; a warning that has not shown does not expire; a warning on screen stays until a press. Superseded by Q-56 (2026-12-09). | 2026-12-08 |
 | Q-48 | v2.1: while a sender is implausible, every number on a screen and on the oil alarm panel shows `--`; gauge needles hold the last good value (v2). Alarms, engine detection and session extremes ignore implausible values. | 2026-12-08 |
-| Q-49 | v2.1: only oil alarms, key and lock deactivate an active screen. Error notifications wait while a screen is active (as for the splash) and do not expire meanwhile. Refines Q-44. | 2026-12-08 |
+| Q-49 | v2.1: only oil alarms, key and lock deactivate an active screen. Error notifications wait while a screen is active (as for the splash) and do not expire meanwhile. Refines Q-44. Superseded by Q-53 (2026-12-09). | 2026-12-08 |
 | Q-50 | v2.1: the key present, key not present and lock lines count as on until they have been off for 2 s, so a blinking lamp reads as steady and a dismiss sticks. Clearing is 2 s later than in v2. | 2026-12-08 |
 | Q-51 | v2.1: while an oil alarm shows, the backlight is at least 50 %. | 2026-12-08 |
+| Q-52 | v2.1: any notification that shows cancels the button press in progress (also one completing in the same pass): no short on release, no long while held. The user presses again on the notification; what the press was for on the previous screen is not done. `[T] Button: cancelled`. | 2026-12-09 |
+| Q-53 | v2.1: no screen, active or not, holds a notification back. Every notification, errors included, takes over at once and deactivates an active screen (a sensor warning ends a timer run; a failed save closes Config). Only the splash still holds them back (Q-06). Supersedes Q-49. | 2026-12-09 |
+| Q-54 | v2.1: accepted caveat: an engine that never reaches 0.3 bar for 2 s after power-on never arms the pressure alarm. Documented in the requirements and the install guide. | 2026-12-09 |
+| Q-55 | v2.1: every timer event (start, stop, lap, stop on a deactivating long press) is timed when the button went down for that press, so the hold time does not enter lap times. Corrects Q-42's "timed on release". | 2026-12-09 |
+| Q-56 | v2.1: an error notification expires by level from when it first shows, also while on screen: warning 3 s, error 5 s, critical never. An entry that has not shown does not expire. Supersedes Q-47. | 2026-12-09 |
+| Q-57 | v2.1: a press removes a critical error, as any other error; there is no acknowledged state. Replaces Q-12's critical-error rule in v2.1. | 2026-12-09 |
+| Q-58 | v2.1: any change of what is shown that the press in progress did not cause (a notification showing, being replaced or leaving, an error expiring, the key state changing, the splash ending) cancels that press, and drops one completing in the same pass. `[T] Button: cancelled`. Extends Q-52. | 2026-12-10 |
+| Q-59 | v2.1: the Dash pod (enclosure, bezel, mount, button position) is not part of v2.1; the install guide covers fitting the device into a pod. | 2026-12-10 |
 
 ## Q-11 toolchain findings
 
