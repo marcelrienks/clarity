@@ -14,38 +14,24 @@ void ErrorPanel::Build(lv_obj_t *screen, Theme &theme)
     log_i("Error panel activated - switching to error display mode");
 
     view_.Build(screen, theme.Colors());
-    view_.Show(log_, NextToView());
+    view_.Show(log_, log_.Top());
 }
 
 void ErrorPanel::Update(uint32_t now)
 {
-    (void)now;
     if (!screen_)
     {
         return;
     }
 
-    // Draws only when the log or the entry changed. Warnings that expire while the panel is open do not close
-    // it: it leaves on a press
-    view_.Show(log_, NextToView());
-}
-
-std::size_t ErrorPanel::NextToView() const
-{
-    std::size_t best = log_.Count();
-    for (std::size_t i = 0; i < log_.Count(); ++i)
+    // The entry on screen starts its expiry clock the first time it shows (Q-56). The view draws only when the log
+    // or the entry changed
+    const std::size_t top = log_.Top();
+    if (top < log_.Count())
     {
-        const clarity::core::ErrorInfo &entry = log_.At(i);
-        if (entry.acknowledged)
-        {
-            continue;
-        }
-        if (best == log_.Count() || entry.level > log_.At(best).level)
-        {
-            best = i;
-        }
+        log_.MarkShown(log_.At(top).serial, now);
     }
-    return best;
+    view_.Show(log_, top);
 }
 
 clarity::core::NavIntent ErrorPanel::OnButton(clarity::core::ButtonEvent event)
@@ -65,7 +51,7 @@ clarity::core::NavIntent ErrorPanel::HandleShortPress()
 {
     log_t(test_events::ERRORPANEL_SHORT_PRESS, log_.Count());
 
-    const std::size_t index = NextToView();
+    const std::size_t index = log_.Top();
     if (index >= log_.Count())
     {
         log_w("ErrorPanel::HandleShortPress() - No errors to cycle through");
@@ -73,16 +59,15 @@ clarity::core::NavIntent ErrorPanel::HandleShortPress()
     }
 
     log_i("Removing viewed error: %s - %s", log_.At(index).source, log_.At(index).message);
-    log_.DismissAt(index);
+    log_.RemoveSerial(log_.At(index).serial);
 
-    if (NextToView() >= log_.Count())
+    if (!log_.HasActive())
     {
-        // The last error was viewed: clear what is left (acknowledged critical errors)
-        log_.Clear();
+        // The last error was viewed
         return clarity::core::NavIntent::ClearErrors;
     }
 
-    view_.Show(log_, NextToView());
+    view_.Show(log_, log_.Top());
     return clarity::core::NavIntent::None;
 }
 

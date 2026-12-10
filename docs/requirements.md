@@ -35,7 +35,7 @@ What the device does. The Wokwi scenarios in `test/wokwi/` check the parts marke
 | Oil | Pressure gauge (left, 0 to 6.0 bar, danger at 0.5 bar and below) and temperature gauge (right, 0 to 120 °C, danger at 100 °C and above), 750 ms needle animation, per-sensor dead-band, danger colouring of needle and icon (the icon is always red in Night) | None | Open Config |
 | Key | Key icon | None | Open Config |
 | Lock | Lock icon, always red | None | Open Config |
-| Error | One error at a time, most severe first (oldest first among equals): count `errors: N` on top, level `CRIT`, `ERR` or `WARN` (border and level text red, yellow, white), source, message, and the hint `short: next, long: exit`; new errors appear live | View the current error and show the next; the last one clears the log and restores. A critical error is marked acknowledged and stays listed until cleared. | Clear all errors and restore (the hint says "exit") |
+| Error | One error at a time, most severe first (oldest first among equals): count `errors: N` on top, level `CRIT`, `ERR` or `WARN` (border and level text red, yellow, white), source, message, and the hint `short: next, long: exit`; new errors appear live | Remove the current error (a critical one too) and show the next; removing the last one restores. | Clear all errors and restore (the hint says "exit") |
 | Config | Five rows of a menu wheel with the title on top and the hint `Short: Next \| Long: Select` below | Next item (wraps) | Select (enter, toggle, set value, Back, Exit) |
 
 Buttons and overrides act in the pass they arrive, also while a gauge animates.
@@ -68,9 +68,9 @@ Buttons and overrides act in the pass they arrive, also while a gauge animates.
 ## Errors
 
 - At most 10 entries. When full, the least important entry (lowest severity, then oldest) is dropped; a new entry that ranks below every stored one is rejected.
-- Warnings expire after 10 s.
-- Each entry has a level, a fault code, a source, a message of up to 127 characters, a timestamp and an acknowledged flag.
-- A warning that expires while the error panel is open does not close it; the panel leaves on a press.
+- An entry expires from the moment it first shows: a warning after 3 s, an error after 5 s. A critical entry never expires and leaves on a press or a clear (Q-56, Q-57). An entry that has not shown yet waits.
+- Each entry has a level, a fault code, a source, a message of up to 127 characters, a timestamp and a serial that tells entries apart.
+- When the last entry expires while the error panel is open, the panel closes and the previous panel returns.
 - Reporters (level, source, message):
 
 | Level | Source | Message |

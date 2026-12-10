@@ -33,8 +33,7 @@ Any entry, a warning included, brings up the error panel once the splash is done
 
 ```mermaid
 flowchart TD
-  A["Report(now, level, fault, source, fmt)"] --> B["Expire(now) first"]
-  B --> C["build ErrorInfo, vsnprintf message"]
+  A["Report(now, level, fault, source, fmt)"] --> C["build ErrorInfo with a new serial, vsnprintf message"]
   C --> D{"count_ == 10 ?"}
   D -- "no" --> G["append, ++revision_, return true"]
   D -- "yes" --> E["victim = lowest level, oldest first"]
@@ -48,33 +47,34 @@ flowchart TD
 ```mermaid
 stateDiagram-v2
   [*] --> Listed: Report accepted
-  Listed --> Expired: Warning older than 10 s, Expire
-  Listed --> Removed: DismissAt on Warning or Error
-  Listed --> Acknowledged: DismissAt on Critical
-  Acknowledged --> Cleared: Clear
+  Listed --> Shown: MarkShown, sets shown_at once
+  Shown --> Expired: Warning 3 s, Error 5 s after shown_at, Expire
+  Listed --> Removed: RemoveSerial, a press
+  Shown --> Removed: RemoveSerial, a press
   Listed --> Cleared: Clear
+  Shown --> Cleared: Clear
   Expired --> [*]
   Removed --> [*]
   Cleared --> [*]
 ```
 
-**Entry lifecycle.** Time is passed in, so the log has no clock. A critical error is only marked acknowledged and stays until `Clear()`.
+**Entry lifecycle.** Time is passed in, so the log has no clock. An entry expires only after it has shown; a critical entry never expires and leaves on a press or `Clear()`.
 
 ```mermaid
 flowchart TD
   SP["Short press"] --> A["ErrorPanel::HandleShortPress<br/>log: short press, N active"]
-  A --> B["index = NextToView:<br/>most severe not acknowledged, first on tie"]
+  A --> B["index = log_.Top():<br/>most severe, then oldest"]
   B --> C{"index valid?"}
   C -- "no" --> CE["return ClearErrors"]
-  C -- "yes" --> D["log_.DismissAt(index)"]
-  D --> E{"NextToView still valid?"}
-  E -- "no" --> F["log_.Clear(), return ClearErrors"]
-  E -- "yes" --> G["view_.Show(next), return None"]
+  C -- "yes" --> D["log_.RemoveSerial(serial of index)"]
+  D --> E{"log empty?"}
+  E -- "yes" --> F["return ClearErrors"]
+  E -- "no" --> G["view_.Show(Top), return None"]
   LP["Long press"] --> H["log: long press, clearing all<br/>log_.Clear()<br/>return ClearErrors"]
   CE --> R["Navigator: RequestRestoration"]
   F --> R
   H --> R
-  ST["ErrorPanel::Update each pass"] --> V["ErrorView::Show(log, NextToView)<br/>returns early if log empty<br/>or revision and index unchanged"]
+  ST["ErrorPanel::Update each pass"] --> M["MarkShown(Top serial, now)"] --> V["ErrorView::Show(log, Top)<br/>returns early if log empty<br/>or revision and index unchanged"]
 ```
 
-Warnings that expire while the panel is open do not close it: `Show()` draws nothing for an empty log, so the panel stays on its last entry until a press.
+When the last entry expires while the panel is open, the navigator sees no active errors with the error panel shown and restores.

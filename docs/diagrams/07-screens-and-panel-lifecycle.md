@@ -59,7 +59,7 @@ sequenceDiagram
 | `OemOilPanel` | nothing | `OpenConfig` | restyle on theme change, apply dead-band setting, `AnimateTo` when gauge idle |
 | `KeyPanel` | nothing | `OpenConfig` | none. `SetState` logs `Key icon: green` or `red` |
 | `LockPanel` | nothing | `OpenConfig` | none |
-| `ErrorPanel` | `DismissAt` the shown entry; `ClearErrors` when none left | `Clear()` then `ClearErrors` | `ErrorView::Show`, redraws only on revision or index change |
+| `ErrorPanel` | `RemoveSerial` the shown entry; `ClearErrors` when none left | `Clear()` then `ClearErrors` | `ErrorView::Show`, redraws only on revision or index change |
 | `ConfigPanel` | `ConfigMenu::Next`, move wheel | `Activate` the row; `ExitConfig` on Exit | restyle wheel on theme change |
 
 ```mermaid

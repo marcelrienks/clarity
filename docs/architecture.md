@@ -199,13 +199,13 @@ The sender data is in `bosch_0261230482.h`, the board's divider and pull-up in `
 
 ## Errors
 
-`core::ErrorLog` is a bounded list (10 entries) of `ErrorInfo`: level (`Warning`, `Error`, `Critical`), `Fault` code, source (string literal), message (127 characters), timestamp and `acknowledged`.
+`core::ErrorLog` is a bounded list (10 entries) of `ErrorInfo`: level (`Warning`, `Error`, `Critical`), `Fault` code, source (string literal), message (127 characters), timestamp, a `serial` (unique per report, never 0) and when it first showed (`shown_at`).
 
 - Time is passed in, so the log has no clock.
 - When full, the least important entry (lowest severity, then oldest) is dropped, the new one included. A warning is rejected by a log full of errors.
-- Warnings expire after 10 s (`Expire(now)` runs every pass). `DismissAt()` removes a warning or error and only marks a critical error acknowledged; it stays until `Clear()`.
+- An entry expires by level from the moment it first shows, not from when it was reported (`MarkShown(serial, now)`, called by the error panel): a warning after 3 s, an error after 5 s, a critical entry never (Q-56). An entry that has not shown yet does not expire. `Expire(now)` runs every pass; `Report()` expires nothing. `RemoveSerial()` removes one entry at any level, which is what a press does (Q-57). `Top()` is the entry to show: the most severe, then the oldest.
 - `Revision()` changes with the contents, so `ErrorView` redraws only when needed.
-- Any entry, a warning included, brings up the error panel (`Navigator::Step()` with `errors_active`, after the splash). `ErrorPanel` reads the log directly and shows the most severe entry not yet acknowledged (the first on a tie). Short press views it: `DismissAt()` removes it (a critical error is only acknowledged), and when nothing unviewed is left the panel clears the log and returns `ClearErrors`, which restores. Long press clears all and restores. `ErrorView::Show()` redraws only when the log revision or the shown index changed and draws nothing for an empty log, so warnings that expire while the panel is open do not close it: it stays on its last entry until a press.
+- Any entry, a warning included, brings up the error panel (`Navigator::Step()` with `errors_active`, after the splash). `ErrorPanel` reads the log directly and shows `Top()`. Short press removes it with `RemoveSerial()` (a critical entry too) and shows the next; when the log is empty the panel returns `ClearErrors`, which restores. Long press clears all and restores. `ErrorView::Show()` redraws only when the log revision or the shown index changed and draws nothing for an empty log. When the log empties by expiry while the panel is shown, the navigator restores the user panel on that pass.
 - Who reports what:
 
 | Reporter | Level | Fault | Source | Through |

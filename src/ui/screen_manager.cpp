@@ -24,8 +24,6 @@ using clarity::core::PanelId;
     {
         case PanelId::Splash:
             return panel_names::SPLASH;
-        case PanelId::Oil:
-            return panel_names::OIL;
         case PanelId::Config:
             return panel_names::CONFIG;
         case PanelId::Error:
@@ -34,6 +32,16 @@ using clarity::core::PanelId;
             return panel_names::KEY;
         case PanelId::Lock:
             return panel_names::LOCK;
+        case PanelId::Oil:
+        case PanelId::Readout:
+        case PanelId::Pressure:
+        case PanelId::Temperature:
+        case PanelId::WarmUp:
+        case PanelId::Session:
+        case PanelId::Stopwatch:
+        case PanelId::LapTimer:
+            // Oil, and the v2.1 screens: they have no panel yet and are never loaded (core::IMPLEMENTED)
+            break;
     }
     return panel_names::OIL;
 }
@@ -221,6 +229,14 @@ Panel &ScreenManager::PanelFor(PanelId panel)
         case PanelId::Error:
             return error_;
         case PanelId::Oil:
+        case PanelId::Readout:
+        case PanelId::Pressure:
+        case PanelId::Temperature:
+        case PanelId::WarmUp:
+        case PanelId::Session:
+        case PanelId::Stopwatch:
+        case PanelId::LapTimer:
+            // Oil, and the v2.1 screens: they have no panel yet and are never loaded (core::IMPLEMENTED)
             break;
     }
     return oil_;

@@ -21,6 +21,13 @@ void test_panel_id_names_match_panel_classes()
     TEST_ASSERT_EQUAL_STRING("Error", ToString(PanelId::Error));
     TEST_ASSERT_EQUAL_STRING("Key", ToString(PanelId::Key));
     TEST_ASSERT_EQUAL_STRING("Lock", ToString(PanelId::Lock));
+    TEST_ASSERT_EQUAL_STRING("Readout", ToString(PanelId::Readout));
+    TEST_ASSERT_EQUAL_STRING("Pressure", ToString(PanelId::Pressure));
+    TEST_ASSERT_EQUAL_STRING("Temperature", ToString(PanelId::Temperature));
+    TEST_ASSERT_EQUAL_STRING("WarmUp", ToString(PanelId::WarmUp));
+    TEST_ASSERT_EQUAL_STRING("Session", ToString(PanelId::Session));
+    TEST_ASSERT_EQUAL_STRING("Stopwatch", ToString(PanelId::Stopwatch));
+    TEST_ASSERT_EQUAL_STRING("LapTimer", ToString(PanelId::LapTimer));
 }
 
 void test_theme_id_names_match_stored_values()

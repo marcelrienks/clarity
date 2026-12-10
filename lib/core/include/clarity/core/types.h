@@ -4,7 +4,8 @@
 
 namespace clarity::core
 {
-/// Every screen the device can show
+/// Every screen the device can show. New values are appended. Readout to LapTimer are the v2.1 screens: they are in
+/// the screen order (screen_set.h) and loaded only once their panel exists (IMPLEMENTED there)
 enum class PanelId : uint8_t
 {
     Splash,
@@ -12,7 +13,14 @@ enum class PanelId : uint8_t
     Config,
     Error,
     Key,
-    Lock
+    Lock,
+    Readout,
+    Pressure,
+    Temperature,
+    WarmUp,
+    Session,
+    Stopwatch,
+    LapTimer
 };
 
 /// Colour themes. Error is applied only while the error panel is shown
@@ -94,6 +102,20 @@ constexpr const char *ToString(PanelId id)
             return "Key";
         case PanelId::Lock:
             return "Lock";
+        case PanelId::Readout:
+            return "Readout";
+        case PanelId::Pressure:
+            return "Pressure";
+        case PanelId::Temperature:
+            return "Temperature";
+        case PanelId::WarmUp:
+            return "WarmUp";
+        case PanelId::Session:
+            return "Session";
+        case PanelId::Stopwatch:
+            return "Stopwatch";
+        case PanelId::LapTimer:
+            return "LapTimer";
     }
     return "Unknown";
 }

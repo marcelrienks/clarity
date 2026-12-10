@@ -184,6 +184,13 @@ class Navigator
             }
         }
 
+        // The errors went (expired) while the error panel is shown with nothing else pending: restore, so the panel
+        // does not sit on a stale entry
+        if (!splash_running && !errors_active && current_ == PanelId::Error && next.kind == Kind::None)
+        {
+            next = RequestRestoration();
+        }
+
         // Any pending error, including a warning, brings up the error panel once the splash is done
         if (!splash_running && errors_active && current_ != PanelId::Error)
         {

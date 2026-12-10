@@ -17,12 +17,11 @@ namespace clarity
  * @brief Shows the pending errors one at a time, most severe first
  *
  * @details A long-lived Panel over one ErrorView. It reads the application's ErrorLog directly (no copy):
- * Update() picks the most severe entry that has not been viewed and the view redraws only when the log's
- * revision or that entry changed.
+ * Update() shows ErrorLog::Top() (most severe, then oldest), marks it shown so its expiry starts, and the
+ * view redraws only when the log's revision or that entry changed.
  *
- * A short press views the shown error and moves on: warnings and errors leave the log, a critical error is
- * marked acknowledged and stays until the log is cleared (ErrorLog::DismissAt). Viewing the last one clears the
- * log and returns ClearErrors (Q-12 decides whether that stays); a long press clears everything at once. The
+ * A short press removes the shown error from the log at any level (Q-57) and shows the next one. Removing the
+ * last one returns ClearErrors; a long press clears everything at once. The
  * screen manager then restores the panel that was shown before.
  */
 class ErrorPanel : public Panel
@@ -40,9 +39,6 @@ class ErrorPanel : public Panel
     void Build(lv_obj_t *screen, Theme &theme) override;
 
   private:
-    /// The most severe entry not yet viewed (the first of them on a tie); Count() when there is none
-    std::size_t NextToView() const;
-
     clarity::core::NavIntent HandleShortPress();
     clarity::core::NavIntent HandleLongPress();
 

@@ -390,6 +390,14 @@ void test_clearing_the_errors_restores_the_user_panel()
     TEST_ASSERT_TRUE(Has(s, NavEventKind::RestoringToUserPanel));
 }
 
+void test_errors_expiring_while_the_error_panel_is_shown_restore_the_user_panel()
+{
+    Navigator nav = OnError();
+    const NavStep s = nav.Step(kNone, false, false); // no intent: the log emptied by expiry
+    ExpectLoad(PanelId::Oil, s);
+    TEST_ASSERT_TRUE(Has(s, NavEventKind::RestoringToUserPanel));
+}
+
 void test_key_and_lock_changes_during_the_error_panel_are_acted_on_when_it_is_left()
 {
     Navigator nav = OnError();
@@ -558,6 +566,7 @@ int main(int, char **)
     RUN_TEST(test_errors_load_the_error_panel_over_any_override);
     RUN_TEST(test_the_error_panel_loads_once_while_errors_stay);
     RUN_TEST(test_clearing_the_errors_restores_the_user_panel);
+    RUN_TEST(test_errors_expiring_while_the_error_panel_is_shown_restore_the_user_panel);
     RUN_TEST(test_key_and_lock_changes_during_the_error_panel_are_acted_on_when_it_is_left);
     RUN_TEST(test_restoration_to_a_still_active_override_when_an_override_was_behind_the_error);
     RUN_TEST(test_an_override_that_cleared_during_the_error_panel_is_not_restored);

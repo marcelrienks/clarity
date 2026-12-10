@@ -31,9 +31,9 @@ If key or lock is already active at power-on, that panel shows directly, with no
 ## 4. Errors
 
 1. An error or warning is reported (for example an open sender, a failed save, or the debug button). Once the splash is done, the Error panel takes over, with the Error theme. It shows `errors: N`, the level (`CRIT`, `ERR` or `WARN`), the source, the message and the hint `short: next, long: exit`, most severe first.
-2. Short press: view the current error and show the next. After the last one, the log clears and the previous panel returns. A critical error is marked acknowledged and stays listed until cleared.
+2. Short press: remove the current error, a critical one too, and show the next. After the last one the previous panel returns.
 3. Long press: clear all errors and restore (the on-screen hint says "exit").
-4. A warning removes itself from the log after 10 s; the panel stays up until a press.
+4. An error removes itself from the log once it has been shown: a warning after 3 s, an error after 5 s. A critical error stays until a press. When the last one goes, the previous panel returns.
 5. On restore, the highest active override shows (key, then lock), otherwise the Oil panel, and the theme follows the lights line.
 
 ## 5. Configuration

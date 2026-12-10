@@ -27,7 +27,7 @@ sequenceDiagram
     L->>E: ReportDebugErrors: warning, error, critical
   end
   L->>E: test_inject::Poll may ReportError
-  L->>E: Expire(now) drops warnings older than 10 s
+  L->>E: Expire(now) drops shown warnings (3 s) and errors (5 s)
   L->>O: Update(now): sample both sensors
   L->>SM: Apply(vehicle, errors_.HasActive())
   SM->>NAV: Step(vehicle, errors_active, PanelFinished)

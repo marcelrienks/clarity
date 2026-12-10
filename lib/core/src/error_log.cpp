@@ -12,13 +12,16 @@ const ErrorInfo EMPTY_INFO{};
 
 bool ErrorLog::Report(uint32_t now, ErrorLevel level, Fault fault, const char *source, const char *fmt, ...)
 {
-    Expire(now);
-
     ErrorInfo incoming;
     incoming.level = level;
     incoming.fault = fault;
     incoming.source = source;
     incoming.timestamp = now;
+    incoming.serial = next_serial_++;
+    if (next_serial_ == 0)
+    {
+        next_serial_ = 1;
+    }
     if (fmt != nullptr)
     {
         va_list args;
@@ -55,21 +58,47 @@ const ErrorInfo &ErrorLog::At(size_t index) const noexcept
     return index < count_ ? ring_[index] : EMPTY_INFO;
 }
 
-void ErrorLog::DismissAt(size_t index) noexcept
+size_t ErrorLog::Top() const noexcept
 {
-    if (index >= count_)
+    size_t best = count_;
+    for (size_t i = 0; i < count_; ++i)
     {
-        return;
+        // Strictly more severe wins, so on a tie the first in report order (the oldest) stays
+        if (best == count_ || ring_[i].level > ring_[best].level)
+        {
+            best = i;
+        }
     }
-    if (ring_[index].level == ErrorLevel::Critical)
+    return best;
+}
+
+void ErrorLog::MarkShown(uint32_t serial, uint32_t now) noexcept
+{
+    for (size_t i = 0; i < count_; ++i)
     {
-        ring_[index].acknowledged = true;
+        if (ring_[i].serial == serial)
+        {
+            if (!ring_[i].shown)
+            {
+                ring_[i].shown = true;
+                ring_[i].shown_at = now;
+            }
+            return;
+        }
     }
-    else
+}
+
+void ErrorLog::RemoveSerial(uint32_t serial) noexcept
+{
+    for (size_t i = 0; i < count_; ++i)
     {
-        RemoveAt(index);
+        if (ring_[i].serial == serial)
+        {
+            RemoveAt(i);
+            ++revision_;
+            return;
+        }
     }
-    ++revision_;
 }
 
 void ErrorLog::Clear() noexcept
@@ -88,8 +117,17 @@ void ErrorLog::Expire(uint32_t now) noexcept
     size_t i = 0;
     while (i < count_)
     {
-        if (ring_[i].level == ErrorLevel::Warning &&
-            static_cast<uint32_t>(now - ring_[i].timestamp) > WARNING_EXPIRY_MS)
+        const ErrorInfo &entry = ring_[i];
+        uint32_t limit = 0; // 0: never
+        if (entry.level == ErrorLevel::Warning)
+        {
+            limit = WARNING_EXPIRY_MS;
+        }
+        else if (entry.level == ErrorLevel::Error)
+        {
+            limit = ERROR_EXPIRY_MS;
+        }
+        if (entry.shown && limit != 0 && static_cast<uint32_t>(now - entry.shown_at) >= limit)
         {
             RemoveAt(i);
             removed = true;
