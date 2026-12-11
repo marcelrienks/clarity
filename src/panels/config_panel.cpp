@@ -58,6 +58,9 @@ void ConfigPanel::Build(lv_obj_t *screen, Theme &theme)
 
     view_hint_ = BuildNotificationHint(view_card_, ui_strings::config_ui::VIEW_HINT, theme.Colors());
 
+    // Last, so the ring is drawn over the menu and the card
+    BuildRing(theme.Colors());
+
     OnModeChanged(Mode());
 }
 
@@ -92,8 +95,12 @@ void ConfigPanel::OnExit()
 /// Follows a theme change while the panel is open. Otherwise static: updates are driven by button presses.
 void ConfigPanel::Update(uint32_t now)
 {
-    (void)now;
-    if (screen_ && theme_->Active() != styled_theme_)
+    if (!screen_)
+    {
+        return;
+    }
+    UpdateRing(now, theme_->Colors(), theme_->Active() != styled_theme_);
+    if (theme_->Active() != styled_theme_)
     {
         ApplyMenuBackground();
         wheel_.Restyle(theme_->Colors());

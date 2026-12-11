@@ -16,11 +16,13 @@ steps:
       control: pressed
       value: 1
   - wait-serial: '[T] Button: long'
+  - wait-serial: '[T] Mode ring: flash'
   - wait-serial: '[T] Screen: no actions'
   - set-control:
       part-id: btn1
       control: pressed
       value: 0
+  - wait-serial: '[T] Mode ring: flash ended'
   - delay: 500ms
 
   # Short press: Config, the next screen
@@ -43,6 +45,7 @@ steps:
       control: pressed
       value: 1
   - wait-serial: '[T] Button: long'
+  - wait-serial: '[T] Mode ring: active'
   - wait-serial: '[T] Screen: active'
   - set-control:
       part-id: btn1

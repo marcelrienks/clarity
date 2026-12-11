@@ -31,7 +31,7 @@ With the default settings a v2.1 device in the Cluster mount shows what v2 shows
 
 ## Status
 
-Planned and specified, started 2026-12-07 on branch `v2.1` (from `v2` at `ad0312d`). Product reviews on 2026-12-07 and 2026-12-08, plan reviews on 2026-12-08 (Q-47 to Q-51) and 2026-12-09 (Q-52 to Q-57; Q-53 supersedes Q-49, Q-56 supersedes Q-47), and the docs completion of 2026-12-10 (Q-58, Q-59, Q-34 amended). Every product decision is agreed except Q-30 (when a session resets), which is deferred until the core of v2.1 is complete. Agreed decisions are in [../decisions.md](../decisions.md). Phase 0 is done: the Wokwi spike (V-31) and the architecture (V-00), both 2026-12-10. No firmware is implemented. Done so far: V-01 to V-04. Next: V-05.
+Planned and specified, started 2026-12-07 on branch `v2.1` (from `v2` at `ad0312d`). Product reviews on 2026-12-07 and 2026-12-08, plan reviews on 2026-12-08 (Q-47 to Q-51) and 2026-12-09 (Q-52 to Q-57; Q-53 supersedes Q-49, Q-56 supersedes Q-47), and the docs completion of 2026-12-10 (Q-58, Q-59, Q-34 amended). Every product decision is agreed except Q-30 (when a session resets), which is deferred until the core of v2.1 is complete. Agreed decisions are in [../decisions.md](../decisions.md). Phase 0 is done: the Wokwi spike (V-31) and the architecture (V-00), both 2026-12-10. No firmware is implemented. Done so far: V-01 to V-05 (V-05's by-eye ring check is open, see plan.md). Next: V-30.
 
 v2 is not merged yet. Its hardware checks (#57 to #63) are still open. `v2.1` should be rebased onto `v2` whenever `v2` changes, and should not merge before `v2` does.
 

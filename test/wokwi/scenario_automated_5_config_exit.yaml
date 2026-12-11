@@ -44,6 +44,7 @@ steps:
       value: 1
   # Long press fires while held, so wait before releasing
   - wait-serial: '[T] Button: long'
+  - wait-serial: '[T] Mode ring: active'
   - wait-serial: '[T] Screen: active'
   - set-control:
       part-id: btn1
@@ -135,6 +136,7 @@ steps:
   # Long press fires while held, so wait before releasing
   - wait-serial: '[T] Button: long'
   - wait-serial: '[T] ConfigPanel: Executing exit function'
+  - wait-serial: '[T] Mode ring: off'
   - wait-serial: '[T] Screen: view'
   - set-control:
       part-id: btn1

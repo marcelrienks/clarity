@@ -22,6 +22,9 @@ void OemOilPanel::Build(lv_obj_t *screen, Theme &theme)
 
     // Built with the applied theme's colours: Update() restyles only when it changes
     last_theme_ = theme.Active();
+
+    // Last, so the ring is drawn over the gauge arcs
+    BuildRing(theme.Colors());
 }
 
 void OemOilPanel::OnExit()
@@ -30,7 +33,7 @@ void OemOilPanel::OnExit()
     theme_ = nullptr;
 }
 
-void OemOilPanel::Update(uint32_t /*now*/)
+void OemOilPanel::Update(uint32_t now)
 {
     if (!screen_)
     {
@@ -39,7 +42,9 @@ void OemOilPanel::Update(uint32_t /*now*/)
 
     // The shared styles follow a theme change by themselves (Theme::Apply()); the needle, icon and pivot
     // colours are set locally
-    if (theme_->Active() != last_theme_)
+    const bool theme_changed = theme_->Active() != last_theme_;
+    UpdateRing(now, theme_->Colors(), theme_changed);
+    if (theme_changed)
     {
         last_theme_ = theme_->Active();
         pressure_gauge_.Restyle(theme_->Colors());

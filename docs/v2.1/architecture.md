@@ -382,7 +382,7 @@ class ScreenPanel : public Panel
 };
 ```
 
-- **Mode ring** (`ModeRing`, `src/ui`): one LVGL object per panel, a circle with a 4 px border at radius 116 to 120 px and a transparent background, drawn last so it is on top. Accent colour while active, grey during the no-actions flash, hidden in view mode. `Update(now)` ends the flash. No `lv_arc` needed.
+- **Mode ring** (`ModeRing`, `src/ui`): 32 short `lv_line` segments (4 px, radius 116 to 120 px) drawn last so they are on top, not one circle object: LVGL redraws a changed object's whole box, so a full-size ring redraws the whole display. Accent colour while active, grey during the no-actions flash, hidden in view mode. `Update(now)` ends the flash. The state and its `[T] Mode ring: ...` logs run in every build; the Wokwi test envs define `CLARITY_TEST_NO_MODE_RING` and draw nothing (the sim is too slow to redraw Oil with it).
 - A mode change does not reload the panel. Each screen with actions builds both its view layer and its active layer in `Build()` and `OnModeChanged()` toggles `LV_OBJ_FLAG_HIDDEN`, so rule 1 (only `Exit()` deletes) holds. For Config the view layer is the card (gear icon, `SETTINGS`, `long: open`) and the active layer is the v2 menu wheel.
 - Numbers go through `ValueLabel` (`src/ui`): it formats with `format.h` into a fixed buffer, compares the text with what is drawn, and redraws only on a change. It applies the danger colour from the thresholds and shows `--` for no value and for an implausible one (Q-48).
 - Theme changes are applied in `Update()` when the theme id changed, as `OemOilPanel` does in v2.

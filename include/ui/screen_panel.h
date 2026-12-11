@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "clarity/core/navigator.h"
+#include "ui/mode_ring.h"
 #include "ui/panel.h"
 
 namespace clarity
@@ -31,6 +32,7 @@ class ScreenPanel : public Panel
         mode_ = mode;
         if (screen_)
         {
+            ring_.SetActive(mode == clarity::core::ScreenMode::Active);
             OnModeChanged(mode);
         }
     }
@@ -40,10 +42,10 @@ class ScreenPanel : public Panel
         return mode_;
     }
 
-    /// A long press on a screen without actions. The mode ring flash arrives with the ring widget (V-05)
-    virtual void FlashNoActions(uint32_t now)
+    /// A long press on a screen without actions: the mode ring flashes grey for 500 ms
+    void FlashNoActions(uint32_t now)
     {
-        (void)now;
+        ring_.Flash(now);
     }
 
     /// A press handed over while the screen is active. Only screens with actions are ever active
@@ -62,6 +64,24 @@ class ScreenPanel : public Panel
     }
 
   protected:
+    /// Creates the mode ring, on top of everything built so far: call last in Build(), which also sets it for the
+    /// current mode
+    void BuildRing(const Palette &colors)
+    {
+        ring_.Build(screen_, colors);
+        ring_.SetActive(mode_ == clarity::core::ScreenMode::Active);
+    }
+
+    /// Call every pass from Update(): ends the flash, follows a theme change
+    void UpdateRing(uint32_t now, const Palette &colors, bool theme_changed)
+    {
+        if (theme_changed)
+        {
+            ring_.Restyle(colors);
+        }
+        ring_.Update(now);
+    }
+
     /// Show or hide the layer for the mode. Also call it at the end of Build()
     virtual void OnModeChanged(clarity::core::ScreenMode mode)
     {
@@ -69,6 +89,7 @@ class ScreenPanel : public Panel
     }
 
   private:
+    ModeRing ring_;
     clarity::core::ScreenMode mode_ = clarity::core::ScreenMode::View;
 };
 

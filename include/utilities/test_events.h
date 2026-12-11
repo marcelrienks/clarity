@@ -35,6 +35,11 @@ inline constexpr char SCREEN_NEXT[] = "Screen: next";
 inline constexpr char SCREEN_ACTIVE[] = "Screen: active";
 inline constexpr char SCREEN_VIEW[] = "Screen: view";
 inline constexpr char SCREEN_NO_ACTIONS[] = "Screen: no actions";
+// Mode ring state, logged whether or not it is drawn (the Wokwi builds leave it undrawn: CLARITY_TEST_NO_MODE_RING)
+inline constexpr char MODE_RING_ACTIVE[] = "Mode ring: active";
+inline constexpr char MODE_RING_OFF[] = "Mode ring: off";
+inline constexpr char MODE_RING_FLASH[] = "Mode ring: flash";
+inline constexpr char MODE_RING_FLASH_ENDED[] = "Mode ring: flash ended";
 inline constexpr char OVERRIDE_DISMISSED[] = "Override dismissed: %s";
 inline constexpr char NOTIFICATIONS_DISMISSED_ALL[] = "Notifications: dismissed all";
 inline constexpr char SPLASH_SKIPPED[] = "Splash: skipped";
