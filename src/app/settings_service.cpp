@@ -21,10 +21,10 @@ void SettingsService::Begin()
         clarity::ReportError(errors_, clarity::core::ErrorLevel::Warning, clarity::core::Fault::NvsUnavailable,
                              "Settings", "Storage unavailable - using default settings, changes are not saved");
     }
-#ifdef CLARITY_TEST_SEED_INVALID_PANEL
-    // Test only: store a removed panel name as the default panel
-    store_.PutString(clarity::core::settings_keys::SYSTEM, clarity::core::settings_keys::DEFAULT_PANEL,
-                     "DiagnosticPanel");
+#ifdef CLARITY_TEST_SEED_INVALID_SETTING
+    // Test only: store a long press time that is not on the option list. Not the brightness: the first-boot
+    // migration drops that key, so the seed would be gone before the load
+    store_.PutInt32(clarity::core::settings_keys::BUTTON, clarity::core::settings_keys::LONG_PRESS, 1234);
 #endif
     LoadAndReport("loaded");
     revision_ = 1;

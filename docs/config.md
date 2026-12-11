@@ -22,7 +22,6 @@ Config is the last screen: a short press on Oil goes to it, a long press activat
 | | Calibration Scale | as pressure | 1.00 | Multiplies the reading |
 | | Dead-band (%) | 1, 3, 5 | 3 | Smallest change that moves the needle |
 | Splash Scr. | Duration | 1500ms, 1750ms, 2000ms, 2500ms | 1500ms | Splash time: fade in, 500 ms hold, fade out, plus a 200 ms blank pause |
-| System | Default Panel | Oil, Config | Oil | No effect since v2.1: the device always starts on the first screen (Oil). The row goes in V-04 |
 | | Show Splash | true, false (toggles in place) | true | Splash at boot |
 
 The main menu (title `Configuration`) lists the sections in this order, then About and Exit. Section menus show rows as `Label: value`; option lists are titled with the field label and mark the current value with `> ` (others are indented). About (title `About`) shows `Version: <git describe>` and `Build: release`, `debug` or `wokwi` (read-only). Show Splash lists `true` then `false`. The menu wheel shows five rows with the hint `Short: Next | Long: Select`. Each section menu, option list and About ends with Back. Back from an option list goes to its section menu; Back from a section goes to the main menu.
@@ -39,7 +38,7 @@ Settings live in NVS. A namespace is `cfg_` plus the section name, cut to 15 cha
 
 | Namespace | Keys (type) |
 |---|---|
-| `cfg_system` | `default_panel` (string: `OemOilPanel` or `ConfigPanel`), `show_splash` (bool) |
+| `cfg_system` | `show_splash` (bool). The v2 `default_panel` key is no longer read; it stays in storage |
 | `cfg_style_manag` | `brightness` (int) |
 | `cfg_oil_pressur` | `unit` (string), `update_rate` (int), `offset` (float), `scale` (float), `deadband` (int) |
 | `cfg_oil_tempera` | `unit` (string), `update_rate` (int), `offset` (float), `scale` (float), `deadband` (int) |
@@ -47,7 +46,7 @@ Settings live in NVS. A namespace is `cfg_` plus the section name, cut to 15 cha
 | `cfg_splash_pane` | `duration` (string, for example `"1500"`) |
 | `cfg_meta` | `schema` (int, currently 1) |
 
-- A missing key keeps its default. A stored value that is not one of the allowed options is replaced by the default on load (`[T] Invalid stored setting replaced by default`). A stored default panel that is no longer allowed (for example `DiagnosticPanel`) falls back to Oil.
+- A missing key keeps its default. A stored value that is not one of the allowed options is replaced by the default on load (`[T] Invalid stored setting replaced by default`).
 - The old `system.update_rate` and a stored `theme` are no longer read. The theme follows the lights signal (Q-05).
 - Migration 1 (Q-15, Q-16) removes the stored values of the settings that never took effect before (sensor rate, offset, scale and dead-band, debounce, brightness, `system.update_rate`) once, so they start at their defaults. It runs again on the next boot if a write failed.
 - A failed NVS write reports a "Settings" warning (`Saving settings failed - changes are lost on reboot`) to the error panel. An NVS erase at boot reports `Storage was erased - settings reset to defaults`; an NVS that cannot start reports `Storage unavailable - using default settings, changes are not saved`.

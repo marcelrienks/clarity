@@ -34,7 +34,7 @@ Wokwi cuts a session at 5 minutes of wall-clock time and the simulator is slow, 
 | 3 | `3_theme_lights` | `test-wokwi` | Theme follows the lights signal, also inside Config; the Display section holds only Brightness |
 | 4 | `4_config_sections` | `test-wokwi` | Splash skip during the fade-in; Config reached by a short press (next screen) and activated by a long press; main menu, section, option list |
 | 5 | `5_config_exit` | `test-wokwi` | Splash skip during the fade-out; walk the main menu to Exit, which returns Config to view mode (`Screen: view`) |
-| 6 | `6_error_release` | `test-wokwi-release` | Invalid stored default panel falls back; injected error, then a short press on the only error restores (a release-only lock-up regression) and Config still opens |
+| 6 | `6_error_release` | `test-wokwi-release` | Invalid stored setting falls back; injected error, then a short press on the only error restores (a release-only lock-up regression) and Config still opens |
 | 7 | `7_splash_interrupt_splash` | `test-wokwi-splash` | Splash destroyed mid fade-in; the UI keeps running and Config opens (LVGL asserts on) |
 | 8 | `8_init_failure_failinit` | `test-wokwi-failinit` | Failed init restarts twice (10 s each), the third failed start stays on the fault screen (`BootGuard`, state in RTC memory) |
 | 9 | `9_deadband_save` | `test-wokwi` | Saving the dead-band setting raises no error: `Settings: applied`, and Config still answers a press |
@@ -114,12 +114,12 @@ All firmware envs extend `esp32_base` (espressif32 8.0.0, board `nodemcu-32s`, A
 | `debug-upload` | `INVERT`, `CLARITY_DEBUG`, log level 3, `-Og` | Debug build for the real device (debug error button on GPIO 34) |
 | `debug-local` | `CLARITY_DEBUG`, `TEST_LOGS`, `WOKWI_EMULATOR`, log level 5, `-Og` | The scenarios with full logs, for debugging; used by `wokwi.toml` |
 | `test-wokwi` | `CLARITY_DEBUG`, `TEST_LOGS`, `WOKWI_EMULATOR`, log level 0, `-Og` | Default scenario build. Only `[T]` lines on serial |
-| `test-wokwi-release` | `TEST_LOGS`, `WOKWI_EMULATOR`, log level 0, `CLARITY_TEST_INJECT_ERROR`, `CLARITY_TEST_SEED_INVALID_PANEL`, `-Os` | Release-like (no `CLARITY_DEBUG`). Defects that only show without it |
+| `test-wokwi-release` | `TEST_LOGS`, `WOKWI_EMULATOR`, log level 0, `CLARITY_TEST_INJECT_ERROR`, `CLARITY_TEST_SEED_INVALID_SETTING`, `-Os` | Release-like (no `CLARITY_DEBUG`). Defects that only show without it |
 | `test-wokwi-splash` | `CLARITY_DEBUG`, `TEST_LOGS`, `WOKWI_EMULATOR`, log level 0, `CLARITY_TEST_SPLASH_INTERRUPT`, `-Og` | Destroys the splash halfway through its fade-in |
 | `test-wokwi-failinit` | `TEST_LOGS`, `WOKWI_EMULATOR`, log level 0, `CLARITY_TEST_FAIL_INIT`, `-Os` | `App::Begin()` always fails (F02) |
 | `native` | `-Werror`, ASan, UBSan, Unity 2.6.1 | Host tests; no Arduino or LVGL |
 
-Test-only flags: `CLARITY_TEST_FAIL_INIT` (fail in `App::Begin()` before the display starts), `CLARITY_TEST_SPLASH_INTERRUPT` (`SplashPanel` ends itself at half of its fade-in), `CLARITY_TEST_SEED_INVALID_PANEL` (`SettingsService::Begin()` stores the removed `DiagnosticPanel` as the default panel before loading), `CLARITY_TEST_INJECT_ERROR`. `INVERT` is panel colour inversion for the real module. `TEST_LOGS` compiles in `log_t`.
+Test-only flags: `CLARITY_TEST_FAIL_INIT` (fail in `App::Begin()` before the display starts), `CLARITY_TEST_SPLASH_INTERRUPT` (`SplashPanel` ends itself at half of its fade-in), `CLARITY_TEST_SEED_INVALID_SETTING` (`SettingsService::Begin()` stores a long press time of 1234 ms, not on the option list, before loading), `CLARITY_TEST_INJECT_ERROR`. `INVERT` is panel colour inversion for the real module. `TEST_LOGS` compiles in `log_t`.
 
 `CLARITY_TEST_INJECT_ERROR` reports one error (source `TestInject`) on each rising edge of GPIO 34 (`test_inject.cpp`, armed with `[T] Test error injection armed`), the pin the debug error button uses; a held button is not an edge. It cannot be combined with `CLARITY_DEBUG` (a `#error` stops the build). A `CLARITY_DEBUG` build's button reports three errors per edge instead (`[T] Test: debug errors reported`). Serial input is not an option: the backlight owns GPIO 3 (UART0 RX).
 

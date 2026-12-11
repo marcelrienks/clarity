@@ -23,7 +23,6 @@ inline constexpr const char *SPLASH = "cfg_splash_pane";
 inline constexpr const char *STYLE = "cfg_style_manag";
 inline constexpr const char *META = "cfg_meta";
 
-inline constexpr const char *DEFAULT_PANEL = "default_panel"; ///< string
 inline constexpr const char *UPDATE_RATE = "update_rate";     ///< int; system: removed (Q-16), sensors: sample rate
 inline constexpr const char *SHOW_SPLASH = "show_splash";     ///< bool
 inline constexpr const char *BRIGHTNESS = "brightness";       ///< int
@@ -37,10 +36,6 @@ inline constexpr const char *LONG_PRESS = "long_press_ms"; ///< int
 inline constexpr const char *DURATION = "duration";        ///< string, e.g. "1500"
 inline constexpr const char *SCHEMA = "schema";            ///< int, in META
 
-/// Stored panel names: the legacy class names
-inline constexpr const char *PANEL_OIL = "OemOilPanel";
-inline constexpr const char *PANEL_CONFIG = "ConfigPanel";
-
 inline constexpr int32_t CURRENT_SCHEMA = 1;
 } // namespace settings_keys
 
@@ -49,7 +44,7 @@ static_assert(FitsKeyLimit(settings_keys::SYSTEM) && FitsKeyLimit(settings_keys:
                   FitsKeyLimit(settings_keys::SPLASH) && FitsKeyLimit(settings_keys::STYLE) &&
                   FitsKeyLimit(settings_keys::META),
               "every settings namespace must fit the 15 character NVS limit");
-static_assert(FitsKeyLimit(settings_keys::DEFAULT_PANEL) && FitsKeyLimit(settings_keys::UPDATE_RATE) &&
+static_assert(FitsKeyLimit(settings_keys::UPDATE_RATE) &&
                   FitsKeyLimit(settings_keys::SHOW_SPLASH) && FitsKeyLimit(settings_keys::BRIGHTNESS) &&
                   FitsKeyLimit(settings_keys::UNIT) && FitsKeyLimit(settings_keys::OFFSET) &&
                   FitsKeyLimit(settings_keys::SCALE) && FitsKeyLimit(settings_keys::DEADBAND) &&
@@ -84,22 +79,7 @@ class SettingsStore
         Settings s;
         using namespace settings_keys;
 
-        // system
-        {
-            char buf[24];
-            if (kv_.GetString(SYSTEM, DEFAULT_PANEL, buf, sizeof(buf)))
-            {
-                PanelId p = s.default_panel;
-                if (ParsePanel(buf, p))
-                {
-                    s.default_panel = p;
-                }
-                else
-                {
-                    Rewrite(r, kv_.PutString(SYSTEM, DEFAULT_PANEL, PanelName(s.default_panel)));
-                }
-            }
-        }
+        // system (the v2 `default_panel` key is no longer read, Q-43; it is left in storage)
         LoadBool(SYSTEM, SHOW_SPLASH, s.show_splash);
         LoadChoice(STYLE, BRIGHTNESS, s.brightness_pct, setting_options::BRIGHTNESS_PCT, r);
 
@@ -147,8 +127,6 @@ class SettingsStore
     {
         using namespace settings_keys;
         bool ok = true;
-        ok &= SaveField(saved_.default_panel, s.default_panel,
-                        [&] { return kv_.PutString(SYSTEM, DEFAULT_PANEL, PanelName(s.default_panel)); });
         ok &= SaveField(saved_.show_splash, s.show_splash,
                         [&] { return kv_.PutBool(SYSTEM, SHOW_SPLASH, s.show_splash); });
         ok &= SaveField(saved_.brightness_pct, s.brightness_pct,
@@ -345,27 +323,6 @@ class SettingsStore
     }
 
     // ---- enum <-> stored string ----
-
-    static const char *PanelName(PanelId p) noexcept
-    {
-        return p == PanelId::Config ? settings_keys::PANEL_CONFIG : settings_keys::PANEL_OIL;
-    }
-
-    /// Only the offered panels parse; the legacy DiagnosticPanel is rejected
-    static bool ParsePanel(const char *s, PanelId &out) noexcept
-    {
-        if (std::strcmp(s, settings_keys::PANEL_OIL) == 0)
-        {
-            out = PanelId::Oil;
-            return true;
-        }
-        if (std::strcmp(s, settings_keys::PANEL_CONFIG) == 0)
-        {
-            out = PanelId::Config;
-            return true;
-        }
-        return false;
-    }
 
     static const char *UnitName(PressureUnit u) noexcept
     {

@@ -160,10 +160,9 @@ void test_a_toggle_flips_without_opening_a_list()
     s.show_splash = true;
     menu.Reset(s);
     Enter(menu, s, kSystem);
-    TEST_ASSERT_EQUAL_STRING("Default Panel: Oil", Label(menu, 0).c_str());
-    TEST_ASSERT_EQUAL_STRING("Show Splash: true", Label(menu, 1).c_str());
+    TEST_ASSERT_EQUAL_STRING("Show Splash: true", Label(menu, 0).c_str());
 
-    MenuAction a = Enter(menu, s, 1);
+    MenuAction a = Enter(menu, s, 0);
     TEST_ASSERT_EQUAL(MenuActionKind::Toggle, a.kind);
     TEST_ASSERT_EQUAL(MenuLevel::Section, menu.Level());
     TEST_ASSERT_EQUAL_UINT32(1, a.option); // index 0 is true, so the flip is index 1 (false)
@@ -172,7 +171,7 @@ void test_a_toggle_flips_without_opening_a_list()
     menu.Refresh(s);
     TEST_ASSERT_EQUAL_UINT32(0, menu.Selected());
 
-    a = Enter(menu, s, 1);
+    a = Enter(menu, s, 0);
     TEST_ASSERT_EQUAL_UINT32(0, a.option);
     TEST_ASSERT_TRUE(a.field->set(s, a.option));
     TEST_ASSERT_TRUE(s.show_splash);

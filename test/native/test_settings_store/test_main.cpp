@@ -58,7 +58,6 @@ void test_fresh_device_loads_defaults_and_records_schema()
     TEST_ASSERT_TRUE(r.migrated);
     TEST_ASSERT_FALSE(r.write_failed);
     TEST_ASSERT_EQUAL_UINT8(0, r.rewritten);
-    TEST_ASSERT_TRUE(s.default_panel == PanelId::Oil);
     TEST_ASSERT_TRUE(s.show_splash);
     TEST_ASSERT_EQUAL_UINT8(100, s.brightness_pct);
     TEST_ASSERT_EQUAL_UINT16(50, s.debounce_ms);
@@ -80,7 +79,6 @@ void test_legacy_device_live_settings_load_identically()
     FillLegacyDevice(kv);
     SettingsStore store(kv);
     const Settings s = store.Load();
-    TEST_ASSERT_TRUE(s.default_panel == PanelId::Config);
     TEST_ASSERT_FALSE(s.show_splash);
     TEST_ASSERT_TRUE(s.pressure.unit == PressureUnit::Psi);
     TEST_ASSERT_TRUE(s.temperature.unit == TemperatureUnit::Fahrenheit);
@@ -154,8 +152,7 @@ void test_invalid_values_fall_back_and_are_rewritten()
 {
     InMemoryKeyValueStore kv;
     MarkMigrated(kv);
-    kv.PutString("cfg_system", "default_panel", "DiagnosticPanel"); // a removed panel name
-    kv.PutInt32("cfg_style_manag", "brightness", 55);               // not on the 10 step list
+    kv.PutInt32("cfg_style_manag", "brightness", 55); // not on the 10 step list
     kv.PutString("cfg_oil_pressur", "unit", "Furlongs");
     kv.PutInt32("cfg_oil_pressur", "update_rate", 123);
     kv.PutFloat("cfg_oil_pressur", "offset", 99.0f);
@@ -165,9 +162,8 @@ void test_invalid_values_fall_back_and_are_rewritten()
     SettingsStore store(kv);
     SettingsLoadReport r;
     const Settings s = store.Load(&r);
-    TEST_ASSERT_EQUAL_UINT8(7, r.rewritten);
+    TEST_ASSERT_EQUAL_UINT8(6, r.rewritten);
     TEST_ASSERT_FALSE(r.write_failed);
-    TEST_ASSERT_TRUE(s.default_panel == PanelId::Oil);
     TEST_ASSERT_EQUAL_UINT8(100, s.brightness_pct);
     TEST_ASSERT_TRUE(s.pressure.unit == PressureUnit::Bar);
     TEST_ASSERT_EQUAL_UINT16(500, s.pressure.sample_ms);
@@ -179,10 +175,29 @@ void test_invalid_values_fall_back_and_are_rewritten()
     store.Load(&r);
     TEST_ASSERT_EQUAL_UINT8(0, r.rewritten);
     char buf[16];
-    TEST_ASSERT_TRUE(kv.GetString("cfg_system", "default_panel", buf, sizeof(buf)));
-    TEST_ASSERT_EQUAL_STRING("OemOilPanel", buf);
     TEST_ASSERT_TRUE(kv.GetString("cfg_splash_pane", "duration", buf, sizeof(buf)));
     TEST_ASSERT_EQUAL_STRING("1500", buf);
+}
+
+/// V-04 (Q-43): a v2 store holds `default_panel`; it is no longer read, rewritten or removed
+void test_a_v2_default_panel_is_ignored_and_left_in_place()
+{
+    const char *stored[] = {"ConfigPanel", "OemOilPanel", "DiagnosticPanel"};
+    for (const char *name : stored)
+    {
+        InMemoryKeyValueStore kv;
+        MarkMigrated(kv);
+        kv.PutString("cfg_system", "default_panel", name);
+        SettingsStore store(kv);
+        SettingsLoadReport r;
+        const Settings s = store.Load(&r);
+        TEST_ASSERT_EQUAL_UINT8_MESSAGE(0, r.rewritten, name);
+        TEST_ASSERT_TRUE_MESSAGE(s == Settings{}, name);
+        TEST_ASSERT_TRUE_MESSAGE(store.Save(s), name);
+        char buf[24];
+        TEST_ASSERT_TRUE_MESSAGE(kv.GetString("cfg_system", "default_panel", buf, sizeof(buf)), name);
+        TEST_ASSERT_EQUAL_STRING(name, buf);
+    }
 }
 
 void test_splash_duration_string_must_be_a_whole_number()
@@ -219,7 +234,6 @@ void test_save_load_round_trip_uses_legacy_names_and_types()
     InMemoryKeyValueStore kv;
     SettingsStore store(kv);
     Settings s;
-    s.default_panel = PanelId::Config;
     s.show_splash = false;
     s.brightness_pct = 30;
     s.pressure = {PressureUnit::Kpa, 1000, -0.5f, 1.1f, 5};
@@ -229,7 +243,6 @@ void test_save_load_round_trip_uses_legacy_names_and_types()
     s.splash_ms = 1750;
     TEST_ASSERT_TRUE(store.Save(s));
     const Settings l = store.Load();
-    TEST_ASSERT_TRUE(l.default_panel == PanelId::Config);
     TEST_ASSERT_FALSE(l.show_splash);
     TEST_ASSERT_EQUAL_UINT8(30, l.brightness_pct);
     TEST_ASSERT_TRUE(l.pressure.unit == PressureUnit::Kpa);
@@ -322,10 +335,10 @@ void test_save_before_any_load_writes_every_field()
     InMemoryKeyValueStore kv;
     SettingsStore store(kv);
     TEST_ASSERT_TRUE(store.Save(Settings{}));
-    // 3 system and style fields, 5 per sensor twice, 3 button and splash fields, and the schema marker
-    TEST_ASSERT_EQUAL_UINT32(3 + 10 + 3 + 1, kv.WriteCount());
+    // 2 system and style fields, 5 per sensor twice, 3 button and splash fields, and the schema marker
+    TEST_ASSERT_EQUAL_UINT32(2 + 10 + 3 + 1, kv.WriteCount());
     TEST_ASSERT_TRUE(store.Save(Settings{}));
-    TEST_ASSERT_EQUAL_UINT32(3 + 10 + 3 + 1, kv.WriteCount()); // and then only changes
+    TEST_ASSERT_EQUAL_UINT32(2 + 10 + 3 + 1, kv.WriteCount()); // and then only changes
 }
 
 void test_a_failed_write_is_tried_again_by_the_next_save()
@@ -351,7 +364,7 @@ void test_a_failed_first_save_without_load_is_retried_in_full()
     TEST_ASSERT_FALSE(store.Save(Settings{}));
     kv.SetFailWrites(false);
     TEST_ASSERT_TRUE(store.Save(Settings{})); // equal to the defaults, but never stored: written now
-    TEST_ASSERT_EQUAL_UINT32(3 + 10 + 3 + 1, kv.WriteCount());
+    TEST_ASSERT_EQUAL_UINT32(2 + 10 + 3 + 1, kv.WriteCount());
 }
 
 void test_the_schema_marker_is_written_when_a_migration_could_not_record_it()
@@ -397,6 +410,7 @@ int main()
     RUN_TEST(test_migration_runs_once_so_later_user_edits_survive);
     RUN_TEST(test_failed_migration_does_not_record_schema_and_retries);
     RUN_TEST(test_invalid_values_fall_back_and_are_rewritten);
+    RUN_TEST(test_a_v2_default_panel_is_ignored_and_left_in_place);
     RUN_TEST(test_splash_duration_string_must_be_a_whole_number);
     RUN_TEST(test_wrong_stored_type_loads_default);
     RUN_TEST(test_save_load_round_trip_uses_legacy_names_and_types);

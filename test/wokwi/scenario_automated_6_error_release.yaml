@@ -5,8 +5,8 @@ steps:
   # on GPIO 34), selected by the _release suffix in the file name. The lock-up only reproduces
   # without CLARITY_DEBUG: after the last error is viewed with a short press, the UI used
   # to stay BUSY on an empty error panel and ignore all input.
-  # This firmware seeds the removed 'DiagnosticPanel' as the stored default panel
-  # (CLARITY_TEST_SEED_INVALID_PANEL); load must reject it and fall back to Oil
+  # This firmware seeds a long press time of 1234 ms, not on the option list, in storage
+  # (CLARITY_TEST_SEED_INVALID_SETTING); load must reject it and fall back to the default
   # (the settings load logs it before System ready)
   - wait-serial: '[T] Invalid stored setting replaced by default'
   - wait-serial: '[T] System ready'

@@ -8,7 +8,7 @@ namespace clarity::core
 {
 /// One row of a section menu: a setting with a fixed list of choices.
 /// Choices are addressed by index into the typed list in `setting_options`, so a value outside the list
-/// (for example `PanelId::Error` as the default panel) cannot be offered or stored.
+/// (for example a unit that does not exist) cannot be offered or stored.
 struct SettingField
 {
     const char *label;
@@ -53,7 +53,6 @@ template <size_t N> constexpr size_t IndexOf(float value, const float (&list)[N]
     return N;
 }
 
-inline constexpr const char *PANEL_LABELS[] = {"Oil", "Config"};
 inline constexpr const char *PRESSURE_UNIT_LABELS[] = {"Bar", "PSI", "kPa"};
 inline constexpr const char *TEMPERATURE_UNIT_LABELS[] = {"C", "F"};
 inline constexpr const char *SAMPLE_LABELS[] = {"250", "500", "1000", "2000"};
@@ -123,7 +122,6 @@ CLARITY_BINDING(TempOffsetB, temperature.offset, OFFSETS);
 CLARITY_BINDING(TempScaleB, temperature.scale, SCALES);
 CLARITY_BINDING(TempDeadbandB, temperature.deadband_pct, DEADBAND_PCT);
 CLARITY_BINDING(SplashMsB, splash_ms, SPLASH_MS);
-CLARITY_BINDING(DefaultPanelB, default_panel, DEFAULT_PANELS);
 #undef CLARITY_BINDING
 
 /// Show Splash is a bool: index 0 = true, 1 = false
@@ -169,7 +167,6 @@ inline constexpr SettingField SPLASH_FIELDS[] = {
     Field<SplashMsB>::Make("Duration", SPLASH_LABELS),
 };
 inline constexpr SettingField SYSTEM_FIELDS[] = {
-    Field<DefaultPanelB>::Make("Default Panel", PANEL_LABELS),
     SettingField{"Show Splash", 2, BOOL_LABELS, true, &ShowSplashB::Get, &ShowSplashB::Set},
 };
 } // namespace settings_menu_detail

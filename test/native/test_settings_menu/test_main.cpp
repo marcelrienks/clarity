@@ -104,16 +104,18 @@ static const SettingField *Find(const char *section, const char *label)
     return nullptr;
 }
 
-void test_default_panel_offers_only_oil_and_config()
+void test_system_rows_are_show_splash_only()
 {
-    const SettingField *fld = Find("System", "Default Panel");
+    TEST_ASSERT_NULL(Find("System", "Default Panel")); // removed in v2.1 (Q-43)
+    const SettingField *fld = Find("System", "Show Splash");
     TEST_ASSERT_NOT_NULL(fld);
-    TEST_ASSERT_EQUAL_UINT32(2, fld->option_count);
-    Settings s;
-    for (size_t o = 0; o < fld->option_count; ++o)
+    TEST_ASSERT_TRUE(fld->toggle);
+    for (const auto &sec : SETTINGS_MENU)
     {
-        TEST_ASSERT_TRUE(fld->set(s, o));
-        TEST_ASSERT_TRUE(s.default_panel == PanelId::Oil || s.default_panel == PanelId::Config);
+        if (std::strcmp(sec.title, "System") == 0)
+        {
+            TEST_ASSERT_EQUAL_UINT32(1, sec.field_count);
+        }
     }
 }
 
@@ -164,7 +166,7 @@ int main(int, char **)
     RUN_TEST(test_set_then_get_round_trips_for_every_option);
     RUN_TEST(test_out_of_range_index_is_rejected_without_change);
     RUN_TEST(test_defaults_are_offered);
-    RUN_TEST(test_default_panel_offers_only_oil_and_config);
+    RUN_TEST(test_system_rows_are_show_splash_only);
     RUN_TEST(test_no_system_update_rate);
     RUN_TEST(test_show_splash_is_a_toggle);
     RUN_TEST(test_pressure_and_temperature_write_separate_members);

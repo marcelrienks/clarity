@@ -11,7 +11,6 @@ namespace clarity::core
 /// Allowed values per setting (Q-04, Q-15). Values outside these lists are invalid.
 namespace setting_options
 {
-inline constexpr PanelId DEFAULT_PANELS[] = {PanelId::Oil, PanelId::Config};
 inline constexpr PressureUnit PRESSURE_UNITS[] = {PressureUnit::Bar, PressureUnit::Psi, PressureUnit::Kpa};
 inline constexpr TemperatureUnit TEMPERATURE_UNITS[] = {TemperatureUnit::Celsius, TemperatureUnit::Fahrenheit};
 inline constexpr uint16_t SAMPLE_MS[] = {250, 500, 1000, 2000};
@@ -48,7 +47,6 @@ template <typename UnitT> struct SensorSettings
 /// `system.update_rate` is gone (Q-16): each sensor has its own sample rate.
 struct Settings
 {
-    PanelId default_panel = PanelId::Oil;
     bool show_splash = true;
     uint8_t brightness_pct = 100; ///< Q-15: 100, the level the device always ran at
     SensorSettings<PressureUnit> pressure{};
@@ -59,8 +57,7 @@ struct Settings
 
     constexpr bool operator==(const Settings &o) const noexcept
     {
-        return default_panel == o.default_panel && show_splash == o.show_splash && brightness_pct == o.brightness_pct &&
-               pressure == o.pressure && temperature == o.temperature && debounce_ms == o.debounce_ms &&
+        return show_splash == o.show_splash && brightness_pct == o.brightness_pct && pressure == o.pressure && temperature == o.temperature && debounce_ms == o.debounce_ms &&
                long_press_ms == o.long_press_ms && splash_ms == o.splash_ms;
     }
     constexpr bool operator!=(const Settings &o) const noexcept
