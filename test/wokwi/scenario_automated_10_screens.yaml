@@ -1,0 +1,172 @@
+name: 'Clarity Automated Integration Test - Part 10: Screens, modes and notifications'
+version: 1
+steps:
+  # Part 10 of 10. Wokwi caps a session at 5 min wall-clock, so each part boots fresh.
+  # The screen order is Oil, Config (Q-25, Q-43). Short press: next screen. Long press: activate a screen with
+  # actions, or flash "no actions" (Q-44). Notifications cover the screens and a short press dismisses one (Q-46).
+  # trigger_btn1 is the key present line, trigger_btn3 the lock line (the key and lock lines are held on for 2 s
+  # after they drop, Q-50). Presses are 800 ms (short) and until the log line (long, 1500 ms)
+  - wait-serial: '[T] System ready'
+  - wait-serial: '[T] Panel loaded: OemOilPanel'
+  - delay: 500ms
+
+  # Long press on Oil: no actions
+  - set-control:
+      part-id: btn1
+      control: pressed
+      value: 1
+  - wait-serial: '[T] Button: long'
+  - wait-serial: '[T] Screen: no actions'
+  - set-control:
+      part-id: btn1
+      control: pressed
+      value: 0
+  - delay: 500ms
+
+  # Short press: Config, the next screen
+  - set-control:
+      part-id: btn1
+      control: pressed
+      value: 1
+  - delay: 800ms
+  - set-control:
+      part-id: btn1
+      control: pressed
+      value: 0
+  - wait-serial: '[T] Screen: next'
+  - wait-serial: '[T] Panel loaded: ConfigPanel'
+  - delay: 1000ms
+
+  # Long press: Config becomes active (the menu)
+  - set-control:
+      part-id: btn1
+      control: pressed
+      value: 1
+  - wait-serial: '[T] Button: long'
+  - wait-serial: '[T] Screen: active'
+  - set-control:
+      part-id: btn1
+      control: pressed
+      value: 0
+  - delay: 1000ms
+
+  # Config is active (the menu). The lock line: the Lock panel covers it and Config is deactivated
+  # (Exit from the menu is covered by part 5)
+  - set-control:
+      part-id: trigger_btn3
+      control: pressed
+      value: 1
+  - wait-serial: '[T] Screen: view'
+  - wait-serial: '[T] Override: lock'
+  - wait-serial: '[T] Panel loaded: LockPanel'
+  - delay: 500ms
+  # Lock low: Config returns, in view mode (about 2 s later, Q-50)
+  - set-control:
+      part-id: trigger_btn3
+      control: pressed
+      value: 0
+  - wait-serial: '[T] Override cleared: lock'
+  - wait-serial: '[T] Restore: ConfigPanel'
+  - wait-serial: '[T] Panel loaded: ConfigPanel'
+  - delay: 1000ms
+  # A short press now goes to the next screen (Oil), so Config is in view mode
+  - set-control:
+      part-id: btn1
+      control: pressed
+      value: 1
+  - delay: 800ms
+  - set-control:
+      part-id: btn1
+      control: pressed
+      value: 0
+  - wait-serial: '[T] Screen: next'
+  - wait-serial: '[T] Panel loaded: OemOilPanel'
+  - delay: 1000ms
+
+
+  # Key line high: the Key panel. Short press dismisses it and the screen returns
+  - set-control:
+      part-id: trigger_btn1
+      control: pressed
+      value: 1
+  - wait-serial: '[T] Override: key present'
+  - wait-serial: '[T] Panel loaded: KeyPanel'
+  - delay: 1000ms
+  - set-control:
+      part-id: btn1
+      control: pressed
+      value: 1
+  - delay: 800ms
+  - set-control:
+      part-id: btn1
+      control: pressed
+      value: 0
+  - wait-serial: '[T] Override dismissed: Key'
+  - wait-serial: '[T] Restore: OemOilPanel'
+  - wait-serial: '[T] Panel loaded: OemOilPanel'
+  - delay: 1000ms
+
+  # Key line low, then high again: the Key panel comes back
+  - set-control:
+      part-id: trigger_btn1
+      control: pressed
+      value: 0
+  - wait-serial: '[T] Override cleared: key present'
+  - delay: 300ms
+  - set-control:
+      part-id: trigger_btn1
+      control: pressed
+      value: 1
+  - wait-serial: '[T] Override: key present'
+  - wait-serial: '[T] Panel loaded: KeyPanel'
+  - delay: 500ms
+  - set-control:
+      part-id: trigger_btn1
+      control: pressed
+      value: 0
+  - wait-serial: '[T] Override cleared: key present'
+  - wait-serial: '[T] Restore: OemOilPanel'
+  - wait-serial: '[T] Panel loaded: OemOilPanel'
+  - delay: 1000ms
+
+  # Hold the button, then the key line goes high: the press is cancelled and the Key panel stays (Q-52)
+  - set-control:
+      part-id: btn1
+      control: pressed
+      value: 1
+  - delay: 400ms
+  - set-control:
+      part-id: trigger_btn1
+      control: pressed
+      value: 1
+  # The press is cancelled first, then the notification loads
+  - wait-serial: '[T] Button: cancelled'
+  - wait-serial: '[T] Override: key present'
+  - wait-serial: '[T] Panel loaded: KeyPanel'
+  - set-control:
+      part-id: btn1
+      control: pressed
+      value: 0
+  - delay: 1000ms
+
+  # On the Key panel: key line low, about 1 s later press and hold. The 2 s line hold ends during the press, so
+  # the Key panel leaves under it: the press is cancelled and does not go on to the Oil screen (Q-58; no
+  # 'Screen: next' follows). A short press afterwards would act on Oil
+  - set-control:
+      part-id: trigger_btn1
+      control: pressed
+      value: 0
+  - delay: 1000ms
+  - set-control:
+      part-id: btn1
+      control: pressed
+      value: 1
+  - wait-serial: '[T] Button: cancelled'
+  - wait-serial: '[T] Override cleared: key present'
+  - wait-serial: '[T] Restore: OemOilPanel'
+  - wait-serial: '[T] Panel loaded: OemOilPanel'
+  - set-control:
+      part-id: btn1
+      control: pressed
+      value: 0
+  - delay: 1000ms

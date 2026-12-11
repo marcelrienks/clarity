@@ -30,6 +30,13 @@ inline constexpr char ERROR_REPORTED[] = "Error reported: %s";
 // Button and navigation
 inline constexpr char BUTTON_SHORT[] = "Button: short";
 inline constexpr char BUTTON_LONG[] = "Button: long";
+inline constexpr char BUTTON_CANCELLED[] = "Button: cancelled";
+inline constexpr char SCREEN_NEXT[] = "Screen: next";
+inline constexpr char SCREEN_ACTIVE[] = "Screen: active";
+inline constexpr char SCREEN_VIEW[] = "Screen: view";
+inline constexpr char SCREEN_NO_ACTIONS[] = "Screen: no actions";
+inline constexpr char OVERRIDE_DISMISSED[] = "Override dismissed: %s";
+inline constexpr char NOTIFICATIONS_DISMISSED_ALL[] = "Notifications: dismissed all";
 inline constexpr char SPLASH_SKIPPED[] = "Splash: skipped";
 inline constexpr char PANEL_TRANSITION_REQUESTED[] = "Panel transition requested: %s";
 inline constexpr char PANEL_LOADED[] = "Panel loaded: %s";

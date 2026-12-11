@@ -130,25 +130,15 @@ void SplashPanel::FadeLabel(lv_opa_t from, lv_opa_t to)
 }
 
 /**
- * @brief Handles button presses: a short press skips the rest of the splash, a long press opens Config
+ * @brief Skips the rest of the splash (Q-08)
  *
- * The skip completes the splash as the end of the blank pause would, so the screen manager loads the target
- * panel on its next Apply(). The label's animation is deleted with the screen.
+ * The navigator calls it on a short press and loads the target panel in the same pass. A long press never reaches
+ * the splash (Q-43). The label's animation is deleted with the screen.
  */
-clarity::core::NavIntent SplashPanel::OnButton(clarity::core::ButtonEvent event)
+void SplashPanel::Skip()
 {
-    if (event == clarity::core::ButtonEvent::Short)
-    {
-        log_t(test_events::SPLASH_SKIPPED);
-        phase_ = Phase::Done;
-        return clarity::core::NavIntent::None;
-    }
-    if (event == clarity::core::ButtonEvent::Long)
-    {
-        log_i("SplashPanel long press - loading config panel");
-        return clarity::core::NavIntent::OpenConfig;
-    }
-    return clarity::core::NavIntent::None;
+    log_t(test_events::SPLASH_SKIPPED);
+    phase_ = Phase::Done;
 }
 
 } // namespace clarity

@@ -72,33 +72,13 @@ class Notifications
     /// The top active, undismissed notification; for Error the log's top entry. Source::None when there is none
     Shown Top(const ErrorLog &errors) const noexcept
     {
-        Shown shown;
-        for (const Source source :
-             {Source::OilPressure, Source::OilTemperature, Source::Error, Source::Key, Source::Lock})
-        {
-            if (source == Source::Error)
-            {
-                const size_t top = errors.Top();
-                if (top < errors.Count())
-                {
-                    shown.source = Source::Error;
-                    shown.error_serial = errors.At(top).serial;
-                    return shown;
-                }
-                continue;
-            }
-            const Held &held = held_[Index(source)];
-            if (held.active && !held.dismissed)
-            {
-                shown.source = source;
-                if (source == Source::Key)
-                {
-                    shown.key = last_key_;
-                }
-                return shown;
-            }
-        }
-        return shown;
+        return Find(&errors);
+    }
+
+    /// As Top() with no error log: what shows at boot, before any error can exist
+    Shown TopHeld() const noexcept
+    {
+        return Find(nullptr);
     }
 
     /// A press on a held source. Ignored for Error and None, and for a source that is not active
@@ -141,6 +121,40 @@ class Notifications
     }
 
   private:
+    Shown Find(const ErrorLog *errors) const noexcept
+    {
+        Shown shown;
+        for (const Source source :
+             {Source::OilPressure, Source::OilTemperature, Source::Error, Source::Key, Source::Lock})
+        {
+            if (source == Source::Error)
+            {
+                if (errors != nullptr)
+                {
+                    const size_t top = errors->Top();
+                    if (top < errors->Count())
+                    {
+                        shown.source = Source::Error;
+                        shown.error_serial = errors->At(top).serial;
+                        return shown;
+                    }
+                }
+                continue;
+            }
+            const Held &held = held_[Index(source)];
+            if (held.active && !held.dismissed)
+            {
+                shown.source = source;
+                if (source == Source::Key)
+                {
+                    shown.key = last_key_;
+                }
+                return shown;
+            }
+        }
+        return shown;
+    }
+
     struct Held
     {
         bool active = false;

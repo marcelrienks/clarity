@@ -2,6 +2,7 @@
 
 #include <cstdint>
 
+#include "app/inputs.h"
 #include "app/settings_service.h"
 #include "clarity/core/navigator.h"
 #include "clarity/core/settings.h"
@@ -12,6 +13,7 @@
 #include "panels/lock_panel.h"
 #include "panels/oem_oil_panel.h"
 #include "panels/splash_panel.h"
+#include "ui/screen_panel.h"
 
 namespace clarity
 {
@@ -24,18 +26,18 @@ class Theme;
  * @class ScreenManager
  * @brief The single owner of the screen: performs every panel transition
  *
- * @details Nothing else changes the active screen. The loop hands it the button event (OnButton()) and then the
- * sampled inputs once per pass (Apply()). The decisions (override priority, splash deferral, error-panel tracking,
- * restoration, Config as a modal over the user panel, the lights theme) are made by `clarity::core::Navigator`,
- * which is host-tested; read its class comment for the rules. This class holds what needs LVGL: the panels, the
- * `Load()` calls, the swap order and the `[T]` log lines for the navigator's events. At most one transition is
- * applied per pass, outside any panel or LVGL callback. Panels never call back: a button press returns a
- * NavIntent for the navigator, and the splash reports Finished().
+ * @details Nothing else changes the active screen. The loop calls Apply() once per pass with the notification
+ * conditions and the press. The decisions (the notification shown, the current screen and its mode, what a press
+ * does, the press cancel, the splash, the lights theme) are made by `clarity::core::Navigator`, which is
+ * host-tested; read its class comment for the rules. This class holds what needs LVGL: the panels, the `Load()`
+ * calls, the swap order and the `[T]` log lines for the navigator's events. At most one transition is applied per
+ * pass, outside any panel or LVGL callback. Panels never call back: an active screen answers a press with
+ * Stay or Deactivate, and the splash reports Finished().
  *
- * The six panels are long-lived members: Enter() builds a panel's LVGL tree and Exit() deletes it, so a panel keeps
- * its state between visits only where it chooses to. The previous panel is exited only once the next screen is
- * loaded (swap order). A reload of the panel already shown (key state change, a remaining override
- * re-activated) recolours the key panel in place and does nothing for the others.
+ * The panels are long-lived members: Enter() builds a panel's LVGL tree and Exit() deletes it, so a panel keeps its
+ * state between visits only where it chooses to. The previous panel is exited only once the next screen is loaded
+ * (swap order). A reload of the panel already shown (key state change) recolours the key panel in place and does
+ * nothing for the others.
  */
 class ScreenManager
 {
@@ -45,15 +47,14 @@ class ScreenManager
     ScreenManager &operator=(const ScreenManager &) = delete;
     ~ScreenManager();
 
-    /// Shows the first panel from the seeded inputs: a key or lock override directly, with no splash and no
-    /// default panel, otherwise the default panel, behind the splash when the Show Splash setting is on
+    /// Shows the first panel from the seeded inputs: a key or lock notification directly, with no splash,
+    /// otherwise the first screen, behind the splash when the Show Splash setting is on
     void Begin(const clarity::core::VehicleInputs &vehicle);
 
-    /// Hands a completed press to the current panel and keeps the intent it returns for the next Apply()
-    void OnButton(clarity::core::ButtonEvent event);
-
-    /// The single transition point: call once per loop pass, after OnButton()
-    void Apply(const clarity::core::VehicleInputs &vehicle, bool errors_active);
+    /// The single transition point: call once per loop pass. `press` is the completed press of this pass, if any.
+    /// Cancels the press in progress through `inputs` when what is shown changed without it (Q-52, Q-58)
+    void Apply(uint32_t now, const clarity::core::VehicleInputs &vehicle, clarity::core::ButtonEvent button,
+               Inputs &inputs);
 
     /// Hands the latest oil readings to the oil panel, then calls the current panel's Update(now). Every loop pass
     void Update(uint32_t now, const clarity::core::OilReadings &readings);
@@ -69,12 +70,14 @@ class ScreenManager
     }
 
   private:
-    void Execute(const clarity::core::NavStep &step);
-    void Handle(const clarity::core::NavEvent &event);
-    void Load(clarity::core::PanelId panel, clarity::core::KeyState key);
+    void Execute(const clarity::core::NavStep &step, uint32_t now);
+    void Handle(const clarity::core::NavEvent &event, uint32_t now);
+    void Load(clarity::core::PanelId panel, clarity::core::KeyState key, clarity::core::ScreenMode mode);
     Panel &PanelFor(clarity::core::PanelId panel);
+    ScreenPanel *ShownScreen();
     bool PanelFinished() const;
 
+    clarity::core::ErrorLog &errors_;
     Theme &theme_;
     SettingsService &settings_;
 

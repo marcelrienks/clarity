@@ -1,7 +1,7 @@
 name: 'Clarity Automated Integration Test - Part 2: Errors and Restoration'
 version: 1
 steps:
-  # Part 2 of 9. Wokwi caps a session at 5 min wall-clock, so each part boots fresh.
+  # Part 2 of 10. Wokwi caps a session at 5 min wall-clock, so each part boots fresh.
   # Boot, then rebuild the trigger state at the end of part 1 (step 8):
   # lights on, lock engaged, key not present (red key panel)
   - wait-serial: '[T] System ready'
@@ -61,9 +61,8 @@ steps:
   - delay: 200ms
   
   # Step 11: Error Resolution and Priority Restoration
-  # - Long press clears errors
-  # - Error trigger deactivates
-  # - Key panel loads (highest priority - KeyNotPresent still active)
+  # - Long press dismisses all notifications (Q-46): the error log is cleared and the still active key
+  #   and lock are dismissed too, so the Oil screen shows (v2 showed the key panel here)
   - set-control:
       part-id: btn1  # Action button - long press
       control: pressed
@@ -71,9 +70,9 @@ steps:
   # The long press fires while the button is still held (1500ms threshold), so wait before releasing
   - wait-serial: '[T] Button: long'
   - wait-serial: '[T] ErrorPanel: long press'
-  # Key panel should be restored since KeyNotPresent trigger is still active (CRITICAL priority)
-  - wait-serial: '[T] Panel transition requested: KeyPanel'
-  - wait-serial: '[T] Panel loaded: KeyPanel'
+  - wait-serial: '[T] Notifications: dismissed all'
+  - wait-serial: '[T] Restore: OemOilPanel'
+  - wait-serial: '[T] Panel loaded: OemOilPanel'
   - set-control:
       part-id: btn1
       control: pressed
@@ -86,7 +85,7 @@ steps:
   # - All PANEL triggers inactive, restore to user panel
   # - Oil panel displays with night theme
   
-  # Activate Key Present to clear Key Not Present
+  # Activate Key Present: the key state changes, which brings the dismissed Key notification back
   - set-control:
       part-id: trigger_btn1  # GPIO 25 - Key Present
       control: pressed

@@ -7,7 +7,7 @@
 #include "clarity/core/types.h"
 #include "definitions/constants.h"
 #include "ui/gauge.h"
-#include "ui/panel.h"
+#include "ui/screen_panel.h"
 
 namespace clarity
 {
@@ -22,9 +22,11 @@ namespace clarity
  * needle is still moving) and hands it to the gauge, which applies the dead-band and the animation rules
  * (`clarity::core::GaugeMotion`).
  *
+ * The Oil screen has no actions: it is always in view mode and takes no presses.
+ *
  * A theme change recolours the needles, icons and pivots in Update(); the shared styles follow by themselves.
  */
-class OemOilPanel : public Panel
+class OemOilPanel : public ScreenPanel
 {
   public:
     OemOilPanel();
@@ -42,9 +44,6 @@ class OemOilPanel : public Panel
     /// Takes a copy of the settings; the gauge dead-band is applied on the next pass (and in Build()), so it may
     /// be called while the panel is not shown
     void ApplySettings(const clarity::core::Settings &settings);
-
-    /// Long press opens Config; short press does nothing
-    clarity::core::NavIntent OnButton(clarity::core::ButtonEvent event) override;
 
   protected:
     void Build(lv_obj_t *screen, Theme &theme) override;

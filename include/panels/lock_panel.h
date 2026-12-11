@@ -3,7 +3,7 @@
 #include "clarity/core/types.h"
 #include "definitions/constants.h"
 #include "ui/icon_view.h"
-#include "ui/panel.h"
+#include "ui/notification_panel.h"
 
 namespace clarity
 {
@@ -15,13 +15,10 @@ namespace clarity
  * @details A long-lived Panel with one IconView. The screen manager shows it while the lock line is
  * active, so the icon is always the engaged colour.
  */
-class LockPanel : public Panel
+class LockPanel : public NotificationPanel
 {
   public:
     static constexpr const char *NAME = panel_names::LOCK;
-
-    /// Long press opens Config
-    clarity::core::NavIntent OnButton(clarity::core::ButtonEvent event) override;
 
   protected:
     void Build(lv_obj_t *screen, Theme &theme) override;

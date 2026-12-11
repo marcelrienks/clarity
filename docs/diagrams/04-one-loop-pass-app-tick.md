@@ -19,21 +19,21 @@ sequenceDiagram
   L->>I: SetButtonThresholds(50, long_press_ms from settings)
   L->>I: Sample(now): read pins, debounce, ButtonFsm
   I-->>L: Button() Short, Long or None
-  L->>SM: OnButton(event)
-  SM->>P: OnButton(event)
-  P-->>SM: NavIntent
-  SM->>NAV: OnIntent(intent) kept for Apply
+  L->>L: log Button: short or long (acted on in Apply)
   opt debug error edge
     L->>E: ReportDebugErrors: warning, error, critical
   end
   L->>E: test_inject::Poll may ReportError
   L->>E: Expire(now) drops shown warnings (3 s) and errors (5 s)
   L->>O: Update(now): sample both sensors
-  L->>SM: Apply(vehicle, errors_.HasActive())
-  SM->>NAV: Step(vehicle, errors_active, PanelFinished)
-  NAV-->>SM: NavStep: events in order + at most one load
+  L->>SM: Apply(now, vehicle, button, inputs)
+  SM->>NAV: Step(in, errors, press)
+  NAV-->>SM: NavStep: events in order, at most one load, press handling
+  SM->>I: CancelPress() when the step cancels the press, log Button: cancelled
+  SM->>P: active screen only: OnActiveButton(press), Deactivate goes back to the navigator
   SM->>SM: Handle events: log_t lines, Theme::Apply
   SM->>SM: Load(panel): Enter next, then Exit previous
+  SM->>E: MarkShown(serial) for the error on screen
   L->>L: ApplySettingsOnChange: revision changed? ApplySettings
   L->>SM: Update(now, oil_sensors_.Readings())
   SM->>P: SetReadings (oil) then active Update(now)

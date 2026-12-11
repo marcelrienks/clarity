@@ -15,8 +15,9 @@ namespace clarity
  * @brief Base for every screen panel: one LVGL tree per panel, created on Enter() and deleted on Exit()
  *
  * @details Panels are long-lived: the screen manager constructs each one once and only its LVGL tree is created
- * and destroyed. A panel never switches screens itself. OnButton() returns a NavIntent that the screen manager
- * applies on its next Apply(), so no panel is exited from inside its own call or from an LVGL callback.
+ * and destroyed. A panel never switches screens itself and takes no presses unless it is an active screen
+ * (`ScreenPanel::OnActiveButton()`): the navigator decides every transition, so no panel is exited from inside its
+ * own call or from an LVGL callback.
  *
  * Swap order: the screen manager calls Enter() on the next panel, which loads its screen, and only then Exit()
  * on the previous one, so the active screen is never the one being deleted.
@@ -28,7 +29,8 @@ namespace clarity
  *    panel or widget object, so LVGL removes them when Exit() deletes the tree.
  * 4. Panels own no lv_timer. Time-based behaviour lives in Update(now).
  *
- * Every panel derives from this base.
+ * Every panel derives from this base, through `ScreenPanel` (the user's screens), `NotificationPanel` (what the
+ * system shows over them) or directly (the splash).
  */
 class Panel
 {
@@ -51,13 +53,6 @@ class Panel
     virtual void Update(uint32_t now)
     {
         (void)now;
-    }
-
-    /// Handles a completed button press and says what the screen manager should do next
-    virtual clarity::core::NavIntent OnButton(clarity::core::ButtonEvent event)
-    {
-        (void)event;
-        return clarity::core::NavIntent::None;
     }
 
     /// False while the panel must not be replaced by an override (the splash until it is done)

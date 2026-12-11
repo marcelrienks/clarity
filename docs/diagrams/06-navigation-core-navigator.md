@@ -1,97 +1,67 @@
 # Navigation: `core::Navigator`
 
-All panel transition decisions. No LVGL, no logging, no time. It returns a `NavStep`; `ScreenManager` performs it. Later requests in one pass replace earlier ones, so at most one panel loads per pass.
+All panel transition decisions. No LVGL, no logging, no clock. It returns a `NavStep`; `ScreenManager` performs it. Two things can be shown: a notification (the top active, undismissed one of error, key, lock) or the current screen (Q-46). At most one panel loads per pass.
 
 ```mermaid
 flowchart TD
-  START["Step(vehicle, errors_active, splash_finished)"] --> K["key_ = ResolveDisplay(vehicle).key"]
-  K --> R1{"splash running and finished?"}
-  R1 -- "yes" --> R1a["next = Request(splash_target_)"]
-  R1 -- "no" --> R2
-  R1a --> R2
-  R2{"pending intent<br/>std::exchange to None"}
-  R2 -- "OpenConfig" --> I1["next = Request(Config)"]
-  R2 -- "ExitConfig" --> I2["next = Request(user_panel_)"]
-  R2 -- "ClearErrors" --> I3["next = RequestRestoration"]
-  R2 -- "None" --> R3
-  I1 --> R3
-  I2 --> R3
-  I3 --> R3
-  R3{"current_ is Error?"}
-  R3 -- "yes" --> E1["vehicle_ = vehicle<br/>remember lines, act on them at restoration"]
-  R3 -- "no" --> T1["ApplyTheme: Lights on/off event<br/>ApplyTheme event with EffectiveTheme"]
-  T1 --> R4{"splash running?"}
-  R4 -- "yes" --> ERRCHK
-  R4 -- "no" --> D1["request = ResolveDisplay(vehicle, false)"]
-  D1 --> D2{"request differs from applied_?"}
-  D2 -- "yes, none left" --> D3["NoteDeactivated events<br/>next = RequestRestoration"]
-  D2 -- "yes, override" --> D4["next = RequestOverride<br/>Activate event + Request(Key or Lock)"]
-  D2 -- "no" --> D5{"override held and one line cleared?"}
-  D5 -- "yes" --> D4
-  D5 -- "no" --> D6["vehicle_ = vehicle"]
-  D3 --> D6
-  D4 --> D6
-  D6 --> ERRCHK
-  E1 --> ERRCHK
-  ERRCHK{"not splash and errors_active<br/>and current_ not Error?"}
-  ERRCHK -- "yes" --> EE["event ErrorOccurred<br/>next = Request(Error)"]
-  ERRCHK -- "no" --> PERF
-  EE --> PERF["Perform(next, step)"]
-  PERF --> OUT{"kind"}
-  OUT -- "Load" --> LD["Load(panel): current_, step.load, step.key"]
-  OUT -- "Restore" --> RS["Restore(step)"]
-  OUT -- "None" --> DONE["return NavStep"]
-  LD --> DONE
-  RS --> DONE
+  START["Step(in, errors, press)"] --> UPD["Notifications::Update(conditions)"]
+  UPD --> SP{"splash shown?"}
+  SP -- "yes" --> SP1{"splash_finished?"}
+  SP1 -- "yes" --> SP2["cancel_press, load the first screen"]
+  SP1 -- "no" --> SP3{"press is short?"}
+  SP3 -- "yes" --> SP4["skip_splash, load the first screen"]
+  SP3 -- "no (long ignored)" --> OUT
+  SP2 --> OUT
+  SP4 --> OUT
+  SP -- "no" --> TOP["now = Notifications::Top(errors)"]
+  TOP --> CMP{"now differs from shown?<br/>(source, error serial, key state)"}
+  CMP -- "yes" --> CAN["cancel_press: this pass's press is dropped"]
+  CMP -- "no" --> PR{"press?"}
+  PR -- "none" --> FIN
+  PR -- "yes" --> WH{"what is shown"}
+  WH -- "screen, view" --> SV["short: Next screen (if Count > 1)<br/>long: HasActions? mode Active : no actions"]
+  WH -- "screen, active" --> SA["route_to_panel: the panel answers Stay or Deactivate"]
+  WH -- "notification" --> NN["short: dismiss the one shown<br/>long: dismiss all"]
+  SV --> FIN
+  SA --> FIN
+  NN --> FIN
+  CAN --> FIN
+  FIN["final = Notifications::Top(errors)<br/>events: lights, ApplyTheme(ThemeFor), lines cleared"] --> PRES["Present(final): events and one load"]
+  PRES --> OUT["return NavStep"]
 ```
 
-Rule order, top to bottom: splash target, intent, vehicle lines (key present over key not present over lock), error panel tracking, pending errors, restoration. The splash defers every override including in the pass it finishes (Q-06). Config is modal over the user panel, so exit and restoration both return to `user_panel_`.
+Rule order: splash, notification decision without the press, press routing, theme and lines, one load. A press acts only on what was shown when it went down: a change the press did not cause cancels it, also when the press completes in that pass (Q-52, Q-58). A dismiss is caused by the press, so what shows next does not cancel anything.
 
 ```mermaid
 flowchart TD
-  RS["Restore(step)"] --> A["applied_ = ResolveDisplay(vehicle_, false)<br/>key_ = applied_.key<br/>ApplyTheme(vehicle_)"]
-  A --> Q{"override still active?"}
-  Q -- "yes" --> Y["RequestOverride<br/>event ActiveTriggerFound<br/>Load Key or Lock"]
-  Q -- "no" --> N["event RestoringToUserPanel<br/>Load(user_panel_), no splash"]
+  P["Present(final)"] --> E{"final equals shown?"}
+  E -- "yes" --> N0["nothing"]
+  E -- "no" --> NONE{"final is None?"}
+  NONE -- "yes" --> R1["event RestoringToUserPanel<br/>Load(current screen), view mode"]
+  NONE -- "no" --> A{"screen active?"}
+  A -- "yes" --> D["mode = View, event Deactivated"]
+  A -- "no" --> K
+  D --> K{"error to error?"}
+  K -- "yes" --> N1["no load: the panel redraws from the log"]
+  K -- "no" --> AC["Activate event (Override: ..., error)<br/>Request(panel)<br/>ActiveTriggerFound if a lower priority one was behind<br/>Load(panel, key)"]
 ```
 
-**Restoration is always direct.** The splash only runs at startup. The lights theme replaces Error before the next panel loads.
+Notification panels: error, then key, then lock. Oil alarms are in `Notifications` but their panel arrives later.
 
 ```mermaid
 flowchart LR
-  subgraph rd["ResolveDisplay(inputs, errors_active)"]
+  subgraph NS["NavStep returned by Begin, Step and Deactivate"]
     direction TB
-    r1{"errors_active"} -- "yes" --> o1["Error"]
-    r1 -- "no" --> r2{"key_present"}
-    r2 -- "yes" --> o2["Key, Present"]
-    r2 -- "no" --> r3{"key_not_present"}
-    r3 -- "yes" --> o3["Key, NotPresent"]
-    r3 -- "no" --> r4{"lock"}
-    r4 -- "yes" --> o4["Lock"]
-    r4 -- "no" --> o5["None: show user panel"]
-  end
-  subgraph et["EffectiveTheme(request, inputs)"]
-    direction TB
-    t1{"request is Error"} -- "yes" --> th1["ThemeId Error"]
-    t1 -- "no" --> t2{"lights on"}
-    t2 -- "yes" --> th2["Night"]
-    t2 -- "no" --> th3["Day"]
-  end
-```
-
-Both are stateless. The navigator always passes `errors_active = false` and handles pending errors itself, so it only ever applies Day or Night; `ScreenManager::Load()` applies Error when the error panel loads. No saved theme preference (Q-05).
-
-```mermaid
-flowchart LR
-  subgraph NS["NavStep returned by Step and Begin"]
-    direction TB
-    ev["events[32] + count<br/>NavEventKind: Request, LightsOn, LightsOff, ApplyTheme,<br/>KeyPresentActivate, KeyNotPresentActivate, LockEngagedActivate,<br/>KeyPresentDeactivate, KeyNotPresentDeactivate, LockDisengagedDeactivate,<br/>ErrorOccurred, ActiveTriggerFound, RestoringToUserPanel"]
-    ld["load flag + panel + key (KeyState)"]
+    ev["events[32] + count<br/>NavEventKind: Request, LightsOn, LightsOff, ApplyTheme,<br/>Key and Lock Activate and Deactivate, ErrorOccurred,<br/>ActiveTriggerFound, RestoringToUserPanel,<br/>ScreenNext, ScreenActive, ScreenView, ScreenNoActions, Deactivated,<br/>OverrideDismissed, ErrorDismissed, ErrorPanelLongPress, DismissedAll"]
+    ld["load + panel + key + mode"]
+    pr["cancel_press, route_to_panel + press, skip_splash, flash_no_actions"]
   end
   NS --> EX["ScreenManager::Execute"]
   EX --> H1["Handle each event in order"]
-  H1 --> H2["log_t lines or Theme::Apply(event.theme)"]
-  EX --> H3["if load: Load(panel, key)"]
+  H1 --> H2["log_t lines, SetMode, OnDeactivated, Theme::Apply"]
+  EX --> H3["if load: Load(panel, key, mode)"]
 ```
 
-The event order is part of the contract with the Wokwi scenarios: the `[T]` lines come out in exactly this order.
+The event order is part of the contract with the Wokwi scenarios: the `[T]` lines come out in exactly this order. `Button: cancelled` is logged by `ScreenManager::Apply()` before the events.
+
+`ThemeFor(shown, lights)` is Error for errors (and later the oil alarms) and the lights theme otherwise; no saved theme preference (Q-05).

@@ -3,28 +3,20 @@
 ```mermaid
 stateDiagram-v2
   [*] --> Splash: Begin, show_splash, no key or lock at boot
-  [*] --> UserPanel: Begin, show_splash off
-  [*] --> KeyOrLock: Begin, key or lock line active at boot
-  Splash --> UserPanel: Finished, splash_target_
-  Splash --> Config: long press
-  UserPanel --> Config: long press, OpenConfig
-  KeyOrLock --> Config: long press
-  Config --> UserPanel: Exit row, ExitConfig
-  UserPanel --> KeyOrLock: key or lock line, after splash
-  KeyOrLock --> KeyOrLock: key state change, recolour in place
-  KeyOrLock --> UserPanel: lines cleared, restoration
-  UserPanel --> Error: any ErrorLog entry, after splash
-  KeyOrLock --> Error: any entry
-  Config --> Error: any entry
-  Error --> UserPanel: ClearErrors, no override active
-  Error --> KeyOrLock: ClearErrors, override still active
-  state UserPanel {
-    [*] --> Oil: default_panel Oil
-    [*] --> ConfigAsUser: default_panel Config
-  }
+  [*] --> ScreenView: Begin, show_splash off
+  [*] --> Notification: Begin, key or lock line active at boot
+  Splash --> ScreenView: Finished or short press (first screen)
+  ScreenView --> ScreenView: short press, next screen (Oil, Config, wrap)
+  ScreenView --> ScreenActive: long press, screen has actions (Config)
+  ScreenView --> ScreenView: long press, no actions (ring flash)
+  ScreenActive --> ScreenView: Exit row, Deactivate
+  ScreenView --> Notification: error, key or lock shows
+  ScreenActive --> Notification: any notification (Deactivated, view mode)
+  Notification --> Notification: next or replacing notification
+  Notification --> ScreenView: dismissed, cleared or expired, none left
 ```
 
-**Panel state machine.** UserPanel is `Oil` or `Config` per the Default Panel setting. KeyOrLock stands for `KeyPanel` and `LockPanel` (priority key present, key not present, lock). Overrides wait for the splash. While Error is shown, line changes are remembered and acted on at restoration.
+**Panel state machine.** Screens are Oil and Config (Oil, then Config last). Each is in view mode when shown; Config can be active (the menu). Notification stands for `ErrorPanel`, `KeyPanel` and `LockPanel` (error, then key present, key not present, lock). Notifications wait for the splash and take over every screen, active or not. The screen that was current returns, in view mode, when no notification is left.
 
 ```mermaid
 sequenceDiagram
@@ -33,7 +25,8 @@ sequenceDiagram
   participant N as next Panel
   participant PV as previous Panel
   participant LV as LVGL
-  SM->>TH: if panel is Error: Apply(ThemeId::Error)
+  SM->>TH: the navigator's ApplyTheme event came first (Error for errors)
+  SM->>N: screens: SetMode(mode) before Enter
   alt next is the active panel
     SM->>N: Key only: SetState(key) recolours in place
     SM->>SM: log Panel loaded
@@ -49,18 +42,18 @@ sequenceDiagram
   end
 ```
 
-**Swap order:** the next screen is loaded before the previous one is deleted, so the active screen is never the one being deleted. Only `Panel::Exit()` deletes LVGL objects, and only `screen_`. Panels own no `lv_timer`; time work lives in `Update(now)`. Panels never switch screens: they return a `NavIntent`.
+**Swap order:** the next screen is loaded before the previous one is deleted, so the active screen is never the one being deleted. Only `Panel::Exit()` deletes LVGL objects, and only `screen_`. Panels own no `lv_timer`; time work lives in `Update(now)`. Panels never switch screens: an active screen answers a press with `Stay` or `Deactivate`, and the navigator decides everything else.
 
 ## What each panel does with a button
 
 | Panel | Short press | Long press | Update(now) |
 |---|---|---|---|
-| `SplashPanel` | log `Splash: skipped`, phase = Done | `OpenConfig` | Phase clock: FadeIn, Hold 500 ms, FadeOut + 200 ms pause, Done. Fade = (duration - 500) / 2 |
-| `OemOilPanel` | nothing | `OpenConfig` | restyle on theme change, apply dead-band setting, `AnimateTo` when gauge idle |
-| `KeyPanel` | nothing | `OpenConfig` | none. `SetState` logs `Key icon: green` or `red` |
-| `LockPanel` | nothing | `OpenConfig` | none |
-| `ErrorPanel` | `RemoveSerial` the shown entry; `ClearErrors` when none left | `Clear()` then `ClearErrors` | `ErrorView::Show`, redraws only on revision or index change |
-| `ConfigPanel` | `ConfigMenu::Next`, move wheel | `Activate` the row; `ExitConfig` on Exit | restyle wheel on theme change |
+| `SplashPanel` | `Skip()` by the navigator: log `Splash: skipped`, phase = Done | ignored | Phase clock: FadeIn, Hold 500 ms, FadeOut + 200 ms pause, Done. Fade = (duration - 500) / 2 |
+| `OemOilPanel` | next screen (navigator) | no actions: ring flash (navigator) | restyle on theme change, apply dead-band setting, `AnimateTo` when gauge idle |
+| `KeyPanel` | dismiss (navigator) | dismiss all (navigator) | none. `SetState` logs `Key icon: green` or `red`. Hint `short: hide, long: all` |
+| `LockPanel` | dismiss (navigator) | dismiss all (navigator) | none. Same hint |
+| `ErrorPanel` | `RemoveSerial` the shown entry (navigator) | clear the log, dismiss all (navigator) | `ErrorView::Show` the log's `Top()`, redraws only on revision or index change. Hint `short: next, long: all` |
+| `ConfigPanel` | view: next screen. Active: `ConfigMenu::Next`, move wheel | view: activate. Active: `Activate` the row; Exit answers `Deactivate` | restyle wheel on theme change |
 
 ```mermaid
 stateDiagram-v2
@@ -71,7 +64,7 @@ stateDiagram-v2
   FadeIn --> Done: short press, Splash skipped
   Hold --> Done: short press
   FadeOut --> Done: short press
-  Done --> [*]: Finished true, navigator loads splash_target_
+  Done --> [*]: Finished true, navigator loads the first screen
 ```
 
 **SplashPanel.** The clock starts at the first `Update()` after `Enter()`. Only the label fades, not the screen, because a screen fade redraws the whole display every frame. The `test-wokwi-splash` build jumps FadeIn to Done at half the fade to prove the screen can be destroyed mid-animation.

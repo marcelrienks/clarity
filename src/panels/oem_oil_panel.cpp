@@ -2,7 +2,6 @@
 
 #include "definitions/constants.h"
 #include "ui/gauge_specs.h"
-#include "utilities/logging.h"
 
 namespace clarity
 {
@@ -58,18 +57,6 @@ void OemOilPanel::Update(uint32_t /*now*/)
     {
         temperature_gauge_.AnimateTo(TemperatureScaleValue(readings_.temperature_c));
     }
-}
-
-clarity::core::NavIntent OemOilPanel::OnButton(clarity::core::ButtonEvent event)
-{
-    if (event != clarity::core::ButtonEvent::Long)
-    {
-        // No action on short press - monitoring panel
-        return clarity::core::NavIntent::None;
-    }
-
-    log_i("OemOilPanel long press - loading config panel");
-    return clarity::core::NavIntent::OpenConfig;
 }
 
 /// Bar to the gauge scale: 0.1 bar steps, held inside 0 to 6.0 bar

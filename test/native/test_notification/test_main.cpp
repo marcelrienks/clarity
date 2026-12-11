@@ -109,6 +109,18 @@ void test_a_dismissed_held_source_stays_hidden_until_the_condition_clears_and_re
     TEST_ASSERT_EQUAL(Source::OilPressure, Pass(n, log, Cond(kNone, true)).source);
 }
 
+void test_top_held_ignores_errors()
+{
+    Notifications n;
+    ErrorLog log;
+    Report(log, ErrorLevel::Error, "a");
+    n.Update(Cond(kLock));
+    TEST_ASSERT_TRUE(n.Top(log).source == Source::Error);
+    TEST_ASSERT_TRUE(n.TopHeld().source == Source::Lock);
+    n.Update(Cond());
+    TEST_ASSERT_TRUE(n.TopHeld().source == Source::None);
+}
+
 void test_a_source_that_clears_while_not_dismissed_stops_showing()
 {
     Notifications n;
@@ -230,6 +242,7 @@ int main()
     RUN_TEST(test_errors_show_most_severe_then_oldest_with_the_entry_serial);
     RUN_TEST(test_two_errors_are_two_identities);
     RUN_TEST(test_a_dismissed_held_source_stays_hidden_until_the_condition_clears_and_returns);
+    RUN_TEST(test_top_held_ignores_errors);
     RUN_TEST(test_a_source_that_clears_while_not_dismissed_stops_showing);
     RUN_TEST(test_key_state_change_re_arms_a_dismissed_key);
     RUN_TEST(test_key_present_wins_over_not_present);

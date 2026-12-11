@@ -13,7 +13,7 @@ Four layers, from fast to slow:
 
 ## Host tests (`test/native/`)
 
-One folder per area, each with its own Unity runner: `analog_channel`, `boot_guard`, `button_fsm`, `config_menu`, `debounced_input`, `display_policy`, `error_log`, `gauge_motion`, `input_sampler`, `key_value_store`, `menu_navigator`, `navigator`, `notification`, `screen_set`, `settings_menu`, `settings_store`, `types`, `units`, plus a smoke test. Run one with `pio test -e native -f native/test_error_log`. They need no hardware and no LVGL. The `native` env builds them with `-Wall -Wextra -Wshadow -Werror`, AddressSanitizer and UndefinedBehaviorSanitizer (`-fsanitize=address,undefined -fno-sanitize-recover=undefined`), so a memory error or undefined behaviour fails the test instead of passing silently. The doubles are `core::InMemoryKeyValueStore` (with `SetFailWrites()` and a write counter) and plain values with a time argument. Code that touches `BoardIo`, LVGL or NVS (sensors, panels, `ScreenManager`, `MenuWheel`, `NvsStore`, `DisplayDriver`, the crash-loop restart itself) is covered by Wokwi or on hardware.
+One folder per area, each with its own Unity runner: `analog_channel`, `boot_guard`, `button_fsm`, `config_menu`, `debounced_input`, `display_policy`, `error_log`, `gauge_motion`, `input_sampler`, `key_value_store`, `menu_navigator`, `navigator` (screens, modes, notifications, press routing and cancel), `notification`, `screen_set`, `settings_menu`, `settings_store`, `types`, `units`, plus a smoke test. Run one with `pio test -e native -f native/test_error_log`. They need no hardware and no LVGL. The `native` env builds them with `-Wall -Wextra -Wshadow -Werror`, AddressSanitizer and UndefinedBehaviorSanitizer (`-fsanitize=address,undefined -fno-sanitize-recover=undefined`), so a memory error or undefined behaviour fails the test instead of passing silently. The doubles are `core::InMemoryKeyValueStore` (with `SetFailWrites()` and a write counter) and plain values with a time argument. Code that touches `BoardIo`, LVGL or NVS (sensors, panels, `ScreenManager`, `MenuWheel`, `NvsStore`, `DisplayDriver`, the crash-loop restart itself) is covered by Wokwi or on hardware.
 
 ## Static checks
 
@@ -25,19 +25,20 @@ One folder per area, each with its own Unity runner: `analog_channel`, `boot_gua
 
 ## Wokwi scenarios
 
-Wokwi cuts a session at 5 minutes of wall-clock time and the simulator is slow, so the scenario is split into 9 parts that each boot the firmware fresh. Each part takes 60 to 100 s; the full suite takes about 11 minutes and costs about 11 Wokwi CI minutes, so run only the part that covers a change.
+Wokwi cuts a session at 5 minutes of wall-clock time and the simulator is slow, so the scenario is split into 10 parts that each boot the firmware fresh. Each part takes 60 to 100 s; the full suite takes about 12 minutes and costs about 12 Wokwi CI minutes, so run only the part that covers a change.
 
 | Part | File (`test/wokwi/scenario_automated_*.yaml`) | Firmware env | Covers |
 |---|---|---|---|
 | 1 | `1_triggers` | `test-wokwi` | Boot, first sensor readings, splash skip during the hold, theme, lock and key overrides, key recolour |
-| 2 | `2_errors` | `test-wokwi` | Error panel, short and long press, restoration chain, theme back to Day |
+| 2 | `2_errors` | `test-wokwi` | Error panel, short press, long press (dismiss all, which also hides the active key and lock), restoration chain, theme back to Day |
 | 3 | `3_theme_lights` | `test-wokwi` | Theme follows the lights signal, also inside Config; the Display section holds only Brightness |
-| 4 | `4_config_sections` | `test-wokwi` | Splash skip during the fade-in; Config main menu, section, option list |
-| 5 | `5_config_exit` | `test-wokwi` | Splash skip during the fade-out; walk the main menu to Exit, return to Oil |
+| 4 | `4_config_sections` | `test-wokwi` | Splash skip during the fade-in; Config reached by a short press (next screen) and activated by a long press; main menu, section, option list |
+| 5 | `5_config_exit` | `test-wokwi` | Splash skip during the fade-out; walk the main menu to Exit, which returns Config to view mode (`Screen: view`) |
 | 6 | `6_error_release` | `test-wokwi-release` | Invalid stored default panel falls back; injected error, then a short press on the only error restores (a release-only lock-up regression) and Config still opens |
 | 7 | `7_splash_interrupt_splash` | `test-wokwi-splash` | Splash destroyed mid fade-in; the UI keeps running and Config opens (LVGL asserts on) |
 | 8 | `8_init_failure_failinit` | `test-wokwi-failinit` | Failed init restarts twice (10 s each), the third failed start stays on the fault screen (`BootGuard`, state in RTC memory) |
 | 9 | `9_deadband_save` | `test-wokwi` | Saving the dead-band setting raises no error: `Settings: applied`, and Config still answers a press |
+| 10 | `10_screens` | `test-wokwi` | Screens, modes and notifications: long press on Oil flashes no actions; short press to Config, long press activates (Exit to view is part 5), short press wraps to Oil; Key dismissed by a short press and back on a line change; the Lock panel deactivates Config and Config returns in view mode; a press cancelled by a notification showing, and by the Key panel clearing under it (`Button: cancelled`) |
 
 ### Running
 
@@ -66,7 +67,7 @@ Every `log_t` string, from `include/utilities/test_events.h`, with who prints it
 
 | Line | Printed by | Waited for in part |
 |---|---|---|
-| `System ready` | `App::Begin()` | 1 to 7, 9 |
+| `System ready` | `App::Begin()` | 1 to 7, 9, 10 |
 | `Test: forced init failure` | `App::Begin()` with `CLARITY_TEST_FAIL_INIT` | 8 |
 | `Fatal: restarting`, `Fatal: staying on the fault screen` | `App::EnterFatalState()` | 8 |
 | `Settings: applied` | `App::ApplySettingsOnChange()`, on a `SettingsService` revision change | 9 |
@@ -75,14 +76,18 @@ Every `log_t` string, from `include/utilities/test_events.h`, with who prints it
 | `Test error injection armed` | `test_inject::Begin()` | none |
 | `Test: interrupting splash mid fade-in` | `SplashPanel` (`CLARITY_TEST_SPLASH_INTERRUPT`) | 7 |
 | `Error reported: WARNING`, `ERROR` or `CRITICAL` | `ReportError()` | 2, 6 (`ERROR`) |
-| `Button: short`, `Button: long` | `App::Tick()` | `long`: 2 to 7, 9; `short`: none |
-| `Splash: skipped` | `SplashPanel`, short press | 1, 4, 5, 9 |
-| `Panel transition requested: <panel>` | `ScreenManager` (navigator `Request`) | 1 to 5, 9 |
-| `Panel loaded: <panel>` (also on an in-place reload) | `ScreenManager::Load()` | 1 to 7, 9 |
-| `Override: error`, `key present`, `key not present`, `lock` | navigator events | error 2; key present 1, 2; key not present 1, 2; lock 1 |
-| `Override cleared: key present`, `key not present`, `lock` | navigator events | none |
-| `Restore: override still active` | navigator, restoration finds an override | none |
-| `Restore: <panel>` | navigator, restoration to the user panel | 2, 6 |
+| `Button: short`, `Button: long` | `App::Tick()` | `long`: 2 to 7, 9, 10; `short`: none |
+| `Button: cancelled` | `ScreenManager::Apply()`, when the navigator cancels the press (Q-52, Q-58) | 10 |
+| `Screen: next`, `Screen: active`, `Screen: view`, `Screen: no actions` | navigator events, executed by `ScreenManager` | next 3 to 7, 9, 10; active 3 to 7, 9, 10; view 5, 10; no actions 10 |
+| `Override dismissed: Key` or `Lock` | navigator, short press on the notification | Key 10 |
+| `Notifications: dismissed all` | navigator, long press on a notification | 2 |
+| `Splash: skipped` | `SplashPanel::Skip()`, short press | 1, 4, 5, 9 |
+| `Panel transition requested: <panel>` | `ScreenManager` (navigator `Request`) | 1 to 5, 9, 10 |
+| `Panel loaded: <panel>` (also on an in-place reload) | `ScreenManager::Load()` | 1 to 7, 9, 10 |
+| `Override: error`, `key present`, `key not present`, `lock` | navigator events | error 2; key present 1, 2, 10; key not present 1, 2; lock 1, 10 |
+| `Override cleared: key present`, `key not present`, `lock` | navigator events, once no key or lock line is left | 10 |
+| `Restore: override still active` | navigator, another notification was behind the one that left | none |
+| `Restore: <panel>` | navigator, the last notification left: the current screen returns | 2, 6, 10 |
 | `Lights: on`, `Lights: off` | navigator, on a lights line change | on 1, 3; off 2, 3 |
 | `Theme applied: Day`, `Night` or `Error` | `Theme::Init()` and `Theme::Apply()` | 1, 2, 3 |
 | `Key icon: green`, `Key icon: red` | `KeyPanel` when the colour is applied | green 1; red 1, 2 |
@@ -93,7 +98,7 @@ Every `log_t` string, from `include/utilities/test_events.h`, with who prints it
 | `ConfigPanel: Applying <field> setting <option>` | long press on an option | 9 |
 | `ConfigPanel: Returned to section <title> menu` | after a choice, or Back from an option list | 9 |
 | `ConfigPanel: Executing exit function` | long press on Exit | 5 |
-| `ErrorPanel: short press, <n> active`, `ErrorPanel: long press, clearing all` | `ErrorPanel` | short 2, 6; long 2 |
+| `ErrorPanel: short press, <n> active`, `ErrorPanel: long press, clearing all` | navigator events (short and long press on the error notification) | short 2, 6; long 2 |
 | `Sensor settings applied: pressure <unit> <ms>ms, temperature <unit> <ms>ms` | `OilSensors::ApplySettings()` (boot and every settings change) | none |
 | `Pressure reading: <x.x> bar`, `Temperature reading: <n> C` | the sensors, when the displayed value changes | pressure 1, 2, 3, 6; temperature 1 |
 

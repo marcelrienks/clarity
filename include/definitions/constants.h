@@ -47,10 +47,14 @@ static constexpr const char *ABOUT = "About";
 namespace hint_text
 {
 static constexpr const char *SHORT_LONG_PRESS = "Short: Next | Long: Select";
-}
+/// The hint of the Key and Lock panels: what a short and a long press do (requirements 3.3 item 6)
+static constexpr const char *KEY_LOCK_NOTIFICATION = "short: hide, long: all";
+} // namespace hint_text
 
 namespace config_ui
 {
+/// The Config screen in view mode, until the card is drawn (V-03)
+static constexpr const char *VIEW_LABEL = "SETTINGS";
 static constexpr const char *SELECTED_MENU_PREFIX = "> ";
 static constexpr const char *UNSELECTED_MENU_PREFIX = "  ";
 } // namespace config_ui
@@ -61,8 +65,7 @@ static constexpr const char *SINGLE_ERROR_COUNT = "1/1";
 static constexpr const char *DEFAULT_ERROR_LEVEL = "ERROR";
 static constexpr const char *DEFAULT_ERROR_SOURCE = "System";
 static constexpr const char *LOADING_ERRORS_MESSAGE = "Loading errors...";
-static constexpr const char *LOADING_NAVIGATION = "Loading...";
-static constexpr const char *NAVIGATION_INSTRUCTIONS = "short: next, long: exit";
+static constexpr const char *NAVIGATION_INSTRUCTIONS = "short: next, long: all";
 
 // Error level text
 static constexpr const char *LEVEL_CRITICAL = "CRIT";

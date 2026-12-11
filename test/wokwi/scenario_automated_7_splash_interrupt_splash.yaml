@@ -1,7 +1,7 @@
 name: 'Clarity Automated Integration Test - Part 7: Splash destroyed mid-animation'
 version: 1
 steps:
-  # Part 7 of 9. Runs on the test-wokwi-splash firmware (debug, LVGL asserts on), selected
+  # Part 7 of 10. Runs on the test-wokwi-splash firmware (debug, LVGL asserts on), selected
   # by the _splash suffix in the file name. The firmware destroys the splash halfway through
   # its fade-in. A splash that leaves a pending timer behind would have it
   # fire on the freed panel. The timer would fire within 1 s, so the scenario waits
@@ -12,13 +12,28 @@ steps:
   - wait-serial: '[T] Panel loaded: OemOilPanel'
   - delay: 4000ms
 
-  # Still alive and responsive: a long press on the Oil panel opens Config
+  # Still alive and responsive: a short press on the Oil screen goes to Config, a long press activates it
+  # Config is the last screen (Q-43): a short press on Oil goes to it (held below the long press threshold),
+  # then a long press activates it (Q-44). The menu is built on activation: leave about 1000 ms before the next press
+  - delay: 1000ms  # the Oil panel was just built
+  - set-control:
+      part-id: btn1
+      control: pressed
+      value: 1
+  - delay: 800ms
+  - set-control:
+      part-id: btn1
+      control: pressed
+      value: 0
+  - wait-serial: '[T] Screen: next'
+  - wait-serial: '[T] Panel loaded: ConfigPanel'
+  - delay: 1000ms
   - set-control:
       part-id: btn1
       control: pressed
       value: 1
   - wait-serial: '[T] Button: long'
-  - wait-serial: '[T] Panel loaded: ConfigPanel'
+  - wait-serial: '[T] Screen: active'
   - set-control:
       part-id: btn1
       control: pressed

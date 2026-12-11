@@ -18,8 +18,8 @@ namespace clarity
  *
  * @details Replaces the drawing half of `ConfigComponent`. It shows a title, five rows centred on the selected
  * item (wrapping around the list; rows further from the centre are smaller, fainter and darker) and a hint. It
- * knows nothing about what the items do: the Config panel maps a press on the selected index to its action and
- * returns the NavIntent. The wheel holds only the labels it draws.
+ * knows nothing about what the items do: the Config panel maps a press on the selected index to its action. The wheel
+ * holds only the labels it draws.
  */
 class MenuWheel
 {
@@ -38,6 +38,9 @@ class MenuWheel
 
     /// Selects an item and redraws. An out-of-range index is ignored
     void SetIndex(std::size_t index);
+
+    /// Shows or hides the whole wheel (the Config screen hides it in view mode). No effect before Build()
+    void SetVisible(bool visible);
 
     /// Recolours every row, the title, the hint and the background from a palette
     void Restyle(const Palette &palette);

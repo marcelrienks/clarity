@@ -3,6 +3,7 @@
 #include <cstdio>
 
 #include "definitions/constants.h"
+#include "ui/notification_panel.h"
 
 namespace clarity
 {
@@ -73,11 +74,8 @@ void ErrorView::Build(lv_obj_t *parent, const Palette &palette)
     lv_label_set_long_mode(message_, LV_LABEL_LONG_WRAP);
     lv_label_set_text_static(message_, ui_strings::error_ui::LOADING_ERRORS_MESSAGE);
 
-    navigation_ = lv_label_create(container_);
-    lv_obj_align(navigation_, LV_ALIGN_BOTTOM_MID, 0, -8);
-    lv_obj_set_style_text_font(navigation_, &lv_font_montserrat_10, 0);
-    lv_obj_set_style_text_color(navigation_, lv_color_white(), 0);
-    lv_label_set_text_static(navigation_, ui_strings::error_ui::LOADING_NAVIGATION);
+    // The hint sits where every notification panel has it. It is the same text for every entry
+    BuildNotificationHint(container_, ui_strings::error_ui::NAVIGATION_INSTRUCTIONS, palette);
 }
 
 bool ErrorView::Show(const clarity::core::ErrorLog &log, std::size_t index)
@@ -107,9 +105,6 @@ bool ErrorView::Show(const clarity::core::ErrorLog &log, std::size_t index)
     lv_label_set_text_static(level_, LevelText(error.level));
     lv_label_set_text(source_, error.source);
     lv_label_set_text(message_, error.message);
-    // Short press cycles through the errors, long press exits from any of them
-    lv_label_set_text_static(navigation_, ui_strings::error_ui::NAVIGATION_INSTRUCTIONS);
-
     Colour(error.level);
     return true;
 }

@@ -16,8 +16,8 @@ namespace clarity
  * @details A long-lived Panel driven by Update(now), with no lv_timer (rule 4). The phases are
  * FadeIn → Hold (500 ms) → FadeOut → blank pause (200 ms) → Done. Each fade takes (duration - 500 ms) / 2, so
  * 500 ms at the default 1500 ms duration. Only the label fades, so each frame redraws the label area, not the
- * whole screen. A short press skips to Done (Q-08), a long press opens Config. The screen manager loads the
- * target panel once Finished() is true.
+ * whole screen. A short press skips to Done (Q-08). The navigator loads the target
+ * panel when Finished() becomes true, or in the pass of the skip.
  *
  * @context This is the first panel shown on startup.
  */
@@ -35,10 +35,10 @@ class SplashPanel : public Panel
     /// Advances the phase when its time has passed. The first call after Enter() starts the clock
     void Update(uint32_t now) override;
 
-    /// Short press skips the rest of the splash; long press opens Config
-    clarity::core::NavIntent OnButton(clarity::core::ButtonEvent event) override;
+    /// A short press skips the rest of the splash (Q-08). A long press is ignored by the navigator
+    void Skip();
 
-    /// True once the blank pause ends or a short press skips it; the screen manager then loads the target panel
+    /// True once the blank pause ends or a short press skips it
     bool Finished() const override
     {
         return phase_ == Phase::Done;

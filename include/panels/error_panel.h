@@ -7,24 +7,23 @@
 #include "clarity/core/types.h"
 #include "definitions/constants.h"
 #include "ui/error_view.h"
-#include "ui/panel.h"
+#include "ui/notification_panel.h"
 
 namespace clarity
 {
 
 /**
  * @class ErrorPanel
- * @brief Shows the pending errors one at a time, most severe first
+ * @brief Shows the top error of the log: the notification for the error log entries
  *
  * @details A long-lived Panel over one ErrorView. It reads the application's ErrorLog directly (no copy):
- * Update() shows ErrorLog::Top() (most severe, then oldest), marks it shown so its expiry starts, and the
- * view redraws only when the log's revision or that entry changed.
+ * Update() shows ErrorLog::Top() (most severe, then oldest), and the view redraws only when the log's revision
+ * or that entry changed. The screen manager marks the entry shown, which starts its expiry (Q-56).
  *
- * A short press removes the shown error from the log at any level (Q-57) and shows the next one. Removing the
- * last one returns ClearErrors; a long press clears everything at once. The
- * screen manager then restores the panel that was shown before.
+ * The panel takes no presses. A short press removes the shown entry at any level (Q-57) and a long press clears
+ * the log and dismisses every notification; both are the navigator's (Q-46).
  */
-class ErrorPanel : public Panel
+class ErrorPanel : public NotificationPanel
 {
   public:
     explicit ErrorPanel(clarity::core::ErrorLog &log);
@@ -33,15 +32,10 @@ class ErrorPanel : public Panel
 
     void Update(uint32_t now) override;
 
-    clarity::core::NavIntent OnButton(clarity::core::ButtonEvent event) override;
-
   protected:
     void Build(lv_obj_t *screen, Theme &theme) override;
 
   private:
-    clarity::core::NavIntent HandleShortPress();
-    clarity::core::NavIntent HandleLongPress();
-
     clarity::core::ErrorLog &log_;
     ErrorView view_;
 };

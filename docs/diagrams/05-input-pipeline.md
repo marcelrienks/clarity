@@ -16,7 +16,7 @@ flowchart LR
   FSM --> BE["ButtonEvent: None, Short, Long"]
   DE --> EDGE["DebugErrorEdge()"]
   V --> NAVV["Navigator::Step"]
-  BE --> PANEL["Panel::OnButton"]
+  BE --> PANEL["ScreenManager::Apply, press with PressStart()<br/>Navigator routes it; CancelPress() when the step cancels it"]
   EDGE --> DBG["ReportDebugErrors"]
 ```
 

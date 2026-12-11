@@ -45,6 +45,18 @@ class Inputs
         return sampler_.Button();
     }
 
+    /// Drops the press in progress (Q-52). True when one was in progress
+    bool CancelPress() noexcept
+    {
+        return sampler_.CancelPress();
+    }
+
+    /// When the button went down for the press last reported
+    uint32_t PressStart() const noexcept
+    {
+        return sampler_.PressStart();
+    }
+
     /// Always false without CLARITY_DEBUG
     bool DebugErrorEdge() const noexcept
     {

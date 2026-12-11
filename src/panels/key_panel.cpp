@@ -21,6 +21,7 @@ void KeyPanel::Build(lv_obj_t *screen, Theme &theme)
     theme_ = &theme;
     icon_.Build(screen, &key_solid);
     ApplyColor();
+    BuildHint(screen, ui_strings::hint_text::KEY_LOCK_NOTIFICATION, theme.Colors());
 }
 
 void KeyPanel::OnExit()
@@ -41,17 +42,6 @@ void KeyPanel::ApplyColor()
         icon_.SetColor(theme_->Colors().key_not_present);
         log_t(test_events::KEY_ICON_RED);
     }
-}
-
-clarity::core::NavIntent KeyPanel::OnButton(clarity::core::ButtonEvent event)
-{
-    if (event != clarity::core::ButtonEvent::Long)
-    {
-        return clarity::core::NavIntent::None;
-    }
-
-    log_i("KeyPanel long press - loading config panel");
-    return clarity::core::NavIntent::OpenConfig;
 }
 
 } // namespace clarity

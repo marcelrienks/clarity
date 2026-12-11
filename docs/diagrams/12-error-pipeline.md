@@ -62,19 +62,12 @@ stateDiagram-v2
 
 ```mermaid
 flowchart TD
-  SP["Short press"] --> A["ErrorPanel::HandleShortPress<br/>log: short press, N active"]
-  A --> B["index = log_.Top():<br/>most severe, then oldest"]
-  B --> C{"index valid?"}
-  C -- "no" --> CE["return ClearErrors"]
-  C -- "yes" --> D["log_.RemoveSerial(serial of index)"]
-  D --> E{"log empty?"}
-  E -- "yes" --> F["return ClearErrors"]
-  E -- "no" --> G["view_.Show(Top), return None"]
-  LP["Long press"] --> H["log: long press, clearing all<br/>log_.Clear()<br/>return ClearErrors"]
-  CE --> R["Navigator: RequestRestoration"]
-  F --> R
-  H --> R
-  ST["ErrorPanel::Update each pass"] --> M["MarkShown(Top serial, now)"] --> V["ErrorView::Show(log, Top)<br/>returns early if log empty<br/>or revision and index unchanged"]
+  SP["Short press on the error notification"] --> A["Navigator: event ErrorDismissed (log: short press, N active)<br/>Notifications::Dismiss: log_.RemoveSerial(shown serial)"]
+  A --> E["Top() again in the same pass:<br/>next error (no load, panel redraws), key, lock or the screen"]
+  LP["Long press"] --> H["Navigator: event ErrorPanelLongPress (log: long press, clearing all)<br/>DismissAll: log_.Clear() and every held source dismissed<br/>event DismissedAll"]
+  H --> E
+  ST["ScreenManager::Apply each pass"] --> M["MarkShown(shown serial, now)"]
+  UP["ErrorPanel::Update each pass"] --> V["ErrorView::Show(log, Top)<br/>returns early if log empty<br/>or revision and index unchanged"]
 ```
 
-When the last entry expires while the panel is open, the navigator sees no active errors with the error panel shown and restores.
+When the last entry expires while the panel is open, the shown notification changes without a press: the navigator shows the next notification or the screen, and cancels a press in progress.

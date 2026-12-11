@@ -4,7 +4,7 @@ User settings, edited on the Config panel and stored in NVS. The menu is the sta
 
 ## Menu
 
-Open Config with a long press. Short press moves to the next row, long press selects. Every chosen value is saved and applied at once, and the menu returns to the section menu (first row highlighted). Short press wraps from the last row to the first.
+Config is the last screen: a short press on Oil goes to it, a long press activates it and opens the main menu. In the menu a short press moves to the next row and a long press selects. Every chosen value is saved and applied at once, and the menu returns to the section menu (first row highlighted). Short press wraps from the last row to the first.
 
 | Section | Field | Options | Default | Effect |
 |---|---|---|---|---|
@@ -22,7 +22,7 @@ Open Config with a long press. Short press moves to the next row, long press sel
 | | Calibration Scale | as pressure | 1.00 | Multiplies the reading |
 | | Dead-band (%) | 1, 3, 5 | 3 | Smallest change that moves the needle |
 | Splash Scr. | Duration | 1500ms, 1750ms, 2000ms, 2500ms | 1500ms | Splash time: fade in, 500 ms hold, fade out, plus a 200 ms blank pause |
-| System | Default Panel | Oil, Config | Oil | Panel shown after boot (read at boot, a change applies from the next boot) |
+| System | Default Panel | Oil, Config | Oil | No effect since v2.1: the device always starts on the first screen (Oil). The row goes in V-04 |
 | | Show Splash | true, false (toggles in place) | true | Splash at boot |
 
 The main menu (title `Configuration`) lists the sections in this order, then About and Exit. Section menus show rows as `Label: value`; option lists are titled with the field label and mark the current value with `> ` (others are indented). About (title `About`) shows `Version: <git describe>` and `Build: release`, `debug` or `wokwi` (read-only). Show Splash lists `true` then `false`. The menu wheel shows five rows with the hint `Short: Next | Long: Select`. Each section menu, option list and About ends with Back. Back from an option list goes to its section menu; Back from a section goes to the main menu.

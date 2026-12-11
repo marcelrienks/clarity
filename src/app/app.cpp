@@ -232,8 +232,9 @@ void App::Tick()
     UpdateButtonThresholds();
     inputs_.Sample(millis());
 
-    // The button first, then the debug error line, then the vehicle lines and errors. Everything is acted on in
-    // the pass it arrives: the panel only returns an intent, applied by Apply() below
+    // The button line is logged here, in the pass it completes. What it does is decided by the navigator in
+    // Apply() below, after the notification decision: a press that completes in a pass where what is shown
+    // changes is dropped (Q-52, Q-58)
     const core::ButtonEvent button = inputs_.Button();
     // NOLINTBEGIN(bugprone-branch-clone): the log_t bodies differ in test builds, empty in release
     if (button == core::ButtonEvent::Short)
@@ -245,7 +246,6 @@ void App::Tick()
         log_t(test_events::BUTTON_LONG);
     }
     // NOLINTEND(bugprone-branch-clone)
-    screens_.OnButton(button);
 
     if (inputs_.DebugErrorEdge())
     {
@@ -253,11 +253,11 @@ void App::Tick()
     }
     test_inject::Poll();
 
-    // The single transition point. Overrides, the error panel included, wait for the splash to finish (Q-06)
+    // The single transition point. Notifications, errors included, wait for the splash to finish (Q-06)
     // Sensors are sampled whatever panel is shown, before Apply(), so a sensor warning is seen in this pass
     errors_.Expire(millis());
     oil_sensors_.Update(millis());
-    screens_.Apply(inputs_.Vehicle(), errors_.HasActive());
+    screens_.Apply(millis(), inputs_.Vehicle(), button, inputs_);
     ApplySettingsOnChange();
 
     // Every pass: a panel that animates skips its own updates until the animation ends

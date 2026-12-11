@@ -108,7 +108,7 @@ show_usage() {
     echo "USAGE:"
     echo "  $0 [--help|-h|help] [PART...]"
     echo
-    echo "PART is a scenario part number (1-9), for example: $0 6"
+    echo "PART is a scenario part number (1-10), for example: $0 6"
     echo "With no PART every part runs. Each part costs Wokwi CI minutes, so while"
     echo "developing run only the part that covers the change."
     echo

@@ -17,7 +17,8 @@ enum class MenuLevel : uint8_t
 /// section and item counts; the panel only draws what this reports.
 ///
 /// Back rule (Q-09): from an option list go to its section menu; from a section menu go to the main menu.
-/// The main menu has no Back row: it ends with Exit, which is a separate action (NavIntent::ExitConfig).
+/// The main menu has no Back row: it ends with Exit, which is a separate action (MenuActionKind::Exit, answered by
+/// Deactivate).
 class MenuNavigator
 {
   public:

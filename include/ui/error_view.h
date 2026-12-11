@@ -13,7 +13,7 @@ namespace clarity
 
 /**
  * @class ErrorView
- * @brief Draws one ErrorLog entry on a round screen: level, source, message, count and the key hint
+ * @brief Draws one ErrorLog entry on a round screen: level, source, message, count and the hint
  *
  * @details Show() reads the entry straight from the log and redraws only when the log's revision or the index
  * differs from the last draw, so calling it every loop pass costs two comparisons. It keeps no copy of the
@@ -42,7 +42,6 @@ class ErrorView
     lv_obj_t *level_ = nullptr;
     lv_obj_t *source_ = nullptr;
     lv_obj_t *message_ = nullptr;
-    lv_obj_t *navigation_ = nullptr;
 
     bool drawn_ = false;
     uint32_t revision_ = 0;

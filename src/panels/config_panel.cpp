@@ -34,18 +34,42 @@ void ConfigPanel::Build(lv_obj_t *screen, Theme &theme)
     (void)screen; // the panel's own screen_ is used
     theme_ = &theme;
 
-    // Every visit starts at the main menu, on its first item
-    menu_.Reset(settings_.Get());
-
     ApplyMenuBackground();
     wheel_.Build(screen_, theme.Colors());
 
-    ShowMenu();
+    view_label_ = lv_label_create(screen_);
+    lv_obj_set_style_text_font(view_label_, &lv_font_montserrat_24, 0);
+    lv_obj_set_style_text_color(view_label_, theme.Colors().menu_title, 0);
+    lv_label_set_text_static(view_label_, ui_strings::config_ui::VIEW_LABEL);
+    lv_obj_center(view_label_);
+
+    OnModeChanged(Mode());
+}
+
+void ConfigPanel::OnModeChanged(clarity::core::ScreenMode mode)
+{
+    const bool active = mode == clarity::core::ScreenMode::Active;
+    if (active)
+    {
+        // Every activation starts at the main menu, on its first item
+        menu_.Reset(settings_.Get());
+        ShowMenu();
+    }
+    wheel_.SetVisible(active);
+    if (active)
+    {
+        lv_obj_add_flag(view_label_, LV_OBJ_FLAG_HIDDEN);
+    }
+    else
+    {
+        lv_obj_clear_flag(view_label_, LV_OBJ_FLAG_HIDDEN);
+    }
 }
 
 void ConfigPanel::OnExit()
 {
     theme_ = nullptr;
+    view_label_ = nullptr;
 }
 
 /// Follows a theme change while the panel is open. Otherwise static: updates are driven by button presses.
@@ -87,33 +111,34 @@ void ConfigPanel::ApplyMenuBackground()
     lv_obj_set_style_bg_opa(screen_, LV_OPA_COVER, LV_PART_MAIN);
 }
 
-clarity::core::NavIntent ConfigPanel::OnButton(clarity::core::ButtonEvent event)
+clarity::core::ScreenAnswer ConfigPanel::OnActiveButton(const clarity::core::Press &press, uint32_t now)
 {
-    if (event == clarity::core::ButtonEvent::Short)
+    (void)now;
+    if (press.event == clarity::core::ButtonEvent::Short)
     {
         // Highlights the next row, wrapping around at the end
         if (!menu_.Next())
         {
             log_w("No menu items available");
-            return clarity::core::NavIntent::None;
+            return clarity::core::ScreenAnswer::Stay;
         }
         if (screen_)
         {
             wheel_.SetIndex(menu_.Selected());
         }
         log_t(test_events::CONFIGPANEL_OPTION_HIGHLIGHTED, menu_.Highlighted()->label.c_str());
-        return clarity::core::NavIntent::None;
+        return clarity::core::ScreenAnswer::Stay;
     }
-    if (event == clarity::core::ButtonEvent::Long)
+    if (press.event == clarity::core::ButtonEvent::Long)
     {
         return HandleLongPress();
     }
-    return clarity::core::NavIntent::None;
+    return clarity::core::ScreenAnswer::Stay;
 }
 
 /// Runs the action of the highlighted row: enter a section, flip a toggle, open an option list, choose an option,
 /// go back or exit. The menu has already moved; this writes the value it asks for, draws and logs
-clarity::core::NavIntent ConfigPanel::HandleLongPress()
+clarity::core::ScreenAnswer ConfigPanel::HandleLongPress()
 {
     const clarity::core::MenuAction action = menu_.Activate(settings_.Get());
 
@@ -154,12 +179,12 @@ clarity::core::NavIntent ConfigPanel::HandleLongPress()
             break;
         case MenuActionKind::Exit:
             log_t(test_events::CONFIGPANEL_EXECUTING_EXIT_FUNCTION);
-            return clarity::core::NavIntent::ExitConfig;
+            return clarity::core::ScreenAnswer::Deactivate;
         case MenuActionKind::None:
             break;
     }
     // NOLINTEND(bugprone-branch-clone)
-    return clarity::core::NavIntent::None;
+    return clarity::core::ScreenAnswer::Stay;
 }
 
 /// Sets one field on a copy of the settings and hands the copy to the service, which saves it

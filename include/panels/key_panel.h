@@ -3,7 +3,7 @@
 #include "clarity/core/types.h"
 #include "definitions/constants.h"
 #include "ui/icon_view.h"
-#include "ui/panel.h"
+#include "ui/notification_panel.h"
 
 namespace clarity
 {
@@ -13,18 +13,16 @@ namespace clarity
  * @brief Key status panel: a centred key icon, green while the key is present, red while it is not
  *
  * @details A long-lived Panel with one IconView. The screen manager sets the key state before Enter() and
- * again when the key line changes while the panel is already shown, which recolours the icon in place.
+ * again when the key line changes while the panel is already shown, which recolours the icon in place. A short press
+ * dismisses it and a long press dismisses every notification (the navigator); the hint says so.
  */
-class KeyPanel : public Panel
+class KeyPanel : public NotificationPanel
 {
   public:
     static constexpr const char *NAME = panel_names::KEY;
 
     /// Sets the key state and recolours the icon if the panel is entered; otherwise Enter() applies it
     void SetState(clarity::core::KeyState state);
-
-    /// Long press opens Config
-    clarity::core::NavIntent OnButton(clarity::core::ButtonEvent event) override;
 
   protected:
     void Build(lv_obj_t *screen, Theme &theme) override;

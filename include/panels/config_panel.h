@@ -5,7 +5,7 @@
 #include "clarity/core/types.h"
 #include "definitions/constants.h"
 #include "ui/menu_wheel.h"
-#include "ui/panel.h"
+#include "ui/screen_panel.h"
 
 namespace clarity
 {
@@ -19,9 +19,12 @@ namespace clarity
  * hands a changed copy of the Settings to SettingsService::Update(), which saves it (the loop passes a changed
  * revision on to the consumers).
  *
- * @navigation Single button: short press highlights the next row, long press selects it
+ * @navigation Config is the last screen. In view mode it shows a label (the card arrives in V-03) and the menu is
+ * hidden. A long press activates it: the menu shows and, as in v2, short press highlights the next row and long
+ * press selects it. Exit answers Deactivate, which returns to view mode. A notification closes the menu; every
+ * choice is already saved.
  */
-class ConfigPanel : public Panel
+class ConfigPanel : public ScreenPanel
 {
   public:
     explicit ConfigPanel(SettingsService &settings);
@@ -31,17 +34,21 @@ class ConfigPanel : public Panel
     /// Follows a theme change while the panel is open (the menu colours are set locally)
     void Update(uint32_t now) override;
 
-    /// Short press highlights the next item; long press selects it. Returns ExitConfig when Exit is selected
-    clarity::core::NavIntent OnButton(clarity::core::ButtonEvent event) override;
+    /// Active mode only. Short press highlights the next item; long press selects it. Deactivate when Exit is
+    /// selected
+    clarity::core::ScreenAnswer OnActiveButton(const clarity::core::Press &press, uint32_t now) override;
 
   protected:
-    /// Shows the main menu: every visit starts at the top
+    /// Builds the menu and the view label; the mode decides which shows
     void Build(lv_obj_t *screen, Theme &theme) override;
     void OnExit() override;
 
+    /// Active: the menu from its main menu, as when v2 entered Config. View: the label
+    void OnModeChanged(clarity::core::ScreenMode mode) override;
+
   private:
     void ShowMenu();
-    clarity::core::NavIntent HandleLongPress();
+    clarity::core::ScreenAnswer HandleLongPress();
     void ApplyMenuBackground();
     void Write(const clarity::core::SettingField &field, size_t option);
 
@@ -49,6 +56,7 @@ class ConfigPanel : public Panel
     Theme *theme_ = nullptr; ///< Valid between Build() and OnExit()
 
     MenuWheel wheel_;
+    lv_obj_t *view_label_ = nullptr;                                    ///< The view mode layer; owned by screen_
     clarity::core::ThemeId styled_theme_ = clarity::core::ThemeId::Day; ///< Theme the menu was coloured for
 
     clarity::core::ConfigMenu menu_;

@@ -40,7 +40,7 @@ flowchart TB
         DisplayPolicy["ResolveDisplay, EffectiveTheme"]
         AnalogChannel["AnalogChannel, transfers, front end limits"]
         BootGuard["BootGuard"]
-        Navigator["Navigator (panel decisions)"]
+        Navigator["Navigator (screens, modes, notifications, press routing)"]
         Settings["Settings, SettingsStore, SettingsMenu, MenuNavigator, ConfigMenu"]
         Units["units.h (RoundToInt32; unit conversions not used yet)"]
         ErrorLog
@@ -86,7 +86,7 @@ Construction order in `App`: `ErrorLog`, `BoardIo`, `DisplayDriver`, `SettingsSe
 5. `SettingsService::Begin()`: NVS init (an erase or a failed init queues a warning), migrate, load.
 6. `[T] System ready`. A warning is queued after an unexpected reset.
 7. `Theme::Init()` (Day), `test_inject::Begin()`, settings go to their consumers (backlight, button debounce and long-press time, oil sensors, oil panel and splash), `Inputs::Begin()` configures the pins and seeds every input from its first read.
-8. `ScreenManager::Begin()` picks the first panel from those inputs. The default panel and Show Splash are read here, once: a change in Config applies from the next boot.
+8. `ScreenManager::Begin()` picks the first panel from those inputs: a key or lock notification, else the first screen (Oil) in view mode, behind the splash. Show Splash is read here, once: a change in Config applies from the next boot. The Default Panel setting is no longer used.
 
 One `Tick()`:
 
@@ -100,14 +100,12 @@ sequenceDiagram
     participant E as ErrorLog
     L->>L: BootGuard::OnTick(now)
     L->>I: Sample(now)
-    L->>S: OnButton(event)
-    S->>P: OnButton(event)
-    P-->>S: NavIntent (kept)
+    Note over L: the button event is logged here, acted on in Apply()
     L->>E: Expire(now)
     L->>O: Update(now)
     Note over L: debug error edge and test_inject::Poll() report errors here
-    L->>S: Apply(vehicle, errors active)
-    Note over S: the navigator's events (logs, theme), then at most one panel load (Enter next, Exit previous)
+    L->>S: Apply(now, vehicle, button, inputs)
+    Note over S: the navigator decides the notification, then the press; the press cancel; the press to an active screen; the events (logs, theme); at most one panel load (Enter next, Exit previous)
     L->>L: ApplySettingsOnChange()
     L->>O: Readings()
     L->>S: Update(now, readings)
@@ -116,7 +114,7 @@ sequenceDiagram
     L->>L: delay(1..10 ms)
 ```
 
-The debug error button, injected test errors and the oil sensors run before `Apply()`, so an error or sensor warning is seen in the pass that raises it. A settings change (a revision counter on `SettingsService`) is applied right after `Apply()` and reaches its consumers before `ScreenManager::Update()`. The long-press time is refreshed from the settings at the start of every pass.
+The debug error button, injected test errors, the error expiry and the oil sensors run before `Apply()`, so an error or sensor warning is seen in the pass that raises it, and a press completing in that pass is dropped (Q-58). A settings change (a revision counter on `SettingsService`) is applied right after `Apply()` and reaches its consumers before `ScreenManager::Update()`. The long-press time is refreshed from the settings at the start of every pass.
 
 ### Fatal state
 
@@ -136,36 +134,37 @@ If `Begin()` fails, `EnterFatalState()` shows a minimal LVGL fault screen (`Syst
 - `DebouncedInput` is a stable-for-N-ms filter; its first sample seeds the state, so a line active at boot is seen at once. `InputSampler` holds one per line (vehicle lines 30 ms, button 20/50/100 ms from settings) and a `ButtonFsm`. After the debounce it wraps key present, key not present and lock in a `LineHold` (Q-50): a held line reads on from its first debounced rise until it has been debounced off for `LINE_OFF_HOLD_MS` (2000 ms), and an on during the hold restarts it. Lights is not held. `Vehicle()` returns the held states.
 - `ButtonFsm` turns the debounced level into `Short` (release after at least 50 ms and before the long-press time) or `Long` (fires while held, once, at the long-press time). `PressStart()` gives the time the button went down for the press last reported. `Cancel()` drops the press in progress: nothing more is reported until the button is released, and it returns true when a press was in progress. `InputSampler` forwards both as `PressStart()` and `CancelPress()`.
 - The debug error line (GPIO 34, input only, no internal pull, needs the external pull-down) counts as an edge after 3 consecutive high samples, and a line already high at boot is not an edge. A debug build reports a warning, an error and a critical error per edge. `CLARITY_TEST_INJECT_ERROR` builds report one error on the same pin instead (`test_inject`, see [test.md](test.md)).
-- `ResolveDisplay(inputs, errors_active)` returns the override that should be shown: errors, then key present, key not present, lock, otherwise none. `Navigator` always passes `errors_active = false` and handles pending errors itself (below); the error branch is exercised by `test_display_policy`.
-- `EffectiveTheme(request, inputs)` returns Error while the error panel is requested, otherwise Night when the lights line is on and Day when it is off. No state, no saved preference (Q-05). Because the navigator passes no error request, it only ever applies Day or Night; `ScreenManager::Load()` applies Error when the error panel loads.
+- `ResolveDisplay(inputs, errors_active)` and `EffectiveTheme(request, inputs)` (`display_policy.h`) are v2 helpers the navigator no longer calls: the notification rules in `notification.h` (`Notifications`, `ThemeFor()`) replace them. They stay tested in `test_display_policy` until the cleanup.
 
 ## Screens
 
-`ScreenManager` owns six long-lived panels: `SplashPanel`, `OemOilPanel`, `KeyPanel`, `LockPanel`, `ErrorPanel`, `ConfigPanel` (`PanelId`: Splash, Oil, Config, Error, Key, Lock).
+`ScreenManager` owns six long-lived panels: `SplashPanel`, `OemOilPanel`, `KeyPanel`, `LockPanel`, `ErrorPanel`, `ConfigPanel` (`PanelId`: Splash, Oil, Config, Error, Key, Lock). Two display concepts share them (Q-46): **screens** (`OemOilPanel`, `ConfigPanel`, derived from `ScreenPanel`) are what the user moves through, in view mode or active mode; **notifications** (`ErrorPanel`, `KeyPanel`, `LockPanel`, derived from `NotificationPanel`) are what the system puts over them.
 
-- `Panel` base: `Enter(theme)` creates the screen, calls `Build()` and loads it; `Exit()` deletes the screen and everything on it. Only `Exit()` deletes LVGL objects. Panels own no `lv_timer`; time-based work lives in `Update(now)`.
+- `Panel` base: `Enter(theme)` creates the screen, calls `Build()` and loads it; `Exit()` deletes the screen and everything on it. Only `Exit()` deletes LVGL objects. Panels own no `lv_timer`; time-based work lives in `Update(now)`. `Panel` has no press handler.
+- `ScreenPanel` adds `SetMode()` (before `Enter()` and on each mode change; `OnModeChanged()` shows the layer for the mode, with no reload), `OnActiveButton(press, now)` (answers `Stay` or `Deactivate`), `OnDeactivated(now)` and a `FlashNoActions()` hook (the mode ring arrives later). `NotificationPanel` gives every notification the same hint in the same place.
 - Swap order: the next panel is entered (loading its screen) before the previous one is exited, so the active screen is never the one being deleted.
-- The decisions are in `core::Navigator` (`lib/core`, tested in `test_navigator`), the shell is `ScreenManager`. `Navigator::Step(vehicle, errors_active, splash_finished)` returns a `NavStep`: the events it decided in order (each log line, theme change and requested transition) and at most one panel to load. `ScreenManager` logs the events as the `[T]` lines, applies the theme and performs the load. No LVGL and no logging in the navigator.
-- A panel's `OnButton()` returns a `NavIntent` (`None`, `OpenConfig`, `ExitConfig`, `ClearErrors`), which `ScreenManager` hands to `Navigator::OnIntent()`; the navigator acts on it in the next `Step()`.
-- `Step()` compares `ResolveDisplay()` with the last request it acted on and plans at most one transition: an override load, or restoration (the override still active, else the user panel, no splash). A later request in the same pass replaces an earlier one (splash target, then the intent, then the key and lock lines, then errors).
-- The splash reports `Finished()`; overrides wait for it (Q-06). Config is modal over the user panel, so Exit and restoration both return to the user panel.
-- Pending errors (`ErrorLog::HasActive()`, a warning included) load the error panel once the splash is done, after the vehicle lines in the same pass, so errors win. While the error panel is shown, key and lock changes are tracked and acted on when it is left.
-- A key state change reloads the key panel in place (recolour). The lights theme is applied every pass except while the error panel is shown, which sets the Error theme itself when it loads.
+- The decisions are in `core::Navigator` (`lib/core`, tested in `test_navigator`), the shell is `ScreenManager`. `Navigator::Step(in, errors, press)` returns a `NavStep`: the events it decided in order (each log line, theme change and requested transition), at most one panel to load, and what the shell must do with the press (`cancel_press`, `route_to_panel`, `skip_splash`, `flash_no_actions`). `ScreenManager` logs the events as the `[T]` lines, applies the theme and performs the load. No LVGL and no logging in the navigator. `NavIntent` and `Panel::OnButton()` are gone.
+- Each pass the navigator first decides the notification without the press: `Notifications::Update()` from the key and lock lines, then the top active, undismissed notification (the error log's `Top()`, else key, else lock), else the current screen. If that differs from what is shown (another source, another error serial, another key state, a notification appearing or leaving) the change was not caused by the press: `cancel_press` is set and the press of this pass is dropped (Q-52, Q-58). A notification over an active screen deactivates it first (Q-53).
+- Otherwise the press is routed against what is shown. A screen in view mode: short is the next screen (`Next()` over the screen mask, Config last, wrapping; nothing with one screen), long activates a screen with actions or flashes "no actions". A screen in active mode: the shell hands the press, with its start time, to `OnActiveButton()`, and `Deactivate` goes back to `Navigator::Deactivate()` in the same pass. A notification: short dismisses it (an error entry is removed, Key or Lock hidden until its line or key state changes), long dismisses all. What shows after a dismiss is decided in the same pass and cancels nothing.
+- Nothing holds a notification back except the splash (Q-06): the splash short press skips it (`SplashPanel::Skip()`, the first screen loads in that pass), a long press is ignored, and a splash that ends by itself cancels a press in progress.
+- There is no restoration step: when a notification leaves, the same rule shows the next one (`Restore: override still active`) or the current screen in view mode (`Restore: <panel>`). The theme follows what is shown (`ThemeFor()`: Error for errors, the lights theme otherwise) and is applied every pass. The lines are acted on every pass, also while the error panel shows.
+- A key state change reloads the key panel in place (recolour).
+- `ScreenManager::Apply()` runs the step, cancels the press in progress (`InputSampler::CancelPress()`, logging `Button: cancelled` when one was in progress or the press of this pass was dropped), hands the press to the active screen, executes the events and the load, and marks the shown error (`ErrorLog::MarkShown()`) so its expiry starts. The screen order is Oil, Config until the mount profile and the screen toggles arrive.
 
 | Panel | Short press | Long press |
 |---|---|---|
-| `SplashPanel` | Skips the rest of the splash (`Finished()` turns true, logs `Splash: skipped`) | `OpenConfig` |
-| `OemOilPanel`, `KeyPanel`, `LockPanel` | Nothing | `OpenConfig` |
-| `ErrorPanel` | Views the shown entry (see Errors) | Clears the log, `ClearErrors` |
-| `ConfigPanel` | Highlights the next row | Runs the row's action; `ExitConfig` on Exit |
+| `SplashPanel` | Skips the rest of the splash (logs `Splash: skipped`) | Ignored |
+| Screen in view mode (`OemOilPanel`, `ConfigPanel`) | Next screen, wrapping | Activate (Config), or flash no actions (Oil) |
+| `ConfigPanel`, active | Highlights the next row | Runs the row's action; Exit answers `Deactivate` |
+| Notification (`ErrorPanel`, `KeyPanel`, `LockPanel`) | Dismiss the one shown | Dismiss all |
 
 Panel contents:
 
 - `SplashPanel`: the label `Clarity` fades in, holds 500 ms, fades out, then a 200 ms blank pause. Each fade lasts (duration setting - 500 ms) / 2. Only the label fades, not the screen, because a screen fade redraws the whole display every frame. Driven by `Update(now)`; the clock starts at the first `Update()` after `Enter()`.
 - `OemOilPanel`: two `Gauge`s drawn over each other (pressure on the left, 0 to 6.0 bar in 0.1 bar units, danger at 0.5 bar and below; temperature on the right, 0 to 120 °C, mirrored scale, danger from 100 °C), from `GaugeSpec`s in `ui/gauge_specs.h`. Every `Update()` restyles on a theme change, applies a changed dead-band setting, and hands a gauge its reading only when that gauge is not animating. `GaugeMotion` (core) decides: a change smaller than the dead-band leaves the needle alone, the first reading animates from the scale minimum (from the maximum when above the scale), the dead-band is measured from the last animated-to value. The needle animation takes 750 ms.
-- `KeyPanel` / `LockPanel`: one `IconView` (an A8 icon recoloured from the palette). `KeyPanel::SetState()` is called by `ScreenManager` before `Enter()` and on a key state change; it logs `Key icon: green` (present) or `Key icon: red` (not present or inactive) each time the colour is applied.
+- `KeyPanel` / `LockPanel`: one `IconView` and the hint `short: hide, long: all` (an A8 icon recoloured from the palette). `KeyPanel::SetState()` is called by `ScreenManager` before `Enter()` and on a key state change; it logs `Key icon: green` (present) or `Key icon: red` (not present or inactive) each time the colour is applied.
 - `ErrorPanel` / `ErrorView`: see Errors.
-- `ConfigPanel`: see below.
+- `ConfigPanel`: in view mode a label `SETTINGS`, in active mode the menu wheel (see below). Every activation resets the menu to its main menu.
 
 ### Config menu internals
 
@@ -203,9 +202,9 @@ The sender data is in `bosch_0261230482.h`, the board's divider and pull-up in `
 
 - Time is passed in, so the log has no clock.
 - When full, the least important entry (lowest severity, then oldest) is dropped, the new one included. A warning is rejected by a log full of errors.
-- An entry expires by level from the moment it first shows, not from when it was reported (`MarkShown(serial, now)`, called by the error panel): a warning after 3 s, an error after 5 s, a critical entry never (Q-56). An entry that has not shown yet does not expire. `Expire(now)` runs every pass; `Report()` expires nothing. `RemoveSerial()` removes one entry at any level, which is what a press does (Q-57). `Top()` is the entry to show: the most severe, then the oldest.
+- An entry expires by level from the moment it first shows, not from when it was reported (`MarkShown(serial, now)`, called by `ScreenManager::Apply()`): a warning after 3 s, an error after 5 s, a critical entry never (Q-56). An entry that has not shown yet does not expire. `Expire(now)` runs every pass; `Report()` expires nothing. `RemoveSerial()` removes one entry at any level, which is what a press does (Q-57). `Top()` is the entry to show: the most severe, then the oldest.
 - `Revision()` changes with the contents, so `ErrorView` redraws only when needed.
-- Any entry, a warning included, brings up the error panel (`Navigator::Step()` with `errors_active`, after the splash). `ErrorPanel` reads the log directly and shows `Top()`. Short press removes it with `RemoveSerial()` (a critical entry too) and shows the next; when the log is empty the panel returns `ClearErrors`, which restores. Long press clears all and restores. `ErrorView::Show()` redraws only when the log revision or the shown index changed and draws nothing for an empty log. When the log empties by expiry while the panel is shown, the navigator restores the user panel on that pass.
+- Any entry, a warning included, is an error notification, shown after the splash. `ErrorPanel` reads the log directly and shows `Top()` with the hint `short: next, long: all`. A short press removes the shown entry with `RemoveSerial()` (a critical entry too) and the next notification or the screen shows; a long press clears the log and dismisses every notification. `ErrorView::Show()` redraws only when the log revision or the shown index changed. When the log empties by expiry while the panel is shown, the navigator shows the next notification or the screen on that pass (and cancels a press in progress).
 - Who reports what:
 
 | Reporter | Level | Fault | Source | Through |

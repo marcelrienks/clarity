@@ -58,6 +58,22 @@ void MenuWheel::Build(lv_obj_t *parent, const Palette &palette)
     Restyle(palette);
 }
 
+void MenuWheel::SetVisible(bool visible)
+{
+    if (!container_)
+    {
+        return;
+    }
+    if (visible)
+    {
+        lv_obj_clear_flag(container_, LV_OBJ_FLAG_HIDDEN);
+    }
+    else
+    {
+        lv_obj_add_flag(container_, LV_OBJ_FLAG_HIDDEN);
+    }
+}
+
 void MenuWheel::SetTitle(const std::string &title)
 {
     if (title_)
