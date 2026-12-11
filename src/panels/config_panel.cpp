@@ -1,6 +1,10 @@
 #include "panels/config_panel.h"
+
+#include <icons/gear_solid.h>
+
 #include "definitions/constants.h"
 #include "definitions/version.h"
+#include "ui/notification_panel.h"
 #include "ui/theme.h"
 #include "utilities/logging.h"
 
@@ -37,11 +41,22 @@ void ConfigPanel::Build(lv_obj_t *screen, Theme &theme)
     ApplyMenuBackground();
     wheel_.Build(screen_, theme.Colors());
 
-    view_label_ = lv_label_create(screen_);
-    lv_obj_set_style_text_font(view_label_, &lv_font_montserrat_24, 0);
-    lv_obj_set_style_text_color(view_label_, theme.Colors().menu_title, 0);
-    lv_label_set_text_static(view_label_, ui_strings::config_ui::VIEW_LABEL);
-    lv_obj_center(view_label_);
+    // The view card: gear icon, title and hint, in the theme's text colours
+    view_card_ = lv_obj_create(screen_);
+    lv_obj_remove_style_all(view_card_);
+    lv_obj_set_size(view_card_, LV_PCT(100), LV_PCT(100));
+    lv_obj_clear_flag(view_card_, LV_OBJ_FLAG_SCROLLABLE);
+
+    view_icon_.Build(view_card_, &gear_solid, LV_ALIGN_CENTER, 0, -36);
+    view_icon_.SetColor(theme.Colors().menu_title);
+
+    view_title_ = lv_label_create(view_card_);
+    lv_obj_set_style_text_font(view_title_, &lv_font_montserrat_24, 0);
+    lv_obj_set_style_text_color(view_title_, theme.Colors().menu_title, 0);
+    lv_label_set_text_static(view_title_, ui_strings::config_ui::VIEW_LABEL);
+    lv_obj_align(view_title_, LV_ALIGN_CENTER, 0, 14);
+
+    view_hint_ = BuildNotificationHint(view_card_, ui_strings::config_ui::VIEW_HINT, theme.Colors());
 
     OnModeChanged(Mode());
 }
@@ -58,18 +73,20 @@ void ConfigPanel::OnModeChanged(clarity::core::ScreenMode mode)
     wheel_.SetVisible(active);
     if (active)
     {
-        lv_obj_add_flag(view_label_, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(view_card_, LV_OBJ_FLAG_HIDDEN);
     }
     else
     {
-        lv_obj_clear_flag(view_label_, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_clear_flag(view_card_, LV_OBJ_FLAG_HIDDEN);
     }
 }
 
 void ConfigPanel::OnExit()
 {
     theme_ = nullptr;
-    view_label_ = nullptr;
+    view_card_ = nullptr;
+    view_title_ = nullptr;
+    view_hint_ = nullptr;
 }
 
 /// Follows a theme change while the panel is open. Otherwise static: updates are driven by button presses.
@@ -80,6 +97,9 @@ void ConfigPanel::Update(uint32_t now)
     {
         ApplyMenuBackground();
         wheel_.Restyle(theme_->Colors());
+        view_icon_.SetColor(theme_->Colors().menu_title);
+        lv_obj_set_style_text_color(view_title_, theme_->Colors().menu_title, 0);
+        lv_obj_set_style_text_color(view_hint_, theme_->Colors().menu_hint, 0);
     }
 }
 

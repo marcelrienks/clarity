@@ -209,6 +209,38 @@ void test_exit_is_the_last_row_of_the_main_menu()
     TEST_ASSERT_EQUAL(MenuActionKind::Exit, a.kind);
 }
 
+// The main menu has no Back row (Exit is its last row), so Exit is the only way out: ConfigPanel answers
+// Deactivate to it (V-03). Back from any deeper level never leaves the menu
+void test_back_below_the_main_menu_never_exits()
+{
+    ConfigMenu menu(kText);
+    const Settings s;
+    menu.Reset(s);
+    MenuAction a = Enter(menu, s, 0); // the first section
+    TEST_ASSERT_EQUAL(MenuActionKind::EnteredSection, a.kind);
+    a = Enter(menu, s, menu.Rows().size() - 1); // its Back
+    TEST_ASSERT_EQUAL(MenuActionKind::ReturnedToMain, a.kind);
+    for (const MenuRow &row : menu.Rows())
+    {
+        TEST_ASSERT_NOT_EQUAL(MenuRowKind::Back, row.kind);
+    }
+}
+
+// Every activation of the Config screen starts at the main menu, first row (Reset)
+void test_reset_returns_to_the_main_menu_row_0()
+{
+    ConfigMenu menu(kText);
+    const Settings s;
+    menu.Reset(s);
+    Enter(menu, s, 0);
+    menu.Next();
+    TEST_ASSERT_EQUAL(MenuLevel::Section, menu.Level());
+    menu.Reset(s);
+    TEST_ASSERT_EQUAL(MenuLevel::Main, menu.Level());
+    TEST_ASSERT_EQUAL_UINT32(0, menu.Selected());
+    TEST_ASSERT_EQUAL_STRING("Configuration", menu.Title().c_str());
+}
+
 void test_about_shows_version_and_build_read_only_then_back_to_main()
 {
     ConfigMenu menu(kText);
@@ -302,6 +334,8 @@ int main(int, char **)
     RUN_TEST(test_a_toggle_flips_without_opening_a_list);
     RUN_TEST(test_back_goes_up_one_level_at_a_time);
     RUN_TEST(test_exit_is_the_last_row_of_the_main_menu);
+    RUN_TEST(test_back_below_the_main_menu_never_exits);
+    RUN_TEST(test_reset_returns_to_the_main_menu_row_0);
     RUN_TEST(test_about_shows_version_and_build_read_only_then_back_to_main);
     RUN_TEST(test_reset_returns_to_the_main_menu_from_anywhere);
     RUN_TEST(test_a_value_outside_the_option_list_shows_a_question_mark);

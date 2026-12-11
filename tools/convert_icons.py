@@ -22,6 +22,7 @@ ICONS = {
     "lock_alt_solid": None,
     "oil_can_regular": (36, 29),
     "oil_temp_regular": (36, 29),
+    "gear_solid": (48, 48),
 }
 
 

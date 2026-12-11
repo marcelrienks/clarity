@@ -53,8 +53,9 @@ static constexpr const char *KEY_LOCK_NOTIFICATION = "short: hide, long: all";
 
 namespace config_ui
 {
-/// The Config screen in view mode, until the card is drawn (V-03)
+/// The Config screen in view mode: the card's title and hint
 static constexpr const char *VIEW_LABEL = "SETTINGS";
+static constexpr const char *VIEW_HINT = "long: open";
 static constexpr const char *SELECTED_MENU_PREFIX = "> ";
 static constexpr const char *UNSELECTED_MENU_PREFIX = "  ";
 } // namespace config_ui

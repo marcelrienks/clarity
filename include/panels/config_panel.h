@@ -4,6 +4,7 @@
 #include "clarity/core/config_menu.h"
 #include "clarity/core/types.h"
 #include "definitions/constants.h"
+#include "ui/icon_view.h"
 #include "ui/menu_wheel.h"
 #include "ui/screen_panel.h"
 
@@ -19,8 +20,8 @@ namespace clarity
  * hands a changed copy of the Settings to SettingsService::Update(), which saves it (the loop passes a changed
  * revision on to the consumers).
  *
- * @navigation Config is the last screen. In view mode it shows a label (the card arrives in V-03) and the menu is
- * hidden. A long press activates it: the menu shows and, as in v2, short press highlights the next row and long
+ * @navigation Config is the last screen. In view mode it shows the card (gear icon, `SETTINGS`, hint `long: open`) and the
+ * menu is hidden. A long press activates it: the menu shows and, as in v2, short press highlights the next row and long
  * press selects it. Exit answers Deactivate, which returns to view mode. A notification closes the menu; every
  * choice is already saved.
  */
@@ -39,11 +40,11 @@ class ConfigPanel : public ScreenPanel
     clarity::core::ScreenAnswer OnActiveButton(const clarity::core::Press &press, uint32_t now) override;
 
   protected:
-    /// Builds the menu and the view label; the mode decides which shows
+    /// Builds the menu and the view card; the mode decides which shows
     void Build(lv_obj_t *screen, Theme &theme) override;
     void OnExit() override;
 
-    /// Active: the menu from its main menu, as when v2 entered Config. View: the label
+    /// Active: the menu from its main menu, as when v2 entered Config. View: the card
     void OnModeChanged(clarity::core::ScreenMode mode) override;
 
   private:
@@ -56,7 +57,10 @@ class ConfigPanel : public ScreenPanel
     Theme *theme_ = nullptr; ///< Valid between Build() and OnExit()
 
     MenuWheel wheel_;
-    lv_obj_t *view_label_ = nullptr;                                    ///< The view mode layer; owned by screen_
+    lv_obj_t *view_card_ = nullptr;                                     ///< The view mode layer; owned by screen_
+    IconView view_icon_;
+    lv_obj_t *view_title_ = nullptr;
+    lv_obj_t *view_hint_ = nullptr;
     clarity::core::ThemeId styled_theme_ = clarity::core::ThemeId::Day; ///< Theme the menu was coloured for
 
     clarity::core::ConfigMenu menu_;
